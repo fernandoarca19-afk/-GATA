@@ -1,0 +1,2091 @@
+import { useState, useRef, useMemo, useEffect } from "react";
+
+// ─────────────────────────────────────────────
+// CONSTANTS & CONFIG
+// ─────────────────────────────────────────────
+const ESTATUS_CFG = {
+  caliente:   { label: "Caliente",   emoji: "🔥", bg: "rgba(249,115,22,0.12)", border: "rgba(249,115,22,0.35)", text: "#fb923c" },
+  frio:       { label: "Frío",       emoji: "🧊", bg: "rgba(59,130,246,0.12)",  border: "rgba(59,130,246,0.35)",  text: "#60a5fa" },
+  contactado: { label: "Contactado", emoji: "📞", bg: "rgba(34,197,94,0.12)",   border: "rgba(34,197,94,0.35)",   text: "#4ade80" },
+  descartado: { label: "Descartado", emoji: "✖",  bg: "rgba(113,113,122,0.12)", border: "rgba(113,113,122,0.35)", text: "#71717a" },
+};
+
+const SCORE_LEVEL = (s) => s >= 65 ? { label: "Alto", color: "#22c55e", emoji: "🔥" }
+                         : s >= 35 ? { label: "Medio", color: "#f59e0b", emoji: "⚡" }
+                         :           { label: "Bajo",  color: "#ef4444", emoji: "❄️" };
+
+const SECTORES = ["Manufactura","Exportación","Comercio","Farmacéutico","Automotriz","Tecnología","Alimentos","Textil","Químico","Logística","Otro"];
+
+const SAMPLE = [
+  { id: 1, nombre: "INDUSTRIAS MARINO SA DE CV", telefono: "55 1234 5678", correo: "contacto@marino.com.mx", contacto: "Lic. García", sector: "Manufactura", estatus: "caliente", veritrade: true, notas: "Importa maquinaria EU", fecha: "2025-01-10", score: 82 },
+  { id: 2, nombre: "GRUPO EXPORTA MX SA DE CV", telefono: "55 9876 5432", correo: "", contacto: "CFO Rodríguez", sector: "Exportación", estatus: "frio", veritrade: true, notas: "", fecha: "2025-01-05", score: 71 },
+  { id: 3, nombre: "COMERCIALIZADORA DELTA", telefono: "33 4567 8901", correo: "delta@delta.mx", contacto: "", sector: "Comercio", estatus: "contactado", veritrade: false, notas: "Pendiente Veritrade", fecha: "2025-02-01", score: null },
+  { id: 4, nombre: "FARMACEUTICA REAL SA DE CV", telefono: "81 2345 6789", correo: "finanzas@freal.com", contacto: "Dir. López", sector: "Farmacéutico", estatus: "descartado", veritrade: false, notas: "No opera en USD", fecha: "2024-12-20", score: 18 },
+  { id: 5, nombre: "AUTOMOTRIZ DEL NORTE SA", telefono: "81 8765 4321", correo: "compras@autonorte.mx", contacto: "Contador Herrera", sector: "Automotriz", estatus: "caliente", veritrade: true, notas: "Compra refacciones USA", fecha: "2025-02-15", score: 88 },
+];
+
+// ─────────────────────────────────────────────
+// UTILITIES
+// ─────────────────────────────────────────────
+function parseCsv(text) {
+  const lines = text.trim().split("\n");
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(",").map(h => h.trim().toLowerCase().replace(/"/g,""));
+  return lines.slice(1).map((line, i) => {
+    const cols = line.split(",");
+    const obj = { id: Date.now() + i, estatus: "frio", veritrade: false, notas: "", sector: "Otro", fecha: "", score: null, correo: "", contacto: "", telefono: "" };
+    headers.forEach((h, idx) => {
+      const val = (cols[idx] || "").trim().replace(/^"|"$/g, "");
+      if (h.includes("nombre") || h.includes("empresa")) obj.nombre = val;
+      else if (h.includes("tel")) obj.telefono = val;
+      else if (h.includes("correo") || h.includes("email") || h.includes("mail")) obj.correo = val;
+      else if (h.includes("contacto")) obj.contacto = val;
+      else if (h.includes("sector")) obj.sector = val;
+    });
+    return obj;
+  }).filter(e => e.nombre);
+}
+
+function limpiarCites(texto) {
+  if (!texto) return texto;
+  return texto.replace(/<cite[^>]*>|<\/cite>/g, "").trim();
+}
+
+async function analizarEmpresaIA(nombre) {
+  const prompt = `Eres analista de prospección para una fintech mexicana de cambio de divisas (USD/MXN, EUR/MXN). Evalúa si la empresa "${nombre}" es buen prospecto B2B.
+
+Responde SOLO con JSON (sin markdown ni texto extra):
+{
+  "score": <0-100>,
+  "resumen": "<2-3 oraciones ejecutivas>",
+  "señales": { "operaciones_internacionales": <0-35>, "volumen_estimado": <0-25>, "sector_favorable": <0-20>, "tamaño_empresa": <0-20> },
+  "indicios_positivos": ["<hasta 4>"],
+  "indicios_negativos": ["<hasta 3>"],
+  "sectores": ["<sector>"],
+  "paises": ["<país>"],
+  "recomendacion": "<Calificar como prospecto | Investigar más | Descartar>",
+  "estatus_sugerido": "<caliente|frio|descartado>",
+  "cargo_objetivo": "<CFO | Director de Finanzas | Contador General | Director General>",
+  "opener": "<frase de apertura para el área financiera>"
+}`;
+
+  const res = await fetch("http://localhost:3001/api/analyze", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-haiku-4-5-20251001",
+      max_tokens: 1024,
+      system: `Eres un analista de prospección B2B para una fintech mexicana de divisas (Xending Global Payments). Antes de responder DEBES ejecutar EXACTAMENTE estas búsquedas:
+
+BÚSQUEDA 1 — Sitio web oficial (obligatoria):
+Busca: "[nombre empresa] sitio web oficial"
+Si aparece un Knowledge Panel de Google con dominio propio (ej. myasa.mx), ese ES el sitio web. Si no, toma la primera URL que sea claramente la empresa (no Facebook, no directorios). Si aún no encuentras, haz una segunda búsqueda: "[nombre empresa] pagina web".
+El campo "website" es OBLIGATORIO. Pon la URL completa (https://...) si la encontraste, o null solo si definitivamente no existe.
+
+BÚSQUEDA 2 — Operaciones internacionales (obligatoria):
+Busca: "[nombre empresa] importaciones exportaciones comercio exterior México"
+Extrae volumen, países, productos, régimen IMMEX si aplica.
+
+Responde ÚNICAMENTE con JSON válido sin markdown ni texto adicional.`,
+      tools: [{ type: "web_search_20250305", name: "web_search" }],
+      messages: [{ role: "user", content: prompt }],
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || "API error");
+  // Con web_search la IA emite varios bloques text; el JSON final está en el ÚLTIMO con "{"
+  const textBlocks = (data.content || []).filter(b => b.type === "text" && b.text?.includes("{"));
+  const textBlock = textBlocks[textBlocks.length - 1];
+  if (!textBlock) throw new Error("Sin respuesta JSON");
+  const match = textBlock.text.replace(/```json|```/g,"").trim().match(/\{[\s\S]*\}/);
+  if (!match) throw new Error("JSON inválido");
+  const parsed = JSON.parse(match[0]);
+  if (parsed.indicios_positivos) parsed.indicios_positivos = parsed.indicios_positivos.map(limpiarCites);
+  if (parsed.indicios_negativos) parsed.indicios_negativos = parsed.indicios_negativos.map(limpiarCites);
+  if (parsed.resumen) parsed.resumen = limpiarCites(parsed.resumen);
+  if (parsed.opener) parsed.opener = limpiarCites(parsed.opener);
+  return parsed;
+}
+
+// ─────────────────────────────────────────────
+// SMALL COMPONENTS
+// ─────────────────────────────────────────────
+function EstatusBadge({ estatus }) {
+  const c = ESTATUS_CFG[estatus] || ESTATUS_CFG.frio;
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium border"
+      style={{ background: c.bg, borderColor: c.border, color: c.text }}>
+      {c.emoji} {c.label}
+    </span>
+  );
+}
+
+function ScorePill({ score }) {
+  if (score === null || score === undefined) return <span className="text-xs text-zinc-700">—</span>;
+  const l = SCORE_LEVEL(score);
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border"
+      style={{ background: l.color + "18", borderColor: l.color + "40", color: l.color }}>
+      {l.emoji} {score}
+    </span>
+  );
+}
+
+function LinkBtns({ nombre }) {
+  const enc = encodeURIComponent(nombre);
+  return (
+    <div className="flex gap-1.5">
+      <a href={`https://www.google.com/search?q=${enc}+veritrade`} target="_blank" rel="noreferrer"
+        className="px-2 py-1 text-xs rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-all">VT</a>
+      <a href={`https://www.linkedin.com/sales/search/people?keywords=${enc}`} target="_blank" rel="noreferrer"
+        className="px-2 py-1 text-xs rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-all">LI</a>
+    </div>
+  );
+}
+
+function StatCard({ icon, label, value, sub }) {
+  return (
+    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 flex flex-col gap-1">
+      <div className="text-2xl">{icon}</div>
+      <div className="text-2xl font-black text-white">{value}</div>
+      <div className="text-xs text-zinc-500">{label}</div>
+      {sub && <div className="text-xs text-zinc-700">{sub}</div>}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// MODAL EMPRESA
+// ─────────────────────────────────────────────
+function ModalEmpresa({ empresa, onClose, onSave }) {
+  const [f, setF] = useState(empresa || { nombre:"", telefono:"", correo:"", contacto:"", sector:"Manufactura", estatus:"frio", veritrade:false, notas:"", fecha:"", hora:"09:00", score:null });
+  const set = (k,v) => setF(p => ({...p,[k]:v}));
+
+  const agendarOutlook = () => {
+    if (!f.fecha) { alert("Selecciona una fecha primero"); return; }
+    const hora = f.hora || "09:00";
+    const [hh, mm] = hora.split(":").map(Number);
+    const startDt = new Date(f.fecha + "T" + hora + ":00");
+    const endDt = new Date(startDt.getTime() + 60 * 60 * 1000); // +1 hora
+    const fmt = d => d.toISOString().replace(/[-:]/g,"").split(".")[0];
+    const asunto = encodeURIComponent(`Seguimiento: ${f.nombre}`);
+    const cuerpo = encodeURIComponent(
+      `Empresa: ${f.nombre}
+Contacto: ${f.contacto || "—"}
+Teléfono: ${f.telefono || "—"}
+Notas: ${f.notas || "—"}
+
+Xending Global Payments`
+    );
+    const url = `https://outlook.office.com/calendar/deeplink/compose?subject=${asunto}&body=${cuerpo}&startdt=${fmt(startDt)}&enddt=${fmt(endDt)}&path=/calendar/action/compose`;
+    window.open(url, "_blank");
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4" onClick={onClose}>
+      <div className="w-full max-w-lg bg-zinc-900 border border-zinc-700 rounded-2xl shadow-2xl overflow-hidden" onClick={e=>e.stopPropagation()}>
+        <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+          <h2 className="text-white font-bold">{empresa ? "Editar empresa" : "Nueva empresa"}</h2>
+          <button onClick={onClose} className="text-zinc-500 hover:text-white text-2xl leading-none">×</button>
+        </div>
+        <div className="px-6 py-5 space-y-3 max-h-[65vh] overflow-y-auto">
+          {[["Nombre / Razón social *","nombre","text"],["Teléfono","telefono","text"],["Correo","correo","email"],["Contacto","contacto","text"]].map(([lb,k,t])=>(
+            <div key={k}>
+              <label className="text-xs text-zinc-500 block mb-1">{lb}</label>
+              <input type={t} value={f[k]||""} onChange={e=>set(k,e.target.value)}
+                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+            </div>
+          ))}
+
+          {/* Fecha + Hora + Botón Outlook */}
+          <div>
+            <label className="text-xs text-zinc-500 block mb-1">Fecha y hora de seguimiento</label>
+            <div className="flex gap-2">
+              <input type="date" value={f.fecha||""} onChange={e=>set("fecha",e.target.value)}
+                className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+              <input type="time" value={f.hora||"09:00"} onChange={e=>set("hora",e.target.value)}
+                className="w-28 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+              <button onClick={agendarOutlook} title="Agendar en Outlook"
+                className="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition-all whitespace-nowrap">
+                📅 Outlook
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-zinc-500 block mb-1">Sector</label>
+              <select value={f.sector} onChange={e=>set("sector",e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                {SECTORES.map(s=><option key={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-zinc-500 block mb-1">Estado</label>
+              <input type="text" value={f.estado||""} onChange={e=>set("estado",e.target.value)}
+                placeholder="Ej: Jalisco"
+                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-zinc-500 block mb-1">Estatus</label>
+              <select value={f.estatus} onChange={e=>set("estatus",e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                {Object.entries(ESTATUS_CFG).map(([k,v])=><option key={k} value={k}>{v.emoji} {v.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-zinc-500 block mb-1">Ciudad / Municipio</label>
+              <input type="text" value={f.ciudad||""} onChange={e=>set("ciudad",e.target.value)}
+                placeholder="Ej: Guadalajara"
+                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+            </div>
+          </div>
+          <div>
+            <label className="text-xs text-zinc-500 block mb-1">Notas</label>
+            <textarea value={f.notas||""} onChange={e=>set("notas",e.target.value)} rows={3} className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 resize-none"/>
+          </div>
+          <div>
+            <label className="text-xs text-zinc-500 block mb-1">🌐 Sitio web</label>
+            <div className="flex gap-2">
+              <input type="url" value={f.website||""} onChange={e=>set("website",e.target.value)}
+                placeholder="https://www.empresa.com"
+                className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+              {f.website && (
+                <a href={f.website} target="_blank" rel="noreferrer"
+                  className="px-3 py-2 bg-amber-500/20 border border-amber-500/40 text-amber-400 hover:bg-amber-500/30 rounded-xl text-xs font-medium transition-all whitespace-nowrap">
+                  Abrir ↗
+                </a>
+              )}
+            </div>
+          </div>
+          <label className="flex items-center gap-3 cursor-pointer">
+            <div onClick={()=>set("veritrade",!f.veritrade)} className={`w-10 h-5 rounded-full relative transition-colors ${f.veritrade?"bg-amber-500":"bg-zinc-700"}`}>
+              <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${f.veritrade?"translate-x-5":"translate-x-0.5"}`}/>
+            </div>
+            <span className="text-sm text-zinc-300">Verificado en Veritrade</span>
+          </label>
+        </div>
+        <div className="px-6 py-4 border-t border-zinc-800 flex justify-end gap-3">
+          <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-400 hover:text-white">Cancelar</button>
+          <button onClick={()=>{ if(f.nombre?.trim()) onSave(f); }} className="px-5 py-2 text-sm bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl">Guardar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// MODAL DETALLE ANÁLISIS IA
+// ─────────────────────────────────────────────
+function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
+  const l = SCORE_LEVEL(resultado.score);
+  const r = resultado;
+  const circ = 2*Math.PI*48;
+  const dash = (Math.min(100,r.score)/100)*circ;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" onClick={onClose}>
+      <div className="w-full max-w-2xl bg-zinc-900 border border-zinc-700 rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col" onClick={e=>e.stopPropagation()}>
+        <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+          <div>
+            <div className="text-xs text-zinc-600 uppercase tracking-widest mb-0.5">Análisis IA</div>
+            <h2 className="text-white font-bold text-lg leading-tight">{empresa}</h2>
+          </div>
+          <button onClick={onClose} className="text-zinc-500 hover:text-white text-2xl leading-none">×</button>
+        </div>
+        <div className="overflow-y-auto flex-1">
+          {/* Score */}
+          <div className="px-6 py-5 border-b border-zinc-800 flex items-center gap-6">
+            <div className="relative shrink-0">
+              <svg width="112" height="112" viewBox="0 0 112 112">
+                <circle cx="56" cy="56" r="48" fill="none" stroke="#27272a" strokeWidth="8"/>
+                <circle cx="56" cy="56" r="48" fill="none" stroke={l.color} strokeWidth="8"
+                  strokeDasharray={`${dash} ${circ-dash}`} strokeLinecap="round" transform="rotate(-90 56 56)"
+                  style={{transition:"stroke-dasharray 1s ease"}}/>
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-2xl font-black text-white">{r.score}</span>
+                <span className="text-xs text-zinc-600">score</span>
+              </div>
+            </div>
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-lg">{l.emoji}</span>
+                <span className="font-bold text-sm" style={{color:l.color}}>{l.label} potencial</span>
+              </div>
+              <p className="text-zinc-400 text-sm leading-relaxed">{r.resumen}</p>
+            </div>
+          </div>
+          {/* Señales */}
+          <div className="px-6 py-4 border-b border-zinc-800 grid grid-cols-2 gap-3">
+            {[["Operaciones internacionales", r.señales?.operaciones_internacionales??0, 35],
+              ["Volumen estimado", r.señales?.volumen_estimado??0, 25],
+              ["Sector favorable", r.señales?.sector_favorable??0, 20],
+              ["Tamaño empresa", r.señales?.tamaño_empresa??0, 20]].map(([lbl,val,mx])=>(
+              <div key={lbl}>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-zinc-500">{lbl}</span>
+                  <span className="text-zinc-600">{val}/{mx}</span>
+                </div>
+                <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                  <div className="h-full bg-amber-500 rounded-full" style={{width:`${(val/mx)*100}%`,transition:"width 0.8s ease"}}/>
+                </div>
+              </div>
+            ))}
+          </div>
+          {/* Indicios */}
+          <div className="px-6 py-4 border-b border-zinc-800 grid sm:grid-cols-2 gap-4">
+            <div>
+              <div className="text-xs text-zinc-600 uppercase tracking-wider mb-2">✅ Positivos</div>
+              <div className="flex flex-wrap gap-1.5">
+                {r.indicios_positivos?.map((t,i)=>(
+                  <span key={i} className="px-2 py-1 rounded-lg text-xs border" style={{background:"rgba(34,197,94,0.1)",borderColor:"rgba(34,197,94,0.3)",color:"#4ade80"}}>{t}</span>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-zinc-600 uppercase tracking-wider mb-2">⚠️ Negativos</div>
+              <div className="flex flex-wrap gap-1.5">
+                {r.indicios_negativos?.map((t,i)=>(
+                  <span key={i} className="px-2 py-1 rounded-lg text-xs border" style={{background:"rgba(239,68,68,0.1)",borderColor:"rgba(239,68,68,0.3)",color:"#f87171"}}>{t}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+          {/* Estrategia */}
+          <div className="px-6 py-4 border-b border-zinc-800">
+            <div className="text-xs text-zinc-600 uppercase tracking-wider mb-3">🎯 Estrategia de contacto</div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="bg-zinc-800 rounded-xl px-4 py-3">
+                <div className="text-xs text-zinc-600 mb-1">Cargo objetivo</div>
+                <div className="text-white font-semibold text-sm">{r.cargo_objetivo||"Director de Finanzas"}</div>
+              </div>
+              <div className="bg-zinc-800 rounded-xl px-4 py-3">
+                <div className="text-xs text-zinc-600 mb-1">Apertura sugerida</div>
+                <div className="text-zinc-300 text-sm italic">"{r.opener}"</div>
+              </div>
+            </div>
+          </div>
+          {/* Recomendación */}
+          <div className="px-6 py-4 flex items-center justify-between">
+            <div>
+              <span className="text-xs text-zinc-600">Recomendación: </span>
+              <span className="font-bold text-sm" style={{color:l.color}}>{l.emoji} {r.recomendacion}</span>
+            </div>
+            <div className="flex gap-2">
+              <a href={`https://www.google.com/search?q=${encodeURIComponent(empresa)}+veritrade`} target="_blank" rel="noreferrer"
+                className="px-3 py-1.5 text-xs border border-zinc-700 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all">Veritrade</a>
+              <a href={`https://www.linkedin.com/sales/search/people?keywords=${encodeURIComponent(empresa)}`} target="_blank" rel="noreferrer"
+                className="px-3 py-1.5 text-xs border border-zinc-700 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all">LinkedIn</a>
+              <button onClick={()=>onGuardar(r)} className="px-4 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl transition-all">
+                + Guardar en CRM
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// VIEW: DASHBOARD
+// ─────────────────────────────────────────────
+function Dashboard({ empresas, setVista }) {
+  const stats = useMemo(() => ({
+    total: empresas.length,
+    calientes: empresas.filter(e=>e.estatus==="caliente").length,
+    veritrade: empresas.filter(e=>e.veritrade).length,
+    contactados: empresas.filter(e=>e.estatus==="contactado").length,
+    conScore: empresas.filter(e=>e.score!==null).length,
+    avgScore: empresas.filter(e=>e.score!==null).length
+      ? Math.round(empresas.filter(e=>e.score!==null).reduce((a,e)=>a+e.score,0)/empresas.filter(e=>e.score!==null).length)
+      : null,
+  }), [empresas]);
+
+  const pipeline = Object.entries(ESTATUS_CFG).map(([k,v])=>({
+    key: k, ...v, count: empresas.filter(e=>e.estatus===k).length
+  }));
+
+  const topProspectos = [...empresas].filter(e=>e.score!==null).sort((a,b)=>b.score-a.score).slice(0,5);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-black text-white">Dashboard</h1>
+        <p className="text-zinc-500 text-sm mt-1">Resumen general de tu pipeline de prospectos</p>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatCard icon="🏢" label="Total empresas" value={stats.total} />
+        <StatCard icon="🔥" label="Prospectos calientes" value={stats.calientes} sub={`${Math.round(stats.calientes/Math.max(1,stats.total)*100)}% del total`} />
+        <StatCard icon="✅" label="Verificados Veritrade" value={stats.veritrade} />
+        <StatCard icon="🤖" label="Score promedio IA" value={stats.avgScore ?? "—"} sub={`${stats.conScore} analizados`} />
+      </div>
+
+      {/* Pipeline */}
+      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+        <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-4">Pipeline por estatus</h2>
+        <div className="space-y-3">
+          {pipeline.map(p => (
+            <div key={p.key} className="flex items-center gap-3">
+              <div className="w-24 text-xs text-zinc-500 shrink-0">{p.emoji} {p.label}</div>
+              <div className="flex-1 h-6 bg-zinc-800 rounded-lg overflow-hidden relative">
+                <div className="h-full rounded-lg transition-all duration-700"
+                  style={{width:`${(p.count/Math.max(1,stats.total))*100}%`, background: p.text}}/>
+              </div>
+              <div className="w-6 text-xs text-zinc-400 text-right">{p.count}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Top prospectos */}
+      {topProspectos.length > 0 && (
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider">Top prospectos por score IA</h2>
+            <button onClick={()=>setVista("crm")} className="text-xs text-amber-500 hover:text-amber-400">Ver todos →</button>
+          </div>
+          <div className="space-y-2">
+            {topProspectos.map((e,i) => {
+              const l = SCORE_LEVEL(e.score);
+              return (
+                <div key={e.id} className="flex items-center gap-3 px-4 py-3 bg-zinc-800/50 rounded-xl">
+                  <div className="w-6 text-xs text-zinc-600 font-bold">#{i+1}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm text-white font-medium truncate">{e.nombre}</div>
+                    <div className="text-xs text-zinc-600">{e.sector}</div>
+                  </div>
+                  <ScorePill score={e.score} />
+                  <EstatusBadge estatus={e.estatus} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* CTA */}
+      <div className="grid sm:grid-cols-2 gap-3">
+        <button onClick={()=>setVista("ia")} className="flex items-center gap-4 bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 rounded-2xl p-5 text-left transition-all group">
+          <div className="w-12 h-12 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">🤖</div>
+          <div>
+            <div className="text-white font-semibold">Calificador IA</div>
+            <div className="text-xs text-zinc-500 mt-0.5">Analiza nuevas empresas con IA + búsqueda web</div>
+          </div>
+        </button>
+        <button onClick={()=>setVista("crm")} className="flex items-center gap-4 bg-zinc-900 border border-zinc-800 hover:border-zinc-600 rounded-2xl p-5 text-left transition-all group">
+          <div className="w-12 h-12 bg-zinc-700/30 border border-zinc-700 rounded-xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">📋</div>
+          <div>
+            <div className="text-white font-semibold">Base de datos CRM</div>
+            <div className="text-xs text-zinc-500 mt-0.5">Gestiona y filtra tu pipeline completo</div>
+          </div>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// VIEW: CRM (Módulo 1)
+// ─────────────────────────────────────────────
+function CRMView({ empresas, setEmpresas, onAbrirIA }) {
+  const [busq, setBusq] = useState("");
+  const [filtroE, setFiltroE] = useState("todos");
+  const [filtroV, setFiltroV] = useState("todos");
+  const [filtroSector, setFiltroSector] = useState("todos");
+  const [filtroEstado, setFiltroEstado] = useState("todos");
+  const [modal, setModal] = useState(null);
+  const [sel, setSel] = useState(new Set());
+  const [vistaK, setVistaK] = useState(false);
+  const [lote, setLote] = useState(null);
+  const [modalInforme, setModalInforme] = useState(null);
+  const fileRef = useRef();
+  const loteRef = useRef(false);
+
+  // Sectores y estados únicos de las empresas CRM
+  const sectoresUnicos = useMemo(() => [...new Set(empresas.map(e => e.sector).filter(Boolean))].sort(), [empresas]);
+  const estadosUnicos  = useMemo(() => [...new Set(empresas.map(e => e.estado).filter(Boolean))].sort(), [empresas]);
+
+  const filtradas = useMemo(() => empresas.filter(e => {
+    const q = busq.toLowerCase();
+    return (!q || e.nombre?.toLowerCase().includes(q) || e.contacto?.toLowerCase().includes(q) || e.sector?.toLowerCase().includes(q))
+      && (filtroE === "todos" || e.estatus === filtroE)
+      && (filtroV === "todos" || (filtroV === "si" ? e.veritrade : !e.veritrade))
+      && (filtroSector === "todos" || e.sector === filtroSector)
+      && (filtroEstado === "todos" || e.estado === filtroEstado);
+  }), [empresas, busq, filtroE, filtroV, filtroSector, filtroEstado]);
+
+  const guardar = f => {
+    if (f.id && empresas.find(e=>e.id===f.id)) setEmpresas(p=>p.map(e=>e.id===f.id?f:e));
+    else setEmpresas(p=>[...p, {...f, id:Date.now()}]);
+    setModal(null);
+  };
+
+  const eliminar = ids => { setEmpresas(p=>p.filter(e=>!ids.has(e.id))); setSel(new Set()); };
+
+  const importar = e => {
+    const file = e.target.files[0]; if (!file) return;
+    const r = new FileReader(); r.onload = ev => setEmpresas(p=>[...p,...parseCsv(ev.target.result)]); r.readAsText(file);
+    e.target.value = "";
+  };
+
+  const exportar = () => {
+    const h = ["nombre","telefono","correo","contacto","sector","estatus","veritrade","notas","fecha","score"];
+    const rows = empresas.map(e=>h.map(k=>`"${(e[k]??"")}"`).join(","));
+    const blob = new Blob([[h.join(","),...rows].join("\n")],{type:"text/csv"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download="prospectos.csv"; a.click();
+  };
+
+  const analizarLote = async () => {
+    const pendientes = [...sel].map(id => empresas.find(e => e.id === id)).filter(e => e && e.score === null);
+    if (pendientes.length === 0) { alert("Todas las empresas seleccionadas ya tienen score. Selecciona empresas sin analizar."); return; }
+    loteRef.current = true;
+    setLote({ total: pendientes.length, actual: 0, completados: 0, errores: 0, corriendo: true, nombreActual: "" });
+    setSel(new Set());
+
+    for (let i = 0; i < pendientes.length; i++) {
+      if (!loteRef.current) break;
+      const emp = pendientes[i];
+      setLote(p => ({ ...p, actual: i + 1, nombreActual: emp.nombre }));
+
+      let intentos = 0;
+      let exito = false;
+      while (intentos < 2 && !exito) {
+        try {
+          if (intentos > 0) await new Promise(r => setTimeout(r, 6000)); // espera extra en reintento
+          const data = await analizarEmpresaIA(emp.nombre);
+          setEmpresas(prev => prev.map(e => e.id === emp.id ? {
+            ...e,
+            score: data.score,
+            estatus: data.estatus_sugerido || e.estatus,
+            sector: (data.sectores && data.sectores[0]) ? data.sectores[0] : (e.sector || "Otro"),
+            notas: e.notas || data.resumen || "",
+            contacto: e.contacto || data.cargo_objetivo || "",
+            analisis: {
+              señales: data.señales,
+              indicios_positivos: data.indicios_positivos,
+              indicios_negativos: data.indicios_negativos,
+              opener: data.opener,
+              recomendacion: data.recomendacion,
+              paises: data.paises,
+              sectores: data.sectores,
+              cargo_objetivo: data.cargo_objetivo,
+              resumen: data.resumen,
+              score: data.score
+            }
+          } : e));
+          setLote(p => ({ ...p, completados: p.completados + 1,
+            resultados: [...(p.resultados||[]), { nombre: emp.nombre, estatus: data.estatus_sugerido||"frio", score: data.score }]
+          }));
+          exito = true;
+        } catch {
+          intentos++;
+          if (intentos >= 2) setLote(p => ({ ...p, errores: p.errores + 1 }));
+        }
+      }
+      // Pausa interrompible entre análisis para respetar rate limit
+      if (i < pendientes.length - 1) {
+        for (let t = 0; t < 25; t++) {
+          if (!loteRef.current) break;
+          await new Promise(r => setTimeout(r, 200));
+        }
+      }
+    }
+    loteRef.current = false;
+    setLote(p => ({ ...p, corriendo: false }));
+  };
+
+  const detenerLote = () => { loteRef.current = false; };
+
+  const kanbanCols = ["caliente","frio","contactado","descartado"];
+
+  return (
+    <div className="space-y-5">
+      <input ref={fileRef} type="file" accept=".csv" className="hidden" onChange={importar}/>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-black text-white">Base de datos CRM</h1>
+          <p className="text-zinc-500 text-sm mt-0.5">{empresas.length} empresas registradas</p>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={()=>fileRef.current.click()} className="px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all">↑ CSV</button>
+          <button onClick={exportar} className="px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all">↓ Exportar</button>
+          <button onClick={()=>setModal("nueva")} className="px-4 py-2 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl transition-all">+ Nueva</button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <input value={busq} onChange={e=>setBusq(e.target.value)} placeholder="Buscar empresa, contacto, sector..."
+          className="flex-1 min-w-48 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-amber-500"/>
+        <select value={filtroE} onChange={e=>setFiltroE(e.target.value)} className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
+          <option value="todos">Todos los estatus</option>
+          {Object.entries(ESTATUS_CFG).map(([k,v])=><option key={k} value={k}>{v.emoji} {v.label}</option>)}
+        </select>
+        {sectoresUnicos.length > 0 && (
+          <select value={filtroSector} onChange={e=>setFiltroSector(e.target.value)} className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
+            <option value="todos">Todos los sectores</option>
+            {sectoresUnicos.map(s=><option key={s} value={s}>{s}</option>)}
+          </select>
+        )}
+        {estadosUnicos.length > 0 && (
+          <select value={filtroEstado} onChange={e=>setFiltroEstado(e.target.value)} className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
+            <option value="todos">Todos los estados</option>
+            {estadosUnicos.map(s=><option key={s} value={s}>{s}</option>)}
+          </select>
+        )}
+        <select value={filtroV} onChange={e=>setFiltroV(e.target.value)} className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
+          <option value="todos">Veritrade: todos</option>
+          <option value="si">✅ Verificados</option>
+          <option value="no">⬜ Sin verificar</option>
+        </select>
+        <div className="flex border border-zinc-800 rounded-xl overflow-hidden">
+          <button onClick={()=>setVistaK(false)} className={`px-3 py-2 text-xs transition-colors ${!vistaK?"bg-zinc-700 text-white":"bg-zinc-900 text-zinc-600"}`}>Tabla</button>
+          <button onClick={()=>setVistaK(true)} className={`px-3 py-2 text-xs transition-colors ${vistaK?"bg-zinc-700 text-white":"bg-zinc-900 text-zinc-600"}`}>Kanban</button>
+        </div>
+      </div>
+
+      {sel.size > 0 && (
+        <div className="flex items-center gap-3 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-2.5">
+          <span className="text-sm text-amber-300">{sel.size} seleccionadas</span>
+          <button
+            onClick={analizarLote}
+            disabled={lote?.corriendo}
+            className="text-sm font-semibold text-amber-400 hover:text-amber-300 disabled:opacity-40 flex items-center gap-1.5">
+            🤖 Analizar con IA ({empresas.filter(e=>sel.has(e.id)&&e.score===null).length} sin score)
+          </button>
+          <button onClick={()=>eliminar(sel)} className="text-sm text-red-400 hover:text-red-300">Eliminar</button>
+          <button onClick={()=>setSel(new Set())} className="text-sm text-zinc-500 ml-auto">Cancelar</button>
+        </div>
+      )}
+
+      {!vistaK ? (
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-zinc-800 text-zinc-600 text-xs uppercase tracking-wide">
+                  <th className="px-4 py-3 text-left w-8">
+                    <input type="checkbox" className="accent-amber-500"
+                      checked={sel.size===filtradas.length&&filtradas.length>0}
+                      onChange={()=>setSel(sel.size===filtradas.length?new Set():new Set(filtradas.map(e=>e.id)))}/>
+                  </th>
+                  <th className="px-4 py-3 text-left">Empresa</th>
+                  <th className="px-4 py-3 text-left hidden md:table-cell">Contacto</th>
+                  <th className="px-4 py-3 text-left hidden lg:table-cell">Sector</th>
+                  <th className="px-4 py-3 text-left hidden xl:table-cell">Estado</th>
+                  <th className="px-4 py-3 text-left">Estatus</th>
+                  <th className="px-4 py-3 text-left hidden sm:table-cell">Score</th>
+                  <th className="px-4 py-3 text-left">Links</th>
+                  <th className="px-4 py-3 text-right">Acc.</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtradas.length===0 && <tr><td colSpan={9} className="text-center py-12 text-zinc-700">Sin resultados</td></tr>}
+                {filtradas.map(e=>(
+                  <tr key={e.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/20 transition-colors group">
+                    <td className="px-4 py-3"><input type="checkbox" className="accent-amber-500" checked={sel.has(e.id)} onChange={()=>{const n=new Set(sel);n.has(e.id)?n.delete(e.id):n.add(e.id);setSel(n);}}/></td>
+                    <td className="px-4 py-3">
+                      <div className={`font-medium text-sm ${e.score!==null?"text-amber-400 hover:text-amber-300 cursor-pointer":"text-white"}`}
+                        onClick={()=>e.score!==null&&setModalInforme(e)}>{e.nombre}</div>
+                      <div className="text-xs text-zinc-600">{e.telefono}</div>
+                      {e.notas&&<div className="text-xs text-zinc-700 italic truncate max-w-xs">{e.notas}</div>}
+                    </td>
+                    <td className="px-4 py-3 hidden md:table-cell text-zinc-500 text-sm">{e.contacto||"—"}</td>
+                    <td className="px-4 py-3 hidden lg:table-cell text-zinc-600 text-xs">{e.sector}</td>
+                    <td className="px-4 py-3 hidden xl:table-cell text-zinc-600 text-xs">{e.estado||"—"}</td>
+                    <td className="px-4 py-3"><EstatusBadge estatus={e.estatus}/></td>
+                    <td className="px-4 py-3 hidden sm:table-cell">
+                      {e.score!==null ? (
+                        <button onClick={()=>setModalInforme(e)} className="hover:scale-110 transition-transform">
+                          <ScorePill score={e.score}/>
+                        </button>
+                      ) : (
+                        <button onClick={()=>onAbrirIA(e.nombre)} className="text-xs text-zinc-700 hover:text-amber-400 transition-colors">Analizar →</button>
+                      )}
+                    </td>
+                    <td className="px-4 py-3"><LinkBtns nombre={e.nombre}/></td>
+                    <td className="px-4 py-3 text-right flex gap-2 justify-end">
+                      {e.score!==null&&<button onClick={()=>setModalInforme(e)} className="text-xs text-zinc-600 hover:text-amber-400 opacity-0 group-hover:opacity-100 transition-all">📋 Informe</button>}
+                      <button onClick={()=>setModal(e)} className="text-xs text-zinc-600 hover:text-amber-400 opacity-0 group-hover:opacity-100 transition-all">Editar</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="px-4 py-3 border-t border-zinc-800 text-xs text-zinc-700">{filtradas.length} de {empresas.length} empresas</div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {kanbanCols.map(col=>{
+            const items = filtradas.filter(e=>e.estatus===col);
+            const cfg = ESTATUS_CFG[col];
+            return (
+              <div key={col} className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
+                  <span className="text-xs font-semibold" style={{color:cfg.text}}>{cfg.emoji} {cfg.label}</span>
+                  <span className="text-xs text-zinc-700 bg-zinc-800 px-1.5 py-0.5 rounded">{items.length}</span>
+                </div>
+                <div className="p-3 space-y-2 min-h-24 max-h-[55vh] overflow-y-auto">
+                  {items.map(e=>(
+                    <div key={e.id} onClick={()=>setModal(e)} className="bg-zinc-800/60 hover:bg-zinc-800 border border-zinc-700/40 rounded-xl p-3 cursor-pointer transition-all group">
+                      <div className="text-xs font-semibold text-white leading-snug">{e.nombre}</div>
+                      {e.contacto&&<div className="text-xs text-zinc-600 mt-0.5">{e.contacto}</div>}
+                      <div className="flex items-center gap-2 mt-2">
+                        {e.score!==null&&<ScorePill score={e.score}/>}
+                        {e.veritrade&&<span className="text-xs text-emerald-600">✅</span>}
+                      </div>
+                    </div>
+                  ))}
+                  {items.length===0&&<div className="text-xs text-zinc-800 text-center py-6">Vacío</div>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {modal&&<ModalEmpresa empresa={modal==="nueva"?null:modal} onClose={()=>setModal(null)} onSave={guardar}/>}
+
+      {modalInforme && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={()=>setModalInforme(null)}>
+          <div className="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto" onClick={e=>e.stopPropagation()}>
+            <div className="px-6 py-4 border-b border-zinc-800 flex items-start justify-between sticky top-0 bg-zinc-900 z-10">
+              <div>
+                <div className="text-xs text-zinc-600 uppercase tracking-wider">Análisis IA guardado</div>
+                <h2 className="text-white font-bold text-lg mt-0.5">{modalInforme.nombre}</h2>
+              </div>
+              <button onClick={()=>setModalInforme(null)} className="text-zinc-600 hover:text-white text-xl mt-1">×</button>
+            </div>
+            <div className="px-6 py-5 space-y-4">
+              {/* Score y estatus */}
+              <div className="flex items-center gap-3 flex-wrap">
+                <ScorePill score={modalInforme.score}/>
+                <EstatusBadge estatus={modalInforme.estatus}/>
+                <span className="text-xs text-zinc-500">{modalInforme.sector}</span>
+                {modalInforme.analisis?.recomendacion && (
+                  <span className="text-xs text-amber-400 font-medium">🎯 {modalInforme.analisis.recomendacion}</span>
+                )}
+              </div>
+
+              {/* Resumen */}
+              {modalInforme.notas && (
+                <div className="bg-zinc-800/60 rounded-xl p-4">
+                  <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2">Resumen ejecutivo</div>
+                  <p className="text-sm text-zinc-300 leading-relaxed">{modalInforme.notas}</p>
+                </div>
+              )}
+
+              {/* Señales */}
+              {modalInforme.analisis?.señales && (
+                <div>
+                  <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2">Señales de calificación</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      ["Operaciones internacionales", modalInforme.analisis.señales.operaciones_internacionales, 35],
+                      ["Volumen estimado", modalInforme.analisis.señales.volumen_estimado, 25],
+                      ["Sector favorable", modalInforme.analisis.señales.sector_favorable, 20],
+                      ["Tamaño empresa", modalInforme.analisis.señales.tamaño_empresa, 20],
+                    ].map(([label, val, max]) => val !== undefined && (
+                      <div key={label} className="bg-zinc-800/40 rounded-xl p-3">
+                        <div className="flex justify-between text-xs mb-1">
+                          <span className="text-zinc-400">{label}</span>
+                          <span className="text-amber-400 font-bold">{val}/{max}</span>
+                        </div>
+                        <div className="h-1.5 bg-zinc-700 rounded-full overflow-hidden">
+                          <div className="h-full bg-amber-500 rounded-full" style={{width:`${(val/max)*100}%`}}/>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Positivos y Negativos */}
+              {(modalInforme.analisis?.indicios_positivos?.length > 0 || modalInforme.analisis?.indicios_negativos?.length > 0) && (
+                <div className="grid grid-cols-2 gap-3">
+                  {modalInforme.analisis?.indicios_positivos?.length > 0 && (
+                    <div>
+                      <div className="text-xs text-green-400 uppercase tracking-wider mb-2">✅ Positivos</div>
+                      <div className="space-y-1.5">
+                        {modalInforme.analisis.indicios_positivos.map((p,i)=>(
+                          <div key={i} className="bg-green-500/10 border border-green-500/20 rounded-lg px-3 py-2 text-xs text-green-300">{p}</div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {modalInforme.analisis?.indicios_negativos?.length > 0 && (
+                    <div>
+                      <div className="text-xs text-red-400 uppercase tracking-wider mb-2">⚠️ Negativos</div>
+                      <div className="space-y-1.5">
+                        {modalInforme.analisis.indicios_negativos.map((n,i)=>(
+                          <div key={i} className="bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 text-xs text-red-300">{n}</div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Estrategia de contacto */}
+              {(modalInforme.analisis?.cargo_objetivo || modalInforme.analisis?.opener) && (
+                <div>
+                  <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2">🎯 Estrategia de contacto</div>
+                  <div className="grid grid-cols-2 gap-3">
+                    {modalInforme.analisis?.cargo_objetivo && (
+                      <div className="bg-zinc-800/60 rounded-xl p-3">
+                        <div className="text-xs text-zinc-500 mb-1">Cargo objetivo</div>
+                        <div className="text-sm text-white font-bold">{modalInforme.analisis.cargo_objetivo}</div>
+                      </div>
+                    )}
+                    {modalInforme.analisis?.opener && (
+                      <div className="bg-zinc-800/60 rounded-xl p-3">
+                        <div className="text-xs text-zinc-500 mb-1">Apertura sugerida</div>
+                        <div className="text-xs text-zinc-300 italic leading-relaxed">"{modalInforme.analisis.opener}"</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Info de contacto */}
+              {(modalInforme.telefono || modalInforme.correo) && (
+                <div className="grid grid-cols-2 gap-3">
+                  {modalInforme.telefono && (
+                    <div className="bg-zinc-800/60 rounded-xl p-3">
+                      <div className="text-xs text-zinc-500 mb-1">Teléfono</div>
+                      <div className="text-sm text-white">{modalInforme.telefono}</div>
+                    </div>
+                  )}
+                  {modalInforme.correo && (
+                    <div className="bg-zinc-800/60 rounded-xl p-3">
+                      <div className="text-xs text-zinc-500 mb-1">Correo</div>
+                      <div className="text-sm text-white">{modalInforme.correo}</div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Sitio web — mini sección sobre los botones */}
+            {(() => {
+              const url = modalInforme.website || modalInforme.analisis?.website;
+              const googleUrl = `https://www.google.com/search?q=${encodeURIComponent(modalInforme.nombre + " pagina web")}`;
+              return (
+                <div className="px-6 pb-3 flex items-center gap-2">
+                  <span className="text-xs text-zinc-600 shrink-0">🌐 Sitio web:</span>
+                  {url ? (
+                    <a href={url} target="_blank" rel="noreferrer"
+                      className="text-xs text-amber-400 hover:text-amber-300 underline underline-offset-2 truncate flex-1 transition-colors">
+                      {url}
+                    </a>
+                  ) : (
+                    <a href={googleUrl} target="_blank" rel="noreferrer"
+                      className="text-xs text-zinc-500 hover:text-zinc-300 italic transition-colors flex-1">
+                      No registrado — buscar en Google →
+                    </a>
+                  )}
+                  <button onClick={()=>{setModal(modalInforme);setModalInforme(null);}}
+                    className="text-xs text-zinc-600 hover:text-amber-400 transition-colors shrink-0 underline underline-offset-2">
+                    {url ? "Editar" : "Agregar"}
+                  </button>
+                </div>
+              );
+            })()}
+
+            {/* Botones */}
+            <div className="px-6 py-4 border-t border-zinc-800 flex gap-2 flex-wrap">
+              <a href={`https://www.linkedin.com/sales/search/people?keywords=${encodeURIComponent(modalInforme.nombre)}`} target="_blank" rel="noreferrer"
+                className="flex-1 px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all text-center">LinkedIn</a>
+              <a href={`https://www.google.com/search?q=${encodeURIComponent(modalInforme.nombre)}+veritrade`} target="_blank" rel="noreferrer"
+                className="flex-1 px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all text-center">Veritrade</a>
+              <button onClick={()=>onAbrirIA(modalInforme.nombre)}
+                className="flex-1 px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all">Re-analizar</button>
+              <button onClick={()=>{setModal(modalInforme);setModalInforme(null);}}
+                className="flex-1 px-3 py-2 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl transition-all">Editar</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── BARRA UNIFICADA CRM: analizando / completado / selección (sticky, no sube al top) ── */}
+      {(lote || sel.size > 0) && (
+        <div className="sticky bottom-4 z-30 w-full mt-4">
+          <div className={`bg-zinc-900/95 border rounded-2xl shadow-2xl shadow-black/70 backdrop-blur overflow-hidden ${lote?.corriendo ? "border-amber-500/50" : lote ? "border-amber-500/30" : "border-amber-500/20"}`}>
+
+            {/* Analizando */}
+            {lote?.corriendo && (
+              <div className="px-5 py-3">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"/>
+                    <span className="text-sm font-semibold text-white">Analizando {lote.actual}/{lote.total}</span>
+                    <span className="text-green-400 text-xs">✅ {lote.completados}</span>
+                    {lote.errores > 0 && <span className="text-red-400 text-xs">❌ {lote.errores}</span>}
+                  </div>
+                  <button onClick={()=>{ loteRef.current = false; }}
+                    className="px-3 py-1 text-xs bg-red-500/20 border border-red-500/40 text-red-400 rounded-lg hover:bg-red-500/30 transition-all">⏹ Detener</button>
+                </div>
+                <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                  <div className="h-full bg-amber-500 rounded-full transition-all duration-500" style={{width:`${(lote.actual/lote.total)*100}%`}}/>
+                </div>
+                {lote.nombreActual && <div className="text-xs text-zinc-600 mt-1.5 truncate">⟳ {lote.nombreActual}</div>}
+              </div>
+            )}
+
+            {/* Completado */}
+            {lote && !lote.corriendo && (
+              <div className="px-5 py-3">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-white">✅ Lote completado</span>
+                    <span className="text-xs text-zinc-500">{lote.completados} calificadas · ~${(lote.completados*0.02).toFixed(2)} USD</span>
+                    {lote.errores > 0 && <span className="text-red-400 text-xs">❌ {lote.errores}</span>}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button onClick={()=>{setFiltroE("caliente");setLote(null);}} className="px-2 py-1 text-xs bg-orange-500/20 border border-orange-500/40 text-orange-400 rounded-lg">🔥</button>
+                    <button onClick={()=>{setFiltroE("frio");setLote(null);}} className="px-2 py-1 text-xs bg-blue-500/20 border border-blue-500/40 text-blue-400 rounded-lg">🧊</button>
+                    <button onClick={()=>{setFiltroE("descartado");setLote(null);}} className="px-2 py-1 text-xs bg-zinc-700 border border-zinc-600 text-zinc-400 rounded-lg">✖</button>
+                    <button onClick={()=>setLote(null)} className="px-3 py-1 text-xs bg-zinc-800 text-zinc-400 rounded-lg hover:bg-zinc-700">Cerrar</button>
+                  </div>
+                </div>
+                <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden mb-2">
+                  <div className="h-full bg-amber-500 rounded-full" style={{width:"100%"}}/>
+                </div>
+                {lote.resultados?.length > 0 && (
+                  <div className="space-y-1 max-h-36 overflow-y-auto border-t border-zinc-800 pt-2">
+                    <div className="text-xs text-zinc-600 uppercase tracking-wider mb-1">Toca el nombre para ver informe:</div>
+                    {lote.resultados.map((r,i) => {
+                      const cfg = ESTATUS_CFG[r.estatus] || ESTATUS_CFG.frio;
+                      const emp = empresas.find(e => e.nombre === r.nombre);
+                      return (
+                        <div key={i} className="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-zinc-800/50 transition-colors">
+                          <button onClick={()=> emp?.score !== null && setModalInforme(emp)}
+                            className={`text-xs font-medium flex-1 truncate text-left ${emp?.score !== null ? "text-amber-400 hover:text-amber-300 cursor-pointer" : "text-white cursor-default"}`}>
+                            {r.nombre}{emp?.score !== null && <span className="text-zinc-600 ml-1">→ ver informe</span>}
+                          </button>
+                          <span className="text-xs shrink-0" style={{color:cfg.text}}>{cfg.emoji} {cfg.label}</span>
+                          <span className="text-xs font-bold shrink-0" style={{color:r.score>=65?"#22c55e":r.score>=35?"#f59e0b":"#ef4444"}}>{r.score}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Selección activa */}
+            {sel.size > 0 && !lote && (
+              <div className="px-5 py-3 flex items-center gap-3 flex-wrap">
+                <span className="text-sm text-amber-300 font-medium">{sel.size} seleccionadas</span>
+                <button onClick={analizarLote} className="text-sm font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1.5 transition-colors">
+                  🤖 Analizar con IA ({empresas.filter(e=>sel.has(e.id)&&e.score===null).length} sin score)
+                </button>
+                <button onClick={()=>eliminar(sel)} className="text-sm text-red-400 hover:text-red-300 transition-colors">Eliminar</button>
+                <button onClick={()=>setSel(new Set())} className="text-sm text-zinc-500 hover:text-zinc-400 ml-auto transition-colors">Cancelar</button>
+              </div>
+            )}
+
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+function IAView({ onGuardarEnCRM, defaultInput }) {
+  const [input, setInput] = useState(defaultInput || "");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [resultado, setResultado] = useState(null);
+  const [historial, setHistorial] = useState([]);
+  const [modalResultado, setModalResultado] = useState(null);
+
+  const analizar = async (nombre) => {
+    const n = (nombre || input).trim();
+    if (!n) return;
+    setInput(n);
+    setLoading(true); setError(""); setResultado(null);
+    try {
+      const data = await analizarEmpresaIA(n);
+      const r = {...data, empresa: n, ts: Date.now()};
+      setResultado(r);
+      setHistorial(p=>[r,...p.slice(0,19)]);
+    } catch(e) {
+      setError("No se pudo analizar. Verifica el nombre e intenta de nuevo.");
+    } finally { setLoading(false); }
+  };
+
+  // Auto-ejecutar análisis cuando se llega desde el CRM
+  useEffect(() => {
+    if (defaultInput && defaultInput.trim()) {
+      setInput(defaultInput);
+      analizar(defaultInput);
+    }
+  }, []);
+
+  const guardarEnCRM = (r) => {
+    onGuardarEnCRM({
+      id: Date.now(), nombre: r.empresa, sector: r.sectores?.[0]||"Otro",
+      estatus: r.estatus_sugerido||"frio", score: r.score, veritrade: false,
+      notas: r.resumen, telefono:"", correo:"", contacto: r.cargo_objetivo||"",
+      fecha: new Date().toISOString().split("T")[0], hora: "09:00",
+      // Guardar análisis completo para verlo después
+      analisis: {
+        señales: r.señales,
+        indicios_positivos: r.indicios_positivos,
+        indicios_negativos: r.indicios_negativos,
+        opener: r.opener,
+        recomendacion: r.recomendacion,
+        paises: r.paises,
+        sectores: r.sectores,
+        cargo_objetivo: r.cargo_objetivo,
+        resumen: r.resumen,
+        score: r.score
+      }
+    });
+    setModalResultado(null);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-black text-white">Calificador IA</h1>
+        <p className="text-zinc-500 text-sm mt-1">La IA busca en internet y evalúa si la empresa opera en USD</p>
+      </div>
+
+      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div className="flex gap-3">
+          <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&analizar()}
+            placeholder="NOMBRE DE EMPRESA SA DE CV..."
+            disabled={loading}
+            className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white text-sm placeholder-zinc-600 focus:outline-none focus:border-amber-500 disabled:opacity-50"/>
+          <button onClick={()=>analizar()} disabled={loading||!input.trim()}
+            className="px-6 py-3 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black font-bold text-sm rounded-xl transition-all whitespace-nowrap">
+            {loading?"Analizando...":"Analizar →"}
+          </button>
+        </div>
+        <p className="text-xs text-zinc-700 mt-3">💡 Usa la razón social oficial para mejores resultados</p>
+      </div>
+
+      {loading && (
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-10 flex flex-col items-center gap-4">
+          <div className="relative w-14 h-14">
+            <div className="absolute inset-0 rounded-full border-2 border-zinc-800"/>
+            <div className="absolute inset-0 rounded-full border-2 border-t-amber-500 animate-spin"/>
+            <div className="absolute inset-0 flex items-center justify-center text-xl">🔍</div>
+          </div>
+          <div className="text-center">
+            <div className="text-white font-semibold">Investigando en internet...</div>
+            <div className="text-zinc-600 text-sm mt-1">Buscando operaciones internacionales y señales USD</div>
+          </div>
+        </div>
+      )}
+
+      {error && <div className="bg-red-500/10 border border-red-500/30 rounded-2xl px-5 py-4 text-red-300 text-sm">⚠️ {error}</div>}
+
+      {resultado && !loading && (() => {
+        const l = SCORE_LEVEL(resultado.score);
+        return (
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden" style={{animation:"fadeUp 0.4s ease"}}>
+            <div className="px-6 py-5 border-b border-zinc-800 flex items-center justify-between">
+              <div>
+                <div className="text-xs text-zinc-600 uppercase tracking-widest mb-0.5">Resultado</div>
+                <h3 className="text-white font-bold text-lg">{resultado.empresa}</h3>
+                <div className="flex gap-2 mt-1.5">
+                  {resultado.sectores?.map(s=><span key={s} className="px-2 py-0.5 text-xs bg-zinc-800 border border-zinc-700 text-zinc-400 rounded-lg">{s}</span>)}
+                </div>
+              </div>
+              <div className="text-center">
+                <div className="text-4xl font-black" style={{color:l.color}}>{resultado.score}</div>
+                <div className="text-xs mt-0.5" style={{color:l.color}}>{l.emoji} {l.label}</div>
+              </div>
+            </div>
+            <div className="px-6 py-4 border-b border-zinc-800">
+              <p className="text-zinc-300 text-sm leading-relaxed">{resultado.resumen}</p>
+            </div>
+            <div className="px-6 py-4 flex items-center justify-between">
+              <span className="font-bold text-sm" style={{color:l.color}}>{l.emoji} {resultado.recomendacion}</span>
+              <div className="flex gap-2">
+                <button onClick={()=>setModalResultado(resultado)} className="px-3 py-1.5 text-xs border border-zinc-700 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all">Ver detalle</button>
+                <button onClick={()=>guardarEnCRM(resultado)} className="px-4 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl transition-all">+ Guardar en CRM</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {!loading && !resultado && !error && (
+        <div className="border border-dashed border-zinc-800 rounded-2xl p-14 flex flex-col items-center gap-3 text-center">
+          <div className="text-5xl">🤖</div>
+          <div className="text-zinc-600 text-sm max-w-xs">Escribe el nombre de una empresa y presiona Enter para ver su análisis completo</div>
+        </div>
+      )}
+
+      {historial.length > 0 && (
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+          <div className="px-5 py-3 border-b border-zinc-800 flex items-center justify-between">
+            <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Historial de análisis</span>
+            <button onClick={()=>setHistorial([])} className="text-xs text-zinc-700 hover:text-zinc-500">Limpiar</button>
+          </div>
+          <div className="divide-y divide-zinc-800/50">
+            {historial.map((item,i)=>{
+              const l = SCORE_LEVEL(item.score);
+              return (
+                <button key={i} onClick={()=>{ setResultado(item); setInput(item.empresa); }}
+                  className="w-full flex items-center gap-4 px-5 py-3.5 hover:bg-zinc-800/40 transition-all text-left">
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm border shrink-0"
+                    style={{borderColor:l.color+"50",color:l.color,background:l.color+"15"}}>{item.score}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm text-white font-medium truncate">{item.empresa}</div>
+                    <div className="text-xs text-zinc-600 truncate">{item.recomendacion}</div>
+                  </div>
+                  <span className="text-base">{l.emoji}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {modalResultado && (
+        <ModalAnalisis empresa={modalResultado.empresa} resultado={modalResultado}
+          onClose={()=>setModalResultado(null)} onGuardar={r=>{guardarEnCRM(r);}}/>
+      )}
+
+      <style>{`@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}`}</style>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// MAIN APP
+// ─────────────────────────────────────────────
+
+// ─────────────────────────────────────────────
+// VIEW: EXPLORADOR IMMEX (Módulo 4)
+// ─────────────────────────────────────────────
+function IMMEXView({ immexData, setImmexData, immexMeta, setImmexMeta, empresas, onGuardarEnCRM, onAbrirIA, sugerenciasHistorial, setSugerenciasHistorial }) {
+  const [busq, setBusq] = useState("");
+  const [filtroSector, setFiltroSector] = useState("todos");
+  const [filtroEstado, setFiltroEstado] = useState("todos");
+  const [cargandoSuger, setCargandoSuger] = useState(false);
+  const [vistaHistorial, setVistaHistorial] = useState(null);
+  const [modalEmpresa, setModalEmpresa] = useState(null);
+  const [modalDuplicados, setModalDuplicados] = useState(false);
+  const [selImmex, setSelImmex] = useState(new Set());
+  const [loteImmex, setLoteImmex] = useState(null);
+  const loteImmexRef = useRef(false);
+  const fileRef = useRef();
+  // Estado modal informe individual IMMEX (independiente del CRM)
+  const [informeImmex, setInformeImmex] = useState(null); // { empresa, analisis }
+  const [analizandoImmex, setAnalizandoImmex] = useState(null); // nombre cargando
+  const [editImmex, setEditImmex] = useState(null); // edición notas locales
+
+  // Sectores únicos del directorio cargado
+  const sectoresUnicos = useMemo(() => {
+    if (!immexData.length) return [];
+    const s = [...new Set(immexData.map(e => e.sector).filter(Boolean))].sort();
+    return s;
+  }, [immexData]);
+
+  const estadosUnicos = useMemo(() => {
+    if (!immexData.length) return [];
+    return [...new Set(immexData.map(e => e.estado).filter(Boolean))].sort();
+  }, [immexData]);
+
+  // Empresas CRM calientes para sugerencias
+  const calientes = useMemo(() => empresas.filter(e => e.estatus === "caliente" && e.score >= 65), [empresas]);
+
+  // Filtrar directorio IMMEX
+  const filtradas = useMemo(() => {
+    if (!immexData.length) return [];
+    const q = busq.toLowerCase();
+    return immexData.filter(e =>
+      (!q || e.nombre?.toLowerCase().includes(q) || e.rfc?.toLowerCase().includes(q)) &&
+      (filtroSector === "todos" || e.sector === filtroSector) &&
+      (filtroEstado === "todos" || e.estado === filtroEstado)
+    ).slice(0, 150); // máximo 150 para performance
+  }, [immexData, busq, filtroSector, filtroEstado]);
+
+  // Ya en CRM?
+  const enCRM = useMemo(() => new Set(empresas.map(e => e.nombre?.toLowerCase().trim())), [empresas]);
+
+  // Empresas IMMEX que ya están en CRM (para el modal de duplicados)
+  const duplicados = useMemo(() => {
+    if (!immexData.length) return [];
+    return immexData.filter(im => enCRM.has(im.nombre?.toLowerCase().trim()));
+  }, [immexData, enCRM]);
+
+  // Análisis por lote desde IMMEX
+  const analizarLoteImmex = async () => {
+    const pendientes = [...selImmex]
+      .map(nombre => filtradas.find(e => e.nombre === nombre))
+      .filter(Boolean)
+      .filter(e => !enCRM.has(e.nombre?.toLowerCase().trim()));
+    if (!pendientes.length) { alert("Selecciona empresas que no estén ya en tu CRM"); return; }
+    loteImmexRef.current = true;
+    setLoteImmex({ total: pendientes.length, actual: 0, completados: 0, errores: 0, corriendo: true, nombreActual: "", resultados: [] });
+    setSelImmex(new Set());
+
+    for (let i = 0; i < pendientes.length; i++) {
+      if (!loteImmexRef.current) break;
+      const emp = pendientes[i];
+      setLoteImmex(p => ({ ...p, actual: i + 1, nombreActual: emp.nombre }));
+      let intentos = 0, exito = false;
+      while (intentos < 2 && !exito) {
+        try {
+          if (intentos > 0) await new Promise(r => setTimeout(r, 6000));
+          const data = await analizarEmpresaIA(emp.nombre);
+          // Guardar análisis en immexData para poder ver informe al tocar el nombre
+          setImmexData(prev => prev.map(e => e.nombre === emp.nombre ? { ...e, _analisis: data } : e));
+          // Guardar en CRM automáticamente
+          onGuardarEnCRM({
+            id: Date.now() + i,
+            nombre: emp.nombre,
+            sector: data.sectores?.[0] || emp.sector || "Manufactura General",
+            estado: emp.estado || "",
+            ciudad: emp.municipio || "",
+            estatus: data.estatus_sugerido || "frio",
+            score: data.score,
+            veritrade: false,
+            notas: data.resumen || "",
+            telefono: emp.correo ? "" : "",
+            correo: emp.correo || "",
+            contacto: data.cargo_objetivo || "",
+            fecha: new Date().toISOString().split("T")[0],
+            hora: "09:00",
+            website: data.website || null,
+            analisis: {
+              señales: data.señales, indicios_positivos: data.indicios_positivos,
+              indicios_negativos: data.indicios_negativos, opener: data.opener,
+              recomendacion: data.recomendacion, paises: data.paises,
+              sectores: data.sectores, cargo_objetivo: data.cargo_objetivo,
+              resumen: data.resumen, score: data.score, website: data.website || null,
+            }
+          });
+          setLoteImmex(p => ({ ...p, completados: p.completados + 1,
+            resultados: [...(p.resultados || []), { nombre: emp.nombre, estatus: data.estatus_sugerido || "frio", score: data.score }]
+          }));
+          exito = true;
+        } catch {
+          intentos++;
+          if (intentos >= 2) setLoteImmex(p => ({ ...p, errores: p.errores + 1 }));
+        }
+      }
+      if (i < pendientes.length - 1) {
+        for (let t = 0; t < 25; t++) {
+          if (!loteImmexRef.current) break;
+          await new Promise(r => setTimeout(r, 200));
+        }
+      }
+    }
+    loteImmexRef.current = false;
+    setLoteImmex(p => ({ ...p, corriendo: false }));
+  };
+
+  // Analizar empresa individual IMMEX — guarda análisis localmente, NO en CRM
+  const analizarIndividualImmex = async (emp) => {
+    if (emp._analisis) { setInformeImmex({ empresa: emp, analisis: emp._analisis }); return; }
+    setAnalizandoImmex(emp.nombre);
+    try {
+      const data = await analizarEmpresaIA(emp.nombre);
+      const empActualizada = { ...emp, _analisis: data };
+      setImmexData(prev => prev.map(e => e.nombre === emp.nombre ? empActualizada : e));
+      setInformeImmex({ empresa: empActualizada, analisis: data });
+    } catch (err) {
+      alert("Error al analizar: " + err.message);
+    } finally {
+      setAnalizandoImmex(null);
+    }
+  };
+
+  // Eliminar empresa del explorador (solo del listado IMMEX, no toca CRM)
+  const eliminarDeImmex = (nombre) => {
+    setImmexData(prev => prev.filter(e => e.nombre !== nombre));
+    if (informeImmex?.empresa?.nombre === nombre) setInformeImmex(null);
+  };
+
+  // Guardar notas/edición locales en IMMEX sin afectar CRM
+  const guardarEdicionImmex = (nombre, campos) => {
+    setImmexData(prev => prev.map(e => e.nombre === nombre ? { ...e, ...campos } : e));
+    setInformeImmex(prev => prev ? { ...prev, empresa: { ...prev.empresa, ...campos } } : prev);
+    setEditImmex(null);
+  };
+
+  // Parsear CSV del directorio IMMEX
+  const importarIMMEX = (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      const text = ev.target.result;
+      const lines = text.trim().split(/\r?\n/);
+      const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g,"").toLowerCase());
+      const datos = lines.slice(1).map((line, i) => {
+        const cols = line.split(",");
+        const obj = { id: i };
+        headers.forEach((h, idx) => {
+          const val = (cols[idx]||"").trim().replace(/^"|"$/g,"");
+          if (h.includes("nombre") || h.includes("razon") || h.includes("empresa")) obj.nombre = val;
+          else if (h.includes("rfc")) obj.rfc = val;
+          else if (h.includes("sector") || h.includes("actividad") || h.includes("giro")) obj.sector = val;
+          else if (h.includes("estado") || h.includes("entidad")) obj.estado = val;
+          else if (h.includes("tipo") || h.includes("modalidad")) obj.tipo = val;
+          else if (h.includes("municipio") || h.includes("ciudad")) obj.municipio = val;
+        });
+        return obj;
+      }).filter(e => e.nombre && e.nombre.length > 2);
+      setImmexData(datos);
+      setImmexMeta({ archivo: file.name, fecha: new Date().toLocaleDateString("es-MX"), total: datos.length });
+      e.target.value = "";
+    };
+    r.readAsText(file, "latin1");
+  };
+
+  // IA sugiere empresas similares a las calientes
+  const generarSugerencias = async (esAdicional = false) => {
+    if (!immexData.length) { alert("Primero importa el directorio IMMEX"); return; }
+    if (!calientes.length) { alert("Necesitas al menos una empresa caliente en tu CRM"); return; }
+    setCargandoSuger(true);
+    try {
+      // Para sugerencias adicionales, excluir las ya sugeridas en el historial activo
+      const analisisActivo = vistaHistorial ? sugerenciasHistorial.find(h => h.id === vistaHistorial) : null;
+      const yaVistos = esAdicional && analisisActivo
+        ? analisisActivo.sugerencias.map(s => s.nombre.toLowerCase())
+        : [];
+
+      const nombresCalientes = calientes.slice(0, 5).map(e => e.nombre).join(", ");
+      // Tomar muestra aleatoria del directorio para ampliar variedad
+      const shuffled = [...immexData].sort(() => Math.random() - 0.5).slice(0, 400);
+      const muestra = shuffled
+        .filter(e => !yaVistos.includes(e.nombre?.toLowerCase()))
+        .slice(0, 350)
+        .map(e => `${e.nombre}|${e.sector || ""}|${e.estado || ""}`)
+        .join("\n");
+
+      const prompt = `Eres un experto en prospección B2B para servicios de cambio de divisas USD/MXN.
+
+Mis mejores clientes actuales (calientes) son:
+${nombresCalientes}
+
+Del directorio IMMEX tengo estas empresas (nombre|sector|estado):
+${muestra}
+
+Identifica las 8 empresas del directorio IMMEX que más se parecen a mis clientes calientes en términos de sector, tamaño probable y necesidad de divisas.${esAdicional ? " Busca perfiles distintos a los ya sugeridos previamente." : ""}
+
+Responde SOLO con JSON válido sin explicaciones:
+{
+  "sugerencias": [
+    { "nombre": "...", "sector": "...", "estado": "...", "razon": "Por qué se parece a tus calientes en 1 frase corta" }
+  ]
+}`;
+
+      const res = await fetch("http://localhost:3001/api/analyze", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "claude-haiku-4-5-20251001", max_tokens: 800, messages: [{ role: "user", content: prompt }] })
+      });
+      const data = await res.json();
+      const textBlock = data.content?.find(b => b.type === "text");
+      if (textBlock) {
+        const clean = textBlock.text.replace(/```json|```/g, "").trim();
+        const match = clean.match(/\{[\s\S]*\}/);
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          const nuevas = parsed.sugerencias || [];
+          const fecha = new Date().toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric" });
+          const hora  = new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+
+          if (esAdicional && analisisActivo) {
+            // Agregar al análisis activo
+            setSugerenciasHistorial(prev => prev.map(h =>
+              h.id === vistaHistorial
+                ? { ...h, sugerencias: [...h.sugerencias, ...nuevas] }
+                : h
+            ));
+          } else {
+            // Crear nuevo análisis en el historial
+            const nuevoId = Date.now();
+            const nuevo = { id: nuevoId, fecha, hora, sugerencias: nuevas };
+            setSugerenciasHistorial(prev => [nuevo, ...prev]);
+            setVistaHistorial(nuevoId);
+          }
+        }
+      }
+    } catch (err) {
+      alert("Error al generar sugerencias: " + err.message);
+    }
+    setCargandoSuger(false);
+  };
+
+  const eliminarAnalisis = (id) => {
+    setSugerenciasHistorial(prev => prev.filter(h => h.id !== id));
+    if (vistaHistorial === id) setVistaHistorial(sugerenciasHistorial.find(h => h.id !== id)?.id || null);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-start justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-2xl font-black text-white">Explorador IMMEX</h1>
+          <p className="text-zinc-500 text-sm mt-1">Directorio oficial de empresas exportadoras/importadoras certificadas</p>
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          <a href="https://www.snice.gob.mx/cs/avi/snice/transparencia.programasfomento.html" target="_blank" rel="noreferrer"
+            className="px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition-all">
+            🌐 Descargar IMMEX
+          </a>
+          <button onClick={()=>fileRef.current?.click()}
+            className="px-4 py-2 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl transition-all">
+            ↑ Importar CSV
+          </button>
+          <input ref={fileRef} type="file" accept=".csv" className="hidden" onChange={importarIMMEX}/>
+        </div>
+      </div>
+
+      {/* Banner recordatorio semana 2 */}
+      {(() => { const d = new Date().getDate(); return d >= 8 && d <= 15; })() && (
+        <div className="bg-blue-500/10 border border-blue-500/30 rounded-2xl p-4 flex items-center gap-3">
+          <span className="text-2xl">📅</span>
+          <div className="flex-1">
+            <div className="text-blue-300 font-bold text-sm">Semana de actualización IMMEX</div>
+            <div className="text-blue-400/70 text-xs mt-0.5">La SE actualiza el directorio esta semana. <a href="https://www.snice.gob.mx/cs/avi/snice/transparencia.programasfomento.html" target="_blank" rel="noreferrer" className="underline hover:text-blue-300">Descárgalo aquí</a> e impórtalo para mantener tu base al día.</div>
+          </div>
+          {immexMeta && <div className="text-xs text-zinc-500 text-right">Actual:<br/>{immexMeta.fecha}</div>}
+        </div>
+      )}
+
+      {/* Meta info del directorio */}
+      {immexMeta ? (
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center gap-4 flex-wrap">
+          <div className="flex-1">
+            <div className="text-xs text-zinc-500">Directorio cargado</div>
+            <div className="text-white font-bold text-sm">{immexMeta.archivo}</div>
+          </div>
+          <div className="text-center">
+            <div className="text-2xl font-black text-amber-400">{immexData.length.toLocaleString()}</div>
+            <div className="text-xs text-zinc-500">empresas</div>
+          </div>
+          <div className="text-center">
+            <div className="text-lg font-bold text-white">{immexMeta.fecha}</div>
+            <div className="text-xs text-zinc-500">importado</div>
+          </div>
+          <button className="text-center group" onClick={() => duplicados.length && setModalDuplicados(true)}>
+            <div className={`text-lg font-bold ${duplicados.length ? "text-green-400 group-hover:text-green-300 underline decoration-dotted cursor-pointer" : "text-green-400"}`}>{duplicados.length}</div>
+            <div className="text-xs text-zinc-500">{duplicados.length ? "ya en CRM — ver ▾" : "ya en tu CRM"}</div>
+          </button>
+        </div>
+
+      ) : (
+        <div className="bg-zinc-900 border border-zinc-800 border-dashed rounded-2xl p-10 text-center">
+          <div className="text-4xl mb-3">🏭</div>
+          <div className="text-white font-bold mb-1">Sin directorio IMMEX cargado</div>
+          <div className="text-zinc-500 text-sm mb-4">Descarga el CSV oficial de snice.gob.mx e impórtalo aquí</div>
+          <div className="flex gap-2 justify-center">
+            <a href="https://www.snice.gob.mx/cs/avi/snice/transparencia.programasfomento.html" target="_blank" rel="noreferrer"
+              className="px-4 py-2 text-sm border border-zinc-700 hover:bg-zinc-800 text-zinc-400 rounded-xl">🌐 Ir a SNICE</a>
+            <button onClick={()=>fileRef.current?.click()} className="px-4 py-2 text-sm bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl">↑ Importar CSV</button>
+          </div>
+        </div>
+      )}
+
+      {/* Sugerencias IA — con historial por fecha */}
+      {immexData.length > 0 && (
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+          {/* Header */}
+          <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <div className="text-white font-bold">🤖 Sugerencias IA</div>
+              <div className="text-zinc-500 text-xs mt-0.5">Empresas IMMEX similares a tus {calientes.length} prospectos calientes · Se guardan por fecha</div>
+            </div>
+            <button onClick={() => generarSugerencias(false)} disabled={cargandoSuger}
+              className="px-4 py-2 text-xs bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold rounded-xl transition-all">
+              {cargandoSuger ? "Analizando..." : "✨ Generar"}
+            </button>
+          </div>
+
+          {/* Tabs de historial */}
+          {sugerenciasHistorial.length > 0 && (
+            <div className="flex gap-1 px-4 pt-3 pb-0 overflow-x-auto flex-wrap">
+              {sugerenciasHistorial.map(h => (
+                <div key={h.id} className="flex items-center gap-1 shrink-0">
+                  <button
+                    onClick={() => setVistaHistorial(vistaHistorial === h.id ? null : h.id)}
+                    className={`px-3 py-1.5 text-xs rounded-lg transition-all font-medium ${vistaHistorial === h.id ? "bg-amber-500/20 border border-amber-500/40 text-amber-400" : "bg-zinc-800 border border-zinc-700 text-zinc-400 hover:text-white"}`}>
+                    📅 {h.fecha} {h.hora} · {h.sugerencias.length} emp.
+                  </button>
+                  <button onClick={() => eliminarAnalisis(h.id)}
+                    className="text-zinc-700 hover:text-red-400 transition-colors text-sm leading-none px-1">✕</button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Cuerpo — análisis activo */}
+          {vistaHistorial && (() => {
+            const activo = sugerenciasHistorial.find(h => h.id === vistaHistorial);
+            if (!activo) return null;
+            return (
+              <div className="p-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3">
+                  {activo.sugerencias.map((s, i) => {
+                    const yaEnCRM = enCRM.has(s.nombre?.toLowerCase().trim());
+                    return (
+                      <div key={i} className="bg-zinc-800/60 border border-zinc-700/40 rounded-xl p-3 flex items-start gap-3">
+                        <div className="w-7 h-7 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400 font-bold text-xs flex-shrink-0">{i + 1}</div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-white text-sm font-medium truncate">{s.nombre}</div>
+                          <div className="text-xs text-zinc-500">{s.sector}{s.estado && ` · ${s.estado}`}</div>
+                          <div className="text-xs text-amber-400/80 mt-1 italic">{s.razon}</div>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                          {yaEnCRM
+                            ? <span className="text-xs text-green-400 font-medium whitespace-nowrap">✅ En CRM</span>
+                            : <button onClick={() => { const emp = immexData.find(im=>im.nombre===s.nombre)||{nombre:s.nombre,sector:s.sector,estado:s.estado}; analizarIndividualImmex(emp); }} className="text-xs bg-zinc-700 hover:bg-zinc-600 text-white px-2 py-1 rounded-lg transition-all whitespace-nowrap">Analizar →</button>
+                          }
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <button onClick={() => generarSugerencias(true)} disabled={cargandoSuger}
+                  className="w-full py-2 text-xs border border-zinc-700 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition-all disabled:opacity-40">
+                  {cargandoSuger ? "Buscando más..." : "➕ Generar sugerencias adicionales"}
+                </button>
+              </div>
+            );
+          })()}
+
+          {/* Empty state */}
+          {sugerenciasHistorial.length === 0 && (
+            <div className="text-center text-zinc-600 text-sm py-8">
+              {cargandoSuger ? "La IA está revisando tu directorio IMMEX..." : "Haz clic en Generar para que la IA identifique empresas similares a tus calientes"}
+            </div>
+          )}
+          {sugerenciasHistorial.length > 0 && !vistaHistorial && (
+            <div className="text-center text-zinc-700 text-xs py-5">Selecciona un análisis del historial para verlo</div>
+          )}
+        </div>
+      )}
+
+      {/* Explorador / buscador */}
+      {immexData.length > 0 && (
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+          <div className="p-4 border-b border-zinc-800 flex gap-2 flex-wrap items-center">
+            <input value={busq} onChange={e=>setBusq(e.target.value)} placeholder="Buscar empresa o RFC..."
+              className="flex-1 min-w-40 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+            {sectoresUnicos.length > 0 && (
+              <select value={filtroSector} onChange={e=>setFiltroSector(e.target.value)}
+                className="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                <option value="todos">Todos los sectores</option>
+                {sectoresUnicos.map(s=><option key={s} value={s}>{s}</option>)}
+              </select>
+            )}
+            {estadosUnicos.length > 0 && (
+              <select value={filtroEstado} onChange={e=>setFiltroEstado(e.target.value)}
+                className="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                <option value="todos">Todos los estados</option>
+                {estadosUnicos.map(s=><option key={s} value={s}>{s}</option>)}
+              </select>
+            )}
+            <span className="text-xs text-zinc-600 self-center">{filtradas.length} resultados</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-zinc-800 text-xs text-zinc-500 uppercase tracking-wider">
+                  <th className="px-4 py-3 text-left w-8">
+                    <input type="checkbox" className="accent-amber-500"
+                      checked={selImmex.size === filtradas.filter(e=>!enCRM.has(e.nombre?.toLowerCase().trim())).length && filtradas.filter(e=>!enCRM.has(e.nombre?.toLowerCase().trim())).length > 0}
+                      onChange={() => {
+                        const noEnCRM = filtradas.filter(e=>!enCRM.has(e.nombre?.toLowerCase().trim())).map(e=>e.nombre);
+                        setSelImmex(selImmex.size === noEnCRM.length ? new Set() : new Set(noEnCRM));
+                      }}/>
+                  </th>
+                  <th className="px-4 py-3 text-left">Empresa</th>
+                  <th className="px-4 py-3 text-left hidden md:table-cell">RFC</th>
+                  <th className="px-4 py-3 text-left hidden lg:table-cell">Sector</th>
+                  <th className="px-4 py-3 text-left hidden lg:table-cell">Estado</th>
+                  <th className="px-4 py-3 text-left">CRM</th>
+                  <th className="px-4 py-3 text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtradas.map((e,i) => {
+                  const yaEnCRM = enCRM.has(e.nombre?.toLowerCase().trim());
+                  const seleccionada = selImmex.has(e.nombre);
+                  return (
+                    <tr key={i} className={`border-b border-zinc-800/50 hover:bg-zinc-800/20 transition-colors ${seleccionada?"bg-amber-500/5":""}`}>
+                      <td className="px-4 py-3">
+                        {!yaEnCRM && (
+                          <input type="checkbox" className="accent-amber-500" checked={seleccionada}
+                            onChange={() => {
+                              const n = new Set(selImmex);
+                              n.has(e.nombre) ? n.delete(e.nombre) : n.add(e.nombre);
+                              setSelImmex(n);
+                            }}/>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-white text-sm">{e.nombre}</div>
+                        {e.tipo && <div className="text-xs text-zinc-600">{e.tipo}</div>}
+                      </td>
+                      <td className="px-4 py-3 hidden md:table-cell text-zinc-500 text-xs font-mono">{e.rfc||"—"}</td>
+                      <td className="px-4 py-3 hidden lg:table-cell text-zinc-500 text-xs">{e.sector||"—"}</td>
+                      <td className="px-4 py-3 hidden lg:table-cell text-zinc-500 text-xs">{e.estado||"—"}</td>
+                      <td className="px-4 py-3">
+                        {yaEnCRM
+                          ? <span className="text-xs text-green-400 font-medium">✅ En CRM</span>
+                          : <span className="text-xs text-zinc-700">—</span>}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {!yaEnCRM && (
+                          <div className="flex items-center justify-end gap-3">
+                            {analizandoImmex === e.nombre
+                              ? <span className="text-xs text-amber-400 animate-pulse">Analizando...</span>
+                              : e._analisis
+                                ? <button onClick={()=>setInformeImmex({empresa:e, analisis:e._analisis})} className="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">Ver informe →</button>
+                                : <button onClick={()=>analizarIndividualImmex(e)} className="text-xs text-zinc-500 hover:text-amber-400 transition-colors">Analizar →</button>
+                            }
+                            <button onClick={()=>eliminarDeImmex(e.nombre)}
+                              className="text-zinc-700 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100 text-xs">✕</button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {filtradas.length === 150 && (
+            <div className="px-4 py-3 border-t border-zinc-800 text-xs text-zinc-600 text-center">
+              Mostrando primeros 150 resultados — refina tu búsqueda para ver más
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── MODAL INFORME IA IMMEX (local, independiente del CRM) ── */}
+      {informeImmex && (() => {
+        const { empresa, analisis: r } = informeImmex;
+        const l = SCORE_LEVEL(r.score ?? 0);
+        const circ = 2*Math.PI*48;
+        const dash = ((Math.min(100, r.score??0))/100)*circ;
+        const yaEnCRM = enCRM.has(empresa.nombre?.toLowerCase().trim());
+        return (
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={()=>setInformeImmex(null)}>
+            <div className="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl" onClick={e=>e.stopPropagation()}>
+              {/* Header */}
+              <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-xs text-amber-500/70 uppercase tracking-widest mb-0.5">Análisis IA · Explorador IMMEX</div>
+                  <h2 className="text-white font-bold text-lg leading-tight truncate">{empresa.nombre}</h2>
+                  <div className="text-xs text-zinc-600 mt-0.5">{empresa.sector} · {empresa.estado}</div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {!yaEnCRM
+                    ? <button onClick={()=>{ onGuardarEnCRM({ id:Date.now(), nombre:empresa.nombre, sector:r.sectores?.[0]||empresa.sector||"Otro", estado:empresa.estado||"", ciudad:empresa.municipio||"", estatus:r.estatus_sugerido||"frio", score:r.score, veritrade:false, notas:r.resumen||"", correo:empresa.correo||"", contacto:r.cargo_objetivo||"", fecha:new Date().toISOString().split("T")[0], hora:"09:00", website:r.website||null, analisis:r }); alert("✅ Guardado en CRM"); }}
+                        className="px-3 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl">+ Guardar en CRM</button>
+                    : <span className="text-xs text-green-400 border border-green-500/30 px-3 py-1.5 rounded-xl">✅ En CRM</span>
+                  }
+                  <button onClick={()=>setInformeImmex(null)} className="text-zinc-500 hover:text-white text-2xl leading-none">×</button>
+                </div>
+              </div>
+              <div className="overflow-y-auto flex-1">
+                {/* Score + resumen */}
+                <div className="px-6 py-5 border-b border-zinc-800 flex items-center gap-6">
+                  <div className="relative shrink-0">
+                    <svg width="112" height="112" viewBox="0 0 112 112">
+                      <circle cx="56" cy="56" r="48" fill="none" stroke="#27272a" strokeWidth="8"/>
+                      <circle cx="56" cy="56" r="48" fill="none" stroke={l.color} strokeWidth="8"
+                        strokeDasharray={`${dash} ${circ-dash}`} strokeLinecap="round" transform="rotate(-90 56 56)"
+                        style={{transition:"stroke-dasharray 1s ease"}}/>
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="text-2xl font-black text-white">{r.score}</span>
+                      <span className="text-xs text-zinc-600">score</span>
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-2 flex-wrap">
+                      <span className="text-lg">{l.emoji}</span>
+                      <span className="font-bold text-sm" style={{color:l.color}}>{l.label} potencial</span>
+                      {r.website && <a href={r.website} target="_blank" rel="noreferrer" className="px-2 py-0.5 text-xs bg-amber-500/20 border border-amber-500/40 text-amber-400 rounded-lg hover:bg-amber-500/30">🌐 Sitio web</a>}
+                    </div>
+                    <p className="text-zinc-400 text-sm leading-relaxed">{r.resumen}</p>
+                  </div>
+                </div>
+                {/* Señales */}
+                <div className="px-6 py-4 border-b border-zinc-800 grid grid-cols-2 gap-3">
+                  {[["Operaciones internacionales",r.señales?.operaciones_internacionales??0,35],
+                    ["Volumen estimado",r.señales?.volumen_estimado??0,25],
+                    ["Sector favorable",r.señales?.sector_favorable??0,20],
+                    ["Tamaño empresa",r.señales?.tamaño_empresa??0,20]].map(([lbl,val,mx])=>(
+                    <div key={lbl}>
+                      <div className="flex justify-between text-xs mb-1"><span className="text-zinc-500">{lbl}</span><span className="text-zinc-600">{val}/{mx}</span></div>
+                      <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                        <div className="h-full bg-amber-500 rounded-full" style={{width:`${(val/mx)*100}%`,transition:"width 0.8s ease"}}/>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {/* Indicios */}
+                <div className="px-6 py-4 border-b border-zinc-800 grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <div className="text-xs text-zinc-600 uppercase tracking-wider mb-2">✅ Positivos</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {r.indicios_positivos?.map((t,i)=>(
+                        <span key={i} className="px-2 py-1 rounded-lg text-xs border" style={{background:"rgba(34,197,94,0.1)",borderColor:"rgba(34,197,94,0.3)",color:"#4ade80"}}>{t}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-zinc-600 uppercase tracking-wider mb-2">⚠️ Negativos</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {r.indicios_negativos?.map((t,i)=>(
+                        <span key={i} className="px-2 py-1 rounded-lg text-xs border" style={{background:"rgba(239,68,68,0.1)",borderColor:"rgba(239,68,68,0.3)",color:"#f87171"}}>{t}</span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                {/* Estrategia */}
+                <div className="px-6 py-4 border-b border-zinc-800">
+                  <div className="text-xs text-zinc-600 uppercase tracking-wider mb-3">🎯 Estrategia de contacto</div>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <div className="bg-zinc-800 rounded-xl px-4 py-3">
+                      <div className="text-xs text-zinc-600 mb-1">Cargo objetivo</div>
+                      <div className="text-white font-semibold text-sm">{r.cargo_objetivo||"Director de Finanzas"}</div>
+                    </div>
+                    <div className="bg-zinc-800 rounded-xl px-4 py-3">
+                      <div className="text-xs text-zinc-600 mb-1">Apertura sugerida</div>
+                      <div className="text-zinc-300 text-sm italic">"{r.opener}"</div>
+                    </div>
+                  </div>
+                </div>
+                {/* Notas locales editables */}
+                <div className="px-6 py-4 border-b border-zinc-800">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="text-xs text-zinc-600 uppercase tracking-wider">📝 Notas internas (solo IMMEX)</div>
+                    {editImmex?.nombre !== empresa.nombre && (
+                      <button onClick={()=>setEditImmex({nombre:empresa.nombre, notas:empresa._notasImmex||""})}
+                        className="text-xs text-zinc-500 hover:text-amber-400 transition-colors">✎ Editar</button>
+                    )}
+                  </div>
+                  {editImmex?.nombre === empresa.nombre
+                    ? <div className="space-y-2">
+                        <textarea value={editImmex.notas} onChange={e=>setEditImmex(p=>({...p,notas:e.target.value}))}
+                          placeholder="Agrega notas sobre esta empresa..." rows={3}
+                          className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 resize-none"/>
+                        <div className="flex gap-2 justify-end">
+                          <button onClick={()=>setEditImmex(null)} className="px-3 py-1.5 text-xs text-zinc-400 hover:text-white">Cancelar</button>
+                          <button onClick={()=>guardarEdicionImmex(empresa.nombre,{_notasImmex:editImmex.notas})}
+                            className="px-4 py-1.5 text-xs bg-zinc-700 hover:bg-zinc-600 text-white rounded-xl">Guardar notas</button>
+                        </div>
+                      </div>
+                    : <div className="text-sm text-zinc-500 italic">{empresa._notasImmex||"Sin notas. Haz clic en Editar para agregar."}</div>
+                  }
+                </div>
+                {/* Footer */}
+                {/* Sitio web — siempre visible */}
+                <div className="px-6 pt-4 pb-2 flex items-center gap-2 border-t border-zinc-800">
+                  <span className="text-xs text-zinc-600 shrink-0">🌐 Sitio web:</span>
+                  {(empresa._analisis?.website || empresa.website) ? (
+                    <a href={empresa._analisis?.website || empresa.website} target="_blank" rel="noreferrer"
+                      className="text-xs text-amber-400 hover:text-amber-300 underline underline-offset-2 truncate flex-1 transition-colors">
+                      {empresa._analisis?.website || empresa.website}
+                    </a>
+                  ) : (
+                    <a href={`https://www.google.com/search?q=${encodeURIComponent(empresa.nombre + " pagina web")}`} target="_blank" rel="noreferrer"
+                      className="text-xs text-zinc-500 hover:text-zinc-300 italic transition-colors flex-1">
+                      No registrado — buscar en Google →
+                    </a>
+                  )}
+                </div>
+                <div className="px-6 py-4 flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex gap-2 flex-wrap">
+                    <a href={`https://www.linkedin.com/sales/search/people?keywords=${encodeURIComponent(empresa.nombre)}`} target="_blank" rel="noreferrer"
+                      className="px-3 py-1.5 text-xs border border-zinc-700 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all">LinkedIn</a>
+                    <a href={`https://www.google.com/search?q=${encodeURIComponent(empresa.nombre)}+veritrade`} target="_blank" rel="noreferrer"
+                      className="px-3 py-1.5 text-xs border border-zinc-700 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all">Veritrade</a>
+                    <button onClick={()=>analizarIndividualImmex({...empresa,_analisis:null})}
+                      className="px-3 py-1.5 text-xs border border-zinc-700 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all">🔄 Re-analizar</button>
+                  </div>
+                  <button onClick={()=>{ if(confirm(`¿Eliminar "${empresa.nombre}" del explorador IMMEX?`)) eliminarDeImmex(empresa.nombre); }}
+                    className="px-3 py-1.5 text-xs border border-red-500/30 text-red-400 hover:bg-red-500/10 rounded-xl transition-all">
+                    🗑 Eliminar de IMMEX
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ── MODAL DUPLICADOS ── */}
+      {modalDuplicados && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={()=>setModalDuplicados(false)}>
+          <div className="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-xl max-h-[80vh] flex flex-col" onClick={e=>e.stopPropagation()}>
+            <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+              <div>
+                <div className="text-white font-bold">✅ Empresas IMMEX en tu CRM</div>
+                <div className="text-zinc-500 text-xs mt-0.5">{duplicados.length} empresas del directorio ya están registradas</div>
+              </div>
+              <button onClick={()=>setModalDuplicados(false)} className="text-zinc-500 hover:text-white text-xl">×</button>
+            </div>
+            <div className="overflow-y-auto flex-1 divide-y divide-zinc-800">
+              {duplicados.map((d,i) => {
+                const enCRMCompleta = empresas.find(e => e.nombre?.toLowerCase().trim() === d.nombre?.toLowerCase().trim());
+                return (
+                  <div key={i} className="px-5 py-3 flex items-center gap-3">
+                    <div className="flex-1 min-w-0">
+                      <div className="text-white text-sm font-medium truncate">{d.nombre}</div>
+                      <div className="text-xs text-zinc-600">{d.sector} · {d.estado}</div>
+                    </div>
+                    {enCRMCompleta && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        {enCRMCompleta.score !== null && (
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-md border"
+                            style={{color: enCRMCompleta.score>=65?"#22c55e":enCRMCompleta.score>=35?"#f59e0b":"#ef4444",
+                                    background: (enCRMCompleta.score>=65?"#22c55e":enCRMCompleta.score>=35?"#f59e0b":"#ef4444")+"18",
+                                    borderColor: (enCRMCompleta.score>=65?"#22c55e":enCRMCompleta.score>=35?"#f59e0b":"#ef4444")+"40"}}>
+                            {enCRMCompleta.score}
+                          </span>
+                        )}
+                        <span className="text-xs px-2 py-0.5 rounded-md border"
+                          style={{color: ESTATUS_CFG[enCRMCompleta.estatus]?.text, background: ESTATUS_CFG[enCRMCompleta.estatus]?.bg, borderColor: ESTATUS_CFG[enCRMCompleta.estatus]?.border}}>
+                          {ESTATUS_CFG[enCRMCompleta.estatus]?.emoji} {ESTATUS_CFG[enCRMCompleta.estatus]?.label}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── BARRA FLOTANTE LOTE IMMEX ── */}
+      {(loteImmex || selImmex.size > 0) && (
+        <div className="sticky bottom-4 z-30 w-full mt-4">
+          <div className={`bg-zinc-900/95 border rounded-2xl shadow-2xl shadow-black/70 backdrop-blur overflow-hidden ${loteImmex?.corriendo ? "border-amber-500/50" : loteImmex ? "border-amber-500/30" : "border-amber-500/20"}`}>
+
+            {/* Analizando */}
+            {loteImmex?.corriendo && (
+              <div className="px-5 py-3">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"/>
+                    <span className="text-sm font-semibold text-white">Analizando IMMEX {loteImmex.actual}/{loteImmex.total}</span>
+                    <span className="text-green-400 text-xs">✅ {loteImmex.completados}</span>
+                    {loteImmex.errores > 0 && <span className="text-red-400 text-xs">❌ {loteImmex.errores}</span>}
+                  </div>
+                  <button onClick={() => { loteImmexRef.current = false; }}
+                    className="px-3 py-1 text-xs bg-red-500/20 border border-red-500/40 text-red-400 rounded-lg hover:bg-red-500/30 transition-all">⏹ Detener</button>
+                </div>
+                <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                  <div className="h-full bg-amber-500 rounded-full transition-all duration-500" style={{width:`${(loteImmex.actual/loteImmex.total)*100}%`}}/>
+                </div>
+                {loteImmex.nombreActual && <div className="text-xs text-zinc-600 mt-1.5 truncate">⟳ {loteImmex.nombreActual}</div>}
+              </div>
+            )}
+
+            {/* Completado */}
+            {loteImmex && !loteImmex.corriendo && (
+              <div className="px-5 py-3">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-white">✅ Lote IMMEX completado</span>
+                    <span className="text-xs text-zinc-500">{loteImmex.completados} agregadas al CRM</span>
+                    {loteImmex.errores > 0 && <span className="text-red-400 text-xs">❌ {loteImmex.errores}</span>}
+                  </div>
+                  <button onClick={()=>setLoteImmex(null)} className="px-3 py-1 text-xs bg-zinc-800 text-zinc-400 rounded-lg hover:bg-zinc-700">Cerrar</button>
+                </div>
+                {loteImmex.resultados?.length > 0 && (
+                  <div className="space-y-1 max-h-40 overflow-y-auto border-t border-zinc-800 pt-2 mt-1">
+                    <div className="text-xs text-zinc-600 uppercase tracking-wider mb-1">Empresas analizadas — toca el nombre para ver informe:</div>
+                    {loteImmex.resultados.map((r,i) => {
+                      const cfg = ESTATUS_CFG[r.estatus] || ESTATUS_CFG.frio;
+                      const empCompleta = immexData.find(e => e.nombre === r.nombre);
+                      return (
+                        <div key={i} className="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-zinc-800/50 transition-colors">
+                          <button
+                            onClick={() => empCompleta?._analisis && setInformeImmex({empresa: empCompleta, analisis: empCompleta._analisis})}
+                            className={`text-xs font-medium flex-1 truncate text-left ${empCompleta?._analisis ? "text-amber-400 hover:text-amber-300 cursor-pointer" : "text-white cursor-default"}`}>
+                            {r.nombre}
+                            {empCompleta?._analisis && <span className="text-zinc-600 ml-1">→ ver informe</span>}
+                          </button>
+                          <span className="text-xs shrink-0" style={{color:cfg.text}}>{cfg.emoji} {cfg.label}</span>
+                          <span className="text-xs font-bold shrink-0" style={{color: r.score>=65?"#22c55e":r.score>=35?"#f59e0b":"#ef4444"}}>{r.score}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Selección activa */}
+            {selImmex.size > 0 && !loteImmex && (
+              <div className="px-5 py-3 flex items-center gap-3">
+                <span className="text-sm text-amber-300 font-medium">{selImmex.size} seleccionadas</span>
+                <button onClick={analizarLoteImmex}
+                  className="text-sm font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1.5 transition-colors">
+                  🤖 Analizar con IA → guardar en CRM
+                </button>
+                <button onClick={()=>setSelImmex(new Set())} className="text-sm text-zinc-500 hover:text-zinc-400 ml-auto">Cancelar</button>
+              </div>
+            )}
+
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const NAV = [
+  { id: "dashboard", label: "Dashboard",      icon: "📊" },
+  { id: "crm",       label: "CRM",            icon: "📋" },
+  { id: "ia",        label: "Calificador IA", icon: "🤖" },
+  { id: "immex",     label: "Explorador IMMEX", icon: "🏭" },
+];
+
+export default function App() {
+  const [vista, setVista] = useState("dashboard");
+  const [empresas, setEmpresas] = useState(() => {
+    try {
+      const saved = localStorage.getItem("prospector_empresas");
+      return saved ? JSON.parse(saved) : SAMPLE;
+    } catch { return SAMPLE; }
+  });
+  const [iaInput, setIaInput] = useState("");
+  const [toast, setToast] = useState("");
+  const [immexData, setImmexData] = useState(() => {
+    try { const s = localStorage.getItem("immex_data"); return s ? JSON.parse(s) : []; } catch { return []; }
+  });
+  const [immexMeta, setImmexMeta] = useState(() => {
+    try { const s = localStorage.getItem("immex_meta"); return s ? JSON.parse(s) : null; } catch { return null; }
+  });
+  const [sugerenciasHistorial, setSugerenciasHistorial] = useState(() => {
+    try { const s = localStorage.getItem("immex_sugerencias"); return s ? JSON.parse(s) : []; } catch { return []; }
+  });
+
+  // Recordatorio IMMEX: semana 2 de cada mes (días 8-15)
+  useEffect(() => {
+    const hoy = new Date();
+    const dia = hoy.getDate();
+    const key = `immex_remind_${hoy.getFullYear()}_${hoy.getMonth()}`;
+    if (dia >= 8 && dia <= 15 && !localStorage.getItem(key)) {
+      localStorage.setItem(key, "1");
+      setTimeout(() => showToast("🏭 Semana 2 — ¡Descarga el Directorio IMMEX actualizado en snice.gob.mx!"), 2000);
+    }
+  }, []);
+
+  useEffect(() => {
+    try { localStorage.setItem("prospector_empresas", JSON.stringify(empresas)); } catch {}
+  }, [empresas]);
+
+  useEffect(() => {
+    try { localStorage.setItem("immex_data", JSON.stringify(immexData)); } catch {}
+  }, [immexData]);
+
+  useEffect(() => {
+    try { localStorage.setItem("immex_meta", JSON.stringify(immexMeta)); } catch {}
+  }, [immexMeta]);
+
+  useEffect(() => {
+    try { localStorage.setItem("immex_sugerencias", JSON.stringify(sugerenciasHistorial)); } catch {}
+  }, [sugerenciasHistorial]);
+
+  const showToast = (msg) => { setToast(msg); setTimeout(()=>setToast(""),3000); };
+
+  const agregarDesdeIA = (empresa) => {
+    setEmpresas(p => {
+      const existe = p.find(e => e.nombre.toLowerCase() === empresa.nombre.toLowerCase());
+      if (existe) {
+        showToast(`✏️ "${empresa.nombre}" actualizado en CRM`);
+        return p.map(e => e.nombre.toLowerCase() === empresa.nombre.toLowerCase() ? {...e,...empresa} : e);
+      }
+      showToast(`✅ "${empresa.nombre}" agregado al CRM`);
+      return [...p, empresa];
+    });
+  };
+
+  const abrirIAconEmpresa = (nombre) => {
+    setIaInput(nombre);
+    setVista("ia");
+  };
+
+  return (
+    <div className="min-h-screen bg-zinc-950" style={{fontFamily:"'DM Sans',system-ui,sans-serif"}}>
+      {/* Sidebar */}
+      <div className="fixed left-0 top-0 h-full w-56 bg-zinc-900 border-r border-zinc-800 z-20 flex flex-col hidden lg:flex">
+        <div className="px-5 py-5 border-b border-zinc-800">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-amber-500 flex items-center justify-center text-black font-black text-sm">P</div>
+            <div>
+              <div className="text-white font-bold text-sm leading-none">Ágata ProspectorCRM</div>
+              <div className="text-zinc-600 text-xs mt-0.5">by Xending</div>
+            </div>
+          </div>
+        </div>
+        <nav className="p-3 flex-1 space-y-1">
+          {NAV.map(n=>(
+            <button key={n.id} onClick={()=>setVista(n.id)}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${vista===n.id?"bg-zinc-800 text-white":"text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800/50"}`}>
+              <span className="text-base">{n.icon}</span>
+              {n.label}
+              {n.id==="crm"&&<span className="ml-auto text-xs bg-zinc-700 text-zinc-400 px-1.5 py-0.5 rounded-md">{empresas.length}</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="px-5 py-4 border-t border-zinc-800">
+          <div className="text-xs text-zinc-700">Fernando Arroyo C.</div>
+          <div className="text-xs text-zinc-800">Xending Global Payments</div>
+        </div>
+      </div>
+
+      {/* Mobile nav */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-zinc-900/95 backdrop-blur border-t border-zinc-800 z-20">
+        <div className="flex">
+          {NAV.map(n=>(
+            <button key={n.id} onClick={()=>setVista(n.id)}
+              className={`flex-1 flex flex-col items-center gap-1 py-3 text-xs transition-colors ${vista===n.id?"text-amber-400":"text-zinc-600"}`}>
+              <span className="text-lg">{n.icon}</span>
+              <span>{n.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Main content */}
+      <div className="lg:pl-56 pb-20 lg:pb-0">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+          {vista==="dashboard" && <Dashboard empresas={empresas} setVista={setVista}/>}
+          {vista==="crm" && <CRMView empresas={empresas} setEmpresas={setEmpresas} onAbrirIA={abrirIAconEmpresa}/>}
+          {vista==="ia" && <IAView onGuardarEnCRM={agregarDesdeIA} defaultInput={iaInput}/>}
+          {vista==="immex" && <IMMEXView immexData={immexData} setImmexData={setImmexData} immexMeta={immexMeta} setImmexMeta={setImmexMeta} empresas={empresas} onGuardarEnCRM={agregarDesdeIA} onAbrirIA={abrirIAconEmpresa} sugerenciasHistorial={sugerenciasHistorial} setSugerenciasHistorial={setSugerenciasHistorial}/>}
+        </div>
+      </div>
+
+      {/* Toast */}
+      {toast && (
+        <div className="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 bg-zinc-800 border border-zinc-700 rounded-2xl px-6 py-3 text-sm text-white shadow-2xl z-50"
+          style={{animation:"fadeUp 0.3s ease"}}>
+          {toast}
+        </div>
+      )}
+
+      <style>{`
+        @keyframes fadeUp{from{opacity:0;transform:translateY(8px) translateX(-50%)}to{opacity:1;transform:translateY(0) translateX(-50%)}}
+        *{box-sizing:border-box}
+        ::-webkit-scrollbar{width:4px;height:4px}
+        ::-webkit-scrollbar-track{background:transparent}
+        ::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:4px}
+      `}</style>
+    </div>
+  );
+}
