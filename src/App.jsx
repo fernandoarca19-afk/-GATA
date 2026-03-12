@@ -69,9 +69,11 @@ Responde SOLO con JSON (sin markdown ni texto extra):
   "opener": "<frase de apertura para el área financiera>"
 }`;
 
-  const res = await fetch("http://localhost:3001/api/analyze", {
+  const BACKEND_URL = "https://gata-production.up.railway.app";
+  const APP_PASSWORD = "AgataXending2026";
+  const res = await fetch(`${BACKEND_URL}/api/analyze`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD },
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
       max_tokens: 1024,
@@ -869,34 +871,12 @@ function CRMView({ empresas, setEmpresas, onAbrirIA }) {
               )}
             </div>
 
-            {/* Sitio web — mini sección sobre los botones */}
-            {(() => {
-              const url = modalInforme.website || modalInforme.analisis?.website;
-              const googleUrl = `https://www.google.com/search?q=${encodeURIComponent(modalInforme.nombre + " pagina web")}`;
-              return (
-                <div className="px-6 pb-3 flex items-center gap-2">
-                  <span className="text-xs text-zinc-600 shrink-0">🌐 Sitio web:</span>
-                  {url ? (
-                    <a href={url} target="_blank" rel="noreferrer"
-                      className="text-xs text-amber-400 hover:text-amber-300 underline underline-offset-2 truncate flex-1 transition-colors">
-                      {url}
-                    </a>
-                  ) : (
-                    <a href={googleUrl} target="_blank" rel="noreferrer"
-                      className="text-xs text-zinc-500 hover:text-zinc-300 italic transition-colors flex-1">
-                      No registrado — buscar en Google →
-                    </a>
-                  )}
-                  <button onClick={()=>{setModal(modalInforme);setModalInforme(null);}}
-                    className="text-xs text-zinc-600 hover:text-amber-400 transition-colors shrink-0 underline underline-offset-2">
-                    {url ? "Editar" : "Agregar"}
-                  </button>
-                </div>
-              );
-            })()}
-
             {/* Botones */}
             <div className="px-6 py-4 border-t border-zinc-800 flex gap-2 flex-wrap">
+              {(modalInforme.website || modalInforme.analisis?.website) && (
+                <a href={modalInforme.website || modalInforme.analisis.website} target="_blank" rel="noreferrer"
+                  className="flex-1 px-3 py-2 text-xs bg-amber-500/20 border border-amber-500/40 hover:bg-amber-500/30 rounded-xl text-amber-400 font-medium transition-all text-center">🌐 Sitio web</a>
+              )}
               <a href={`https://www.linkedin.com/sales/search/people?keywords=${encodeURIComponent(modalInforme.nombre)}`} target="_blank" rel="noreferrer"
                 className="flex-1 px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all text-center">LinkedIn</a>
               <a href={`https://www.google.com/search?q=${encodeURIComponent(modalInforme.nombre)}+veritrade`} target="_blank" rel="noreferrer"
@@ -1381,7 +1361,7 @@ Responde SOLO con JSON válido sin explicaciones:
   ]
 }`;
 
-      const res = await fetch("http://localhost:3001/api/analyze", {
+      const res = await fetch(`${BACKEND_URL}/api/analyze`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ model: "claude-haiku-4-5-20251001", max_tokens: 800, messages: [{ role: "user", content: prompt }] })
       });
@@ -1788,21 +1768,6 @@ Responde SOLO con JSON válido sin explicaciones:
                   }
                 </div>
                 {/* Footer */}
-                {/* Sitio web — siempre visible */}
-                <div className="px-6 pt-4 pb-2 flex items-center gap-2 border-t border-zinc-800">
-                  <span className="text-xs text-zinc-600 shrink-0">🌐 Sitio web:</span>
-                  {(empresa._analisis?.website || empresa.website) ? (
-                    <a href={empresa._analisis?.website || empresa.website} target="_blank" rel="noreferrer"
-                      className="text-xs text-amber-400 hover:text-amber-300 underline underline-offset-2 truncate flex-1 transition-colors">
-                      {empresa._analisis?.website || empresa.website}
-                    </a>
-                  ) : (
-                    <a href={`https://www.google.com/search?q=${encodeURIComponent(empresa.nombre + " pagina web")}`} target="_blank" rel="noreferrer"
-                      className="text-xs text-zinc-500 hover:text-zinc-300 italic transition-colors flex-1">
-                      No registrado — buscar en Google →
-                    </a>
-                  )}
-                </div>
                 <div className="px-6 py-4 flex items-center justify-between flex-wrap gap-2">
                   <div className="flex gap-2 flex-wrap">
                     <a href={`https://www.linkedin.com/sales/search/people?keywords=${encodeURIComponent(empresa.nombre)}`} target="_blank" rel="noreferrer"
