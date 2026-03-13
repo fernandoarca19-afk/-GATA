@@ -1,8 +1,25 @@
-import { useState, useRef, useMemo, useEffect } from "react";
+import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 
 // ─────────────────────────────────────────────
 // CONSTANTS & CONFIG
 // ─────────────────────────────────────────────
+const BACKEND_URL  = "https://gata-production.up.railway.app";
+const APP_PASSWORD = "AgataXending2026";
+
+// ── Helper para llamadas al backend con auth ──
+async function apiFetch(path, options = {}) {
+  const res = await fetch(`${BACKEND_URL}${path}`, {
+    ...options,
+    headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD, ...(options.headers || {}) },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
 const ESTATUS_CFG = {
   caliente:   { label: "Caliente",   emoji: "🔥", bg: "rgba(249,115,22,0.12)", border: "rgba(249,115,22,0.35)", text: "#fb923c" },
   frio:       { label: "Frío",       emoji: "🧊", bg: "rgba(59,130,246,0.12)",  border: "rgba(59,130,246,0.35)",  text: "#60a5fa" },
@@ -1941,12 +1958,8 @@ const NAV = [
 
 export default function App() {
   const [vista, setVista] = useState("dashboard");
-  const [empresas, setEmpresas] = useState(() => {
-    try {
-      const saved = localStorage.getItem("prospector_empresas");
-      return saved ? JSON.parse(saved) : SAMPLE;
-    } catch { return SAMPLE; }
-  });
+  const [empresas, setEmpresas] = useState([]);
+  const [dbCargado, setDbCargado] = useState(false);
   const [iaInput, setIaInput] = useState("");
   const [toast, setToast] = useState("");
   const [immexData, setImmexData] = useState(() => {
@@ -1959,6 +1972,39 @@ export default function App() {
     try { const s = localStorage.getItem("immex_sugerencias"); return s ? JSON.parse(s) : []; } catch { return []; }
   });
 
+  // ── Cargar empresas desde Supabase (con migración automática desde localStorage) ──
+  useEffect(() => {
+    async function cargarEmpresas() {
+      try {
+        const data = await apiFetch("/api/empresas");
+        if (Array.isArray(data) && data.length > 0) {
+          setEmpresas(data);
+          setDbCargado(true);
+        } else {
+          // DB vacía — migrar desde localStorage si hay datos
+          const local = localStorage.getItem("prospector_empresas");
+          const localData = local ? JSON.parse(local) : SAMPLE;
+          if (localData.length > 0) {
+            try {
+              await apiFetch("/api/empresas/bulk", { method: "POST", body: { empresas: localData } });
+              showToast("✅ Datos migrados a la base de datos correctamente");
+            } catch (e) {
+              console.warn("No se pudo migrar:", e.message);
+            }
+          }
+          setEmpresas(localData);
+          setDbCargado(true);
+        }
+      } catch (e) {
+        console.warn("Error cargando DB, usando localStorage:", e.message);
+        const local = localStorage.getItem("prospector_empresas");
+        setEmpresas(local ? JSON.parse(local) : SAMPLE);
+        setDbCargado(true);
+      }
+    }
+    cargarEmpresas();
+  }, []);
+
   // Recordatorio IMMEX: semana 2 de cada mes (días 8-15)
   useEffect(() => {
     const hoy = new Date();
@@ -1970,10 +2016,7 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => {
-    try { localStorage.setItem("prospector_empresas", JSON.stringify(empresas)); } catch {}
-  }, [empresas]);
-
+  // localStorage solo como respaldo para IMMEX (no para empresas)
   useEffect(() => {
     try { localStorage.setItem("immex_data", JSON.stringify(immexData)); } catch {}
   }, [immexData]);
@@ -1988,22 +2031,71 @@ export default function App() {
 
   const showToast = (msg) => { setToast(msg); setTimeout(()=>setToast(""),3000); };
 
-  const agregarDesdeIA = (empresa) => {
-    setEmpresas(p => {
-      const existe = p.find(e => e.nombre.toLowerCase() === empresa.nombre.toLowerCase());
-      if (existe) {
-        showToast(`✏️ "${empresa.nombre}" actualizado en CRM`);
-        return p.map(e => e.nombre.toLowerCase() === empresa.nombre.toLowerCase() ? {...e,...empresa} : e);
-      }
+  // ── Guardar empresa en Supabase ──
+  const persistirEmpresa = async (empresa) => {
+    try {
+      await apiFetch("/api/empresas", { method: "POST", body: empresa });
+    } catch (e) {
+      console.warn("Error guardando en DB:", e.message);
+      // Fallback: guardar en localStorage
+      try { localStorage.setItem("prospector_empresas", JSON.stringify(empresas)); } catch {}
+    }
+  };
+
+  // ── Actualizar empresa en Supabase ──
+  const actualizarEmpresa = async (id, cambios) => {
+    try {
+      await apiFetch(`/api/empresas/${id}`, { method: "PUT", body: cambios });
+    } catch (e) {
+      console.warn("Error actualizando en DB:", e.message);
+    }
+  };
+
+  // ── Eliminar empresa de Supabase ──
+  const eliminarEmpresaDB = async (id) => {
+    try {
+      await apiFetch(`/api/empresas/${id}`, { method: "DELETE" });
+    } catch (e) {
+      console.warn("Error eliminando de DB:", e.message);
+    }
+  };
+
+  const agregarDesdeIA = async (empresa) => {
+    const existe = empresas.find(e => e.nombre.toLowerCase() === empresa.nombre.toLowerCase());
+    if (existe) {
+      showToast(`✏️ "${empresa.nombre}" actualizado en CRM`);
+      setEmpresasConSync(p => p.map(e => e.nombre.toLowerCase() === empresa.nombre.toLowerCase() ? {...e,...empresa} : e));
+    } else {
       showToast(`✅ "${empresa.nombre}" agregado al CRM`);
-      return [...p, empresa];
-    });
+      setEmpresasConSync(p => [...p, empresa]);
+    }
   };
 
   const abrirIAconEmpresa = (nombre) => {
     setIaInput(nombre);
     setVista("ia");
   };
+
+  // ── setEmpresas con sincronización a Supabase ──
+  // Detecta qué empresas se agregaron/modificaron/eliminaron y sincroniza
+  const setEmpresasConSync = useCallback((updater) => {
+    setEmpresas(prev => {
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      // Detectar eliminadas
+      const eliminadas = prev.filter(e => !next.find(n => n.id === e.id));
+      eliminadas.forEach(e => apiFetch(`/api/empresas/${e.id}`, { method: "DELETE" }).catch(console.warn));
+      // Detectar nuevas o modificadas
+      next.forEach(e => {
+        const original = prev.find(o => o.id === e.id);
+        if (!original) {
+          apiFetch("/api/empresas", { method: "POST", body: e }).catch(console.warn);
+        } else if (JSON.stringify(original) !== JSON.stringify(e)) {
+          apiFetch(`/api/empresas/${e.id}`, { method: "PUT", body: e }).catch(console.warn);
+        }
+      });
+      return next;
+    });
+  }, []);
 
   return (
     <div className="min-h-screen bg-zinc-950" style={{fontFamily:"'DM Sans',system-ui,sans-serif"}}>
@@ -2051,7 +2143,7 @@ export default function App() {
       <div className="lg:pl-56 pb-20 lg:pb-0">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
           {vista==="dashboard" && <Dashboard empresas={empresas} setVista={setVista}/>}
-          {vista==="crm" && <CRMView empresas={empresas} setEmpresas={setEmpresas} onAbrirIA={abrirIAconEmpresa}/>}
+          {vista==="crm" && <CRMView empresas={empresas} setEmpresas={setEmpresasConSync} onAbrirIA={abrirIAconEmpresa}/>}
           {vista==="ia" && <IAView onGuardarEnCRM={agregarDesdeIA} defaultInput={iaInput}/>}
           {vista==="immex" && <IMMEXView immexData={immexData} setImmexData={setImmexData} immexMeta={immexMeta} setImmexMeta={setImmexMeta} empresas={empresas} onGuardarEnCRM={agregarDesdeIA} onAbrirIA={abrirIAconEmpresa} sugerenciasHistorial={sugerenciasHistorial} setSugerenciasHistorial={setSugerenciasHistorial}/>}
         </div>
