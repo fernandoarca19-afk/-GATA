@@ -79,10 +79,18 @@ Responde SOLO con JSON (sin markdown ni texto extra):
       max_tokens: 1024,
       system: `Eres un analista de prospección B2B para una fintech mexicana de divisas (Xending Global Payments). Antes de responder DEBES ejecutar EXACTAMENTE estas búsquedas:
 
-BÚSQUEDA 1 — Sitio web oficial (obligatoria):
-Busca: "[nombre empresa] sitio web oficial"
-Si aparece un Knowledge Panel de Google con dominio propio (ej. myasa.mx), ese ES el sitio web. Si no, toma la primera URL que sea claramente la empresa (no Facebook, no directorios). Si aún no encuentras, haz una segunda búsqueda: "[nombre empresa] pagina web".
-El campo "website" es OBLIGATORIO. Pon la URL completa (https://...) si la encontraste, o null solo si definitivamente no existe.
+BÚSQUEDA 1 — Sitio web oficial (OBLIGATORIA, ejecuta hasta 3 búsquedas):
+Intento 1: Busca "[nombre empresa] sitio oficial"
+Intento 2 (si no encontraste): Busca "[nombre empresa] pagina web empresa México"
+Intento 3 (si no encontraste): Busca "[nombre empresa] empresa"
+
+REGLAS para identificar el sitio oficial:
+- Si aparece un Knowledge Panel con dominio propio → ESE es el sitio
+- Toma la primera URL que NO sea: linkedin.com, facebook.com, instagram.com, twitter.com, glassdoor.com, indeed.com, directorio, wikipedia, yellow pages, registros gubernamentales
+- El dominio correcto generalmente contiene parte del nombre de la empresa (.com.mx, .mx, .com)
+- NUNCA pongas linkedin.com, facebook.com ni directorios como website
+
+El campo "website" es OBLIGATORIO. Pon URL completa (https://...) si la encontraste, o null SOLO si después de los 3 intentos definitivamente no existe en internet.
 
 BÚSQUEDA 2 — Operaciones internacionales (obligatoria):
 Busca: "[nombre empresa] importaciones exportaciones comercio exterior México"
@@ -876,8 +884,8 @@ function CRMView({ empresas, setEmpresas, onAbrirIA }) {
               {(modalInforme.website || modalInforme.analisis?.website)
                 ? <a href={modalInforme.website || modalInforme.analisis?.website} target="_blank" rel="noreferrer"
                     className="flex-1 px-3 py-2 text-xs bg-amber-500/20 border border-amber-500/40 hover:bg-amber-500/30 rounded-xl text-amber-400 font-medium transition-all text-center">🌐 Sitio web</a>
-                : <button onClick={()=>{setModal(modalInforme);setModalInforme(null);}}
-                    className="flex-1 px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-500 hover:text-amber-400 transition-all text-center">🌐 Sin web — agregar →</button>
+                : <a href={`https://www.google.com/search?q=${encodeURIComponent(modalInforme.nombre)}+pagina+web`} target="_blank" rel="noreferrer"
+                    className="flex-1 px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-500 hover:text-zinc-300 transition-all text-center">🌐 No registrado — buscar →</a>
               }
               <a href={`https://www.linkedin.com/sales/search/people?keywords=${encodeURIComponent(modalInforme.nombre)}`} target="_blank" rel="noreferrer"
                 className="flex-1 px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all text-center">LinkedIn</a>
@@ -1775,12 +1783,6 @@ Responde SOLO con JSON válido sin explicaciones:
                 {/* Footer */}
                 <div className="px-6 py-4 flex items-center justify-between flex-wrap gap-2">
                   <div className="flex gap-2 flex-wrap">
-                    {(empresa._analisis?.website || empresa.website)
-                      ? <a href={empresa._analisis?.website || empresa.website} target="_blank" rel="noreferrer"
-                          className="px-3 py-1.5 text-xs bg-amber-500/20 border border-amber-500/40 text-amber-400 hover:bg-amber-500/30 rounded-xl transition-all">🌐 Sitio web</a>
-                      : <a href={`https://www.google.com/search?q=${encodeURIComponent(empresa.nombre)}+pagina+web`} target="_blank" rel="noreferrer"
-                          className="px-3 py-1.5 text-xs border border-zinc-700 rounded-xl text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 transition-all">🌐 No registrado — buscar →</a>
-                    }
                     <a href={`https://www.linkedin.com/sales/search/people?keywords=${encodeURIComponent(empresa.nombre)}`} target="_blank" rel="noreferrer"
                       className="px-3 py-1.5 text-xs border border-zinc-700 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all">LinkedIn</a>
                     <a href={`https://www.google.com/search?q=${encodeURIComponent(empresa.nombre)}+veritrade`} target="_blank" rel="noreferrer"
