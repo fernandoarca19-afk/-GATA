@@ -1371,8 +1371,10 @@ Responde SOLO con JSON válido sin explicaciones:
   ]
 }`;
 
+      const BACKEND_URL = "https://gata-production.up.railway.app";
+      const APP_PASSWORD = "AgataXending2026";
       const res = await fetch(`${BACKEND_URL}/api/analyze`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD },
         body: JSON.stringify({ model: "claude-haiku-4-5-20251001", max_tokens: 800, messages: [{ role: "user", content: prompt }] })
       });
       const data = await res.json();
@@ -1606,7 +1608,7 @@ Responde SOLO con JSON válido sin explicaciones:
                   const yaEnCRM = enCRM.has(e.nombre?.toLowerCase().trim());
                   const seleccionada = selImmex.has(e.nombre);
                   return (
-                    <tr key={i} className={`border-b border-zinc-800/50 hover:bg-zinc-800/20 transition-colors ${seleccionada?"bg-amber-500/5":""}`}>
+                    <tr key={i} className={`border-b border-zinc-800/50 hover:bg-zinc-800/20 transition-colors group ${seleccionada?"bg-amber-500/5":""}`}>
                       <td className="px-4 py-3">
                         {!yaEnCRM && (
                           <input type="checkbox" className="accent-amber-500" checked={seleccionada}
@@ -1783,6 +1785,12 @@ Responde SOLO con JSON válido sin explicaciones:
                 {/* Footer */}
                 <div className="px-6 py-4 flex items-center justify-between flex-wrap gap-2">
                   <div className="flex gap-2 flex-wrap">
+                    {(empresa._analisis?.website || empresa.website)
+                      ? <a href={empresa._analisis?.website || empresa.website} target="_blank" rel="noreferrer"
+                          className="px-3 py-1.5 text-xs bg-amber-500/20 border border-amber-500/40 text-amber-400 hover:bg-amber-500/30 rounded-xl transition-all">🌐 Sitio web</a>
+                      : <a href={`https://www.google.com/search?q=${encodeURIComponent(empresa.nombre)}+pagina+web`} target="_blank" rel="noreferrer"
+                          className="px-3 py-1.5 text-xs border border-zinc-700 rounded-xl text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 transition-all">🌐 No registrado — buscar →</a>
+                    }
                     <a href={`https://www.linkedin.com/sales/search/people?keywords=${encodeURIComponent(empresa.nombre)}`} target="_blank" rel="noreferrer"
                       className="px-3 py-1.5 text-xs border border-zinc-700 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all">LinkedIn</a>
                     <a href={`https://www.google.com/search?q=${encodeURIComponent(empresa.nombre)}+veritrade`} target="_blank" rel="noreferrer"
