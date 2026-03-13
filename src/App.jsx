@@ -873,10 +873,12 @@ function CRMView({ empresas, setEmpresas, onAbrirIA }) {
 
             {/* Botones */}
             <div className="px-6 py-4 border-t border-zinc-800 flex gap-2 flex-wrap">
-              {(modalInforme.website || modalInforme.analisis?.website) && (
-                <a href={modalInforme.website || modalInforme.analisis.website} target="_blank" rel="noreferrer"
-                  className="flex-1 px-3 py-2 text-xs bg-amber-500/20 border border-amber-500/40 hover:bg-amber-500/30 rounded-xl text-amber-400 font-medium transition-all text-center">🌐 Sitio web</a>
-              )}
+              {(modalInforme.website || modalInforme.analisis?.website)
+                ? <a href={modalInforme.website || modalInforme.analisis?.website} target="_blank" rel="noreferrer"
+                    className="flex-1 px-3 py-2 text-xs bg-amber-500/20 border border-amber-500/40 hover:bg-amber-500/30 rounded-xl text-amber-400 font-medium transition-all text-center">🌐 Sitio web</a>
+                : <a href={`https://www.google.com/search?q=${encodeURIComponent(modalInforme.nombre)}+pagina+web`} target="_blank" rel="noreferrer"
+                    className="flex-1 px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-500 hover:text-zinc-300 transition-all text-center">🌐 No registrado — buscar →</a>
+              }
               <a href={`https://www.linkedin.com/sales/search/people?keywords=${encodeURIComponent(modalInforme.nombre)}`} target="_blank" rel="noreferrer"
                 className="flex-1 px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all text-center">LinkedIn</a>
               <a href={`https://www.google.com/search?q=${encodeURIComponent(modalInforme.nombre)}+veritrade`} target="_blank" rel="noreferrer"
@@ -1596,7 +1598,7 @@ Responde SOLO con JSON válido sin explicaciones:
                   const yaEnCRM = enCRM.has(e.nombre?.toLowerCase().trim());
                   const seleccionada = selImmex.has(e.nombre);
                   return (
-                    <tr key={i} className={`border-b border-zinc-800/50 hover:bg-zinc-800/20 transition-colors group ${seleccionada?"bg-amber-500/5":""}`}>
+                    <tr key={i} className={`border-b border-zinc-800/50 hover:bg-zinc-800/20 transition-colors ${seleccionada?"bg-amber-500/5":""}`}>
                       <td className="px-4 py-3">
                         {!yaEnCRM && (
                           <input type="checkbox" className="accent-amber-500" checked={seleccionada}
@@ -1620,21 +1622,18 @@ Responde SOLO con JSON válido sin explicaciones:
                           : <span className="text-xs text-zinc-700">—</span>}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-3">
-                          {yaEnCRM
-                            ? <span className="text-xs text-green-400 font-medium">✅ En CRM</span>
-                            : analizandoImmex === e.nombre
+                        {!yaEnCRM && (
+                          <div className="flex items-center justify-end gap-3">
+                            {analizandoImmex === e.nombre
                               ? <span className="text-xs text-amber-400 animate-pulse">Analizando...</span>
                               : e._analisis
                                 ? <button onClick={()=>setInformeImmex({empresa:e, analisis:e._analisis})} className="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">Ver informe →</button>
                                 : <button onClick={()=>analizarIndividualImmex(e)} className="text-xs text-zinc-500 hover:text-amber-400 transition-colors">Analizar →</button>
-                          }
-                          {e._analisis && yaEnCRM && (
-                            <button onClick={()=>setInformeImmex({empresa:e, analisis:e._analisis})} className="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">Ver informe →</button>
-                          )}
-                          <button onClick={()=>eliminarDeImmex(e.nombre)}
-                            className="text-zinc-700 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100 text-xs">✕</button>
-                        </div>
+                            }
+                            <button onClick={()=>eliminarDeImmex(e.nombre)}
+                              className="text-zinc-700 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100 text-xs">✕</button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );
@@ -1695,7 +1694,10 @@ Responde SOLO con JSON válido sin explicaciones:
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
                       <span className="text-lg">{l.emoji}</span>
                       <span className="font-bold text-sm" style={{color:l.color}}>{l.label} potencial</span>
-                      {r.website && <a href={r.website} target="_blank" rel="noreferrer" className="px-2 py-0.5 text-xs bg-amber-500/20 border border-amber-500/40 text-amber-400 rounded-lg hover:bg-amber-500/30">🌐 Sitio web</a>}
+                      {r.website
+                        ? <a href={r.website} target="_blank" rel="noreferrer" className="px-2 py-0.5 text-xs bg-amber-500/20 border border-amber-500/40 text-amber-400 rounded-lg hover:bg-amber-500/30">🌐 Sitio web</a>
+                        : <a href={`https://www.google.com/search?q=${encodeURIComponent(empresa.nombre)}+pagina+web`} target="_blank" rel="noreferrer" className="px-2 py-0.5 text-xs border border-zinc-700 text-zinc-500 hover:text-zinc-300 rounded-lg">🌐 Buscar web →</a>
+                      }
                     </div>
                     <p className="text-zinc-400 text-sm leading-relaxed">{r.resumen}</p>
                   </div>
