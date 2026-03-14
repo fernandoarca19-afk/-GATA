@@ -240,7 +240,12 @@ function ModalEmpresa({ empresa, onClose, onSave }) {
         nota: nuevaNota.trim(),
         es_recordatorio: esRecordatorio,
         completado: false,
-        ...(esRecordatorio && nuevaFecha ? { fecha_programada: `${nuevaFecha}T${nuevaHora}:00` } : {})
+        ...(esRecordatorio && nuevaFecha ? (() => {
+          const [y,m,d] = nuevaFecha.split("-").map(Number);
+          const [hh,mm] = nuevaHora.split(":").map(Number);
+          const local = new Date(y, m-1, d, hh, mm, 0);
+          return { fecha_programada: local.toISOString() };
+        })() : {})
       };
       const data = await apiFetchInter("/api/interacciones", { method: "POST", body });
       const nueva = Array.isArray(data) ? data[0] : data;
@@ -272,7 +277,7 @@ function ModalEmpresa({ empresa, onClose, onSave }) {
   const fmtFecha = (iso) => {
     if (!iso) return "";
     const d = new Date(iso);
-    return d.toLocaleDateString("es-MX", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
+    return d.toLocaleString("es-MX", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", hour12:true });
   };
 
   const esFuturo = (iso) => iso && new Date(iso) > new Date();
