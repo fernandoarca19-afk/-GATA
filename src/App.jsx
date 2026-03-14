@@ -2097,7 +2097,7 @@ function KanbanCard({ empresa, onCambiarEtapa, onAbrir }) {
 
   useEffect(() => {
     if (!empresa.id) return;
-    apiFetchInter(`/api/interacciones/${empresa.id}`)
+    apiFetch(`/api/interacciones/${empresa.id}`)
       .then(data => {
         const arr = Array.isArray(data) ? data : [];
         setInteracciones(arr);
@@ -2166,7 +2166,7 @@ function KanbanCard({ empresa, onCambiarEtapa, onAbrir }) {
 function PipelineView({ empresas, setEmpresas, onAbrir }) {
   const cambiarEtapa = async (empresa, nuevaEtapa) => {
     try {
-      await apiFetchInter(`/api/empresas/${empresa.id}`, { method: "PUT", body: { etapa: nuevaEtapa } });
+      await apiFetch(`/api/empresas/${empresa.id}`, { method: "PUT", body: { etapa: nuevaEtapa } });
       setEmpresas(prev => prev.map(e => e.id === empresa.id ? {...e, etapa: nuevaEtapa} : e));
     } catch(e) { console.warn("Error actualizando etapa:", e); }
   };
