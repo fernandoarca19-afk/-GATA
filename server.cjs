@@ -42,7 +42,7 @@ function supabaseRequest(method, path, body = null) {
         'Content-Type':  'application/json',
         'apikey':        SUPABASE_KEY,
         'Authorization': `Bearer ${SUPABASE_KEY}`,
-        'Prefer':        'return=representation',
+        'Prefer':        method === 'POST' ? 'return=representation' : 'return=representation',
       }
     };
     if (body) options.headers['Content-Length'] = Buffer.byteLength(JSON.stringify(body));
@@ -76,12 +76,8 @@ app.get('/api/empresas', async (req, res) => {
 // POST /api/empresas — crear o reemplazar (upsert)
 app.post('/api/empresas', async (req, res) => {
   try {
-    const empresa = { ...req.body };
-    // Si el id es numérico (Date.now style), eliminarlo para que Supabase genere UUID
-    if (empresa.id && (typeof empresa.id === 'number' || /^\d{10,}$/.test(String(empresa.id)))) {
-      delete empresa.id;
-    }
-    const r = await supabaseRequest('POST', '/empresas', empresa);
+    const empresa = req.body;
+    const r = await supabaseRequest('POST', '/empresas?on_conflict=id', empresa);
     res.status(r.status).json(r.data);
   } catch (e) {
     res.status(500).json({ error: e.message });
@@ -108,6 +104,34 @@ app.delete('/api/empresas/:id', async (req, res) => {
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
+});
+
+// ── CRUD Interacciones ──
+
+// GET /api/interacciones/:empresa_id
+app.get('/api/interacciones/:empresa_id', async (req, res) => {
+  try {
+    const { empresa_id } = req.params;
+    const r = await supabaseRequest('GET', `/interacciones?empresa_id=eq.${empresa_id}&order=fecha.desc`);
+    res.status(r.status).json(r.data || []);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// POST /api/interacciones
+app.post('/api/interacciones', async (req, res) => {
+  try {
+    const r = await supabaseRequest('POST', '/interacciones', req.body);
+    res.status(r.status).json(r.data);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// DELETE /api/interacciones/:id
+app.delete('/api/interacciones/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const r = await supabaseRequest('DELETE', `/interacciones?id=eq.${id}`);
+    res.status(r.status).json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // POST /api/empresas/bulk — insertar muchas a la vez (migración)

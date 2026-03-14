@@ -50,7 +50,7 @@ function parseCsv(text) {
   const headers = lines[0].split(",").map(h => h.trim().toLowerCase().replace(/"/g,""));
   return lines.slice(1).map((line, i) => {
     const cols = line.split(",");
-    const obj = { estatus: "frio", veritrade: false, notas: "", sector: "Otro", fecha: "", score: null, correo: "", contacto: "", telefono: "" };
+    const obj = { id: Date.now() + i, estatus: "frio", veritrade: false, notas: "", sector: "Otro", fecha: "", score: null, correo: "", contacto: "", telefono: "" };
     headers.forEach((h, idx) => {
       const val = (cols[idx] || "").trim().replace(/^"|"$/g, "");
       if (h.includes("nombre") || h.includes("empresa")) obj.nombre = val;
@@ -184,9 +184,66 @@ function StatCard({ icon, label, value, sub }) {
 // ─────────────────────────────────────────────
 // MODAL EMPRESA
 // ─────────────────────────────────────────────
+const TIPO_INTERACCION = [
+  { key: "llamada",  emoji: "📞", label: "Llamada" },
+  { key: "whatsapp", emoji: "💬", label: "WhatsApp" },
+  { key: "email",    emoji: "📧", label: "Email" },
+  { key: "reunion",  emoji: "🤝", label: "Reunión" },
+  { key: "nota",     emoji: "📝", label: "Nota" },
+];
+
 function ModalEmpresa({ empresa, onClose, onSave }) {
   const [f, setF] = useState(empresa || { nombre:"", telefono:"", correo:"", contacto:"", sector:"Manufactura", estatus:"frio", veritrade:false, notas:"", fecha:"", hora:"09:00", score:null });
   const set = (k,v) => setF(p => ({...p,[k]:v}));
+  const [tab, setTab] = useState("datos");
+  const [interacciones, setInteracciones] = useState([]);
+  const [loadingInter, setLoadingInter] = useState(false);
+  const [nuevaTipo, setNuevaTipo] = useState("llamada");
+  const [nuevaNota, setNuevaNota] = useState("");
+  const [guardandoInter, setGuardandoInter] = useState(false);
+
+  useEffect(() => {
+    if (tab === "historial" && empresa?.id) {
+      setLoadingInter(true);
+      fetch(`https://gata-production.up.railway.app/api/interacciones/${empresa.id}`, {
+        headers: { "x-app-password": "AgataXending2026" }
+      }).then(r => r.json()).then(data => {
+        setInteracciones(Array.isArray(data) ? data : []);
+        setLoadingInter(false);
+      }).catch(() => setLoadingInter(false));
+    }
+  }, [tab, empresa?.id]);
+
+  const agregarInteraccion = async () => {
+    if (!nuevaNota.trim() || !empresa?.id) return;
+    setGuardandoInter(true);
+    try {
+      const res = await fetch("https://gata-production.up.railway.app/api/interacciones", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-app-password": "AgataXending2026" },
+        body: JSON.stringify({ empresa_id: empresa.id, tipo: nuevaTipo, nota: nuevaNota.trim() })
+      });
+      const data = await res.json();
+      const nueva = Array.isArray(data) ? data[0] : data;
+      if (nueva?.id) setInteracciones(p => [nueva, ...p]);
+      setNuevaNota("");
+    } catch(e) { console.warn(e); }
+    setGuardandoInter(false);
+  };
+
+  const eliminarInteraccion = async (id) => {
+    if (!confirm("¿Eliminar esta interacción?")) return;
+    await fetch(`https://gata-production.up.railway.app/api/interacciones/${id}`, {
+      method: "DELETE",
+      headers: { "x-app-password": "AgataXending2026" }
+    });
+    setInteracciones(p => p.filter(i => i.id !== id));
+  };
+
+  const fmtFecha = (iso) => {
+    const d = new Date(iso);
+    return d.toLocaleDateString("es-MX", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
+  };
 
   const agendarOutlook = () => {
     if (!f.fecha) { alert("Selecciona una fecha primero"); return; }
@@ -215,7 +272,17 @@ Xending Global Payments`
           <h2 className="text-white font-bold">{empresa ? "Editar empresa" : "Nueva empresa"}</h2>
           <button onClick={onClose} className="text-zinc-500 hover:text-white text-2xl leading-none">×</button>
         </div>
-        <div className="px-6 py-5 space-y-3 max-h-[65vh] overflow-y-auto">
+        {empresa && (
+          <div className="flex border-b border-zinc-800">
+            {[["datos","📋 Datos"],["historial","🕐 Historial"]].map(([k,lb])=>(
+              <button key={k} onClick={()=>setTab(k)}
+                className={`flex-1 py-2.5 text-sm font-medium transition-colors ${tab===k ? "text-amber-400 border-b-2 border-amber-400" : "text-zinc-500 hover:text-zinc-300"}`}>
+                {lb}
+              </button>
+            ))}
+          </div>
+        )}
+        {tab === "datos" && <div className="px-6 py-5 space-y-3 max-h-[65vh] overflow-y-auto">
           {[["Nombre / Razón social *","nombre","text"],["Teléfono","telefono","text"],["Correo","correo","email"],["Contacto","contacto","text"]].map(([lb,k,t])=>(
             <div key={k}>
               <label className="text-xs text-zinc-500 block mb-1">{lb}</label>
@@ -291,11 +358,65 @@ Xending Global Payments`
             </div>
             <span className="text-sm text-zinc-300">Verificado en Veritrade</span>
           </label>
-        </div>
-        <div className="px-6 py-4 border-t border-zinc-800 flex justify-end gap-3">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-400 hover:text-white">Cancelar</button>
-          <button onClick={()=>{ if(f.nombre?.trim()) onSave(f); }} className="px-5 py-2 text-sm bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl">Guardar</button>
-        </div>
+        </div>}
+        {tab === "datos" && (
+          <div className="px-6 py-4 border-t border-zinc-800 flex justify-end gap-3">
+            <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-400 hover:text-white">Cancelar</button>
+            <button onClick={()=>{ if(f.nombre?.trim()) onSave(f); }} className="px-5 py-2 text-sm bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl">Guardar</button>
+          </div>
+        )}
+        {tab === "historial" && (
+          <div className="flex flex-col max-h-[70vh]">
+            {/* Nueva interacción */}
+            <div className="px-6 py-4 border-b border-zinc-800 space-y-3">
+              <div className="flex gap-2 flex-wrap">
+                {TIPO_INTERACCION.map(t=>(
+                  <button key={t.key} onClick={()=>setNuevaTipo(t.key)}
+                    className={`px-3 py-1.5 text-xs rounded-xl border transition-all ${nuevaTipo===t.key ? "bg-amber-500 border-amber-500 text-black font-bold" : "bg-zinc-800 border-zinc-700 text-zinc-400 hover:border-zinc-500"}`}>
+                    {t.emoji} {t.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input value={nuevaNota} onChange={e=>setNuevaNota(e.target.value)}
+                  onKeyDown={e=>e.key==="Enter"&&!e.shiftKey&&agregarInteraccion()}
+                  placeholder="Escribe una nota... (Enter para guardar)"
+                  className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+                <button onClick={agregarInteraccion} disabled={guardandoInter||!nuevaNota.trim()}
+                  className="px-4 py-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black text-sm font-bold rounded-xl transition-all">
+                  {guardandoInter ? "..." : "+"}
+                </button>
+              </div>
+            </div>
+            {/* Lista de interacciones */}
+            <div className="overflow-y-auto flex-1 px-6 py-4 space-y-3">
+              {loadingInter ? (
+                <div className="text-center text-zinc-600 py-8 text-sm">Cargando historial...</div>
+              ) : interacciones.length === 0 ? (
+                <div className="text-center text-zinc-700 py-8 text-sm">Sin interacciones registradas.<br/>Agrega la primera arriba.</div>
+              ) : interacciones.map(inter=>{
+                const t = TIPO_INTERACCION.find(x=>x.key===inter.tipo)||TIPO_INTERACCION[4];
+                return (
+                  <div key={inter.id} className="flex gap-3 group">
+                    <div className="text-lg mt-0.5 shrink-0">{t.emoji}</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <span className="text-xs font-medium text-amber-400">{t.label}</span>
+                        <span className="text-xs text-zinc-600">{fmtFecha(inter.fecha)}</span>
+                      </div>
+                      <p className="text-sm text-zinc-300 leading-relaxed">{inter.nota}</p>
+                    </div>
+                    <button onClick={()=>eliminarInteraccion(inter.id)}
+                      className="opacity-0 group-hover:opacity-100 text-zinc-700 hover:text-red-400 text-lg leading-none transition-all shrink-0 mt-0.5">×</button>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="px-6 py-3 border-t border-zinc-800 flex justify-end">
+              <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-400 hover:text-white">Cerrar</button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1034,7 +1155,7 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
 
   const guardarEnCRM = (r) => {
     onGuardarEnCRM({
-      nombre: r.empresa, sector: r.sectores?.[0]||"Otro",
+      id: Date.now(), nombre: r.empresa, sector: r.sectores?.[0]||"Otro",
       estatus: r.estatus_sugerido||"frio", score: r.score, veritrade: false,
       notas: r.resumen, telefono:"", correo:"", contacto: r.cargo_objetivo||"",
       fecha: new Date().toISOString().split("T")[0], hora: "09:00",
@@ -1249,6 +1370,7 @@ function IMMEXView({ immexData, setImmexData, immexMeta, setImmexMeta, empresas,
           setImmexData(prev => prev.map(e => e.nombre === emp.nombre ? { ...e, _analisis: data } : e));
           // Guardar en CRM automáticamente
           onGuardarEnCRM({
+            id: Date.now() + i,
             nombre: emp.nombre,
             sector: data.sectores?.[0] || emp.sector || "Manufactura General",
             estado: emp.estado || "",
@@ -1694,7 +1816,7 @@ Responde SOLO con JSON válido sin explicaciones:
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {!yaEnCRM
-                    ? <button onClick={()=>{ onGuardarEnCRM({ nombre:empresa.nombre, sector:r.sectores?.[0]||empresa.sector||"Otro", estado:empresa.estado||"", ciudad:empresa.municipio||"", estatus:r.estatus_sugerido||"frio", score:r.score, veritrade:false, notas:r.resumen||"", correo:empresa.correo||"", contacto:r.cargo_objetivo||"", fecha:new Date().toISOString().split("T")[0], hora:"09:00", website:r.website||null, analisis:r }); alert("✅ Guardado en CRM"); }}
+                    ? <button onClick={()=>{ onGuardarEnCRM({ id:Date.now(), nombre:empresa.nombre, sector:r.sectores?.[0]||empresa.sector||"Otro", estado:empresa.estado||"", ciudad:empresa.municipio||"", estatus:r.estatus_sugerido||"frio", score:r.score, veritrade:false, notas:r.resumen||"", correo:empresa.correo||"", contacto:r.cargo_objetivo||"", fecha:new Date().toISOString().split("T")[0], hora:"09:00", website:r.website||null, analisis:r }); alert("✅ Guardado en CRM"); }}
                         className="px-3 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl">+ Guardar en CRM</button>
                     : <span className="text-xs text-green-400 border border-green-500/30 px-3 py-1.5 rounded-xl">✅ En CRM</span>
                   }
@@ -2065,8 +2187,17 @@ export default function App() {
       showToast(`✏️ "${empresa.nombre}" actualizado en CRM`);
       setEmpresasConSync(p => p.map(e => e.nombre.toLowerCase() === empresa.nombre.toLowerCase() ? {...e,...empresa} : e));
     } else {
-      showToast(`✅ "${empresa.nombre}" agregado al CRM`);
-      setEmpresasConSync(p => [...p, empresa]);
+      try {
+        const resultado = await apiFetch("/api/empresas", { method: "POST", body: empresa });
+        const empresaConId = Array.isArray(resultado) ? resultado[0] : resultado;
+        const empresaFinal = empresaConId?.id ? empresaConId : { ...empresa, id: Date.now() };
+        showToast(`✅ "${empresa.nombre}" agregado al CRM`);
+        setEmpresas(p => [...p, empresaFinal]);
+      } catch (e) {
+        console.warn("Error guardando empresa:", e.message);
+        showToast(`✅ "${empresa.nombre}" agregado al CRM`);
+        setEmpresas(p => [...p, { ...empresa, id: Date.now() }]);
+      }
     }
   };
 
