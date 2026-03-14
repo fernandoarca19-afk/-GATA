@@ -109,12 +109,20 @@ app.delete('/api/empresas/:id', async (req, res) => {
 // POST /api/empresas/bulk — insertar muchas a la vez (migración)
 app.post('/api/empresas/bulk', async (req, res) => {
   try {
-    const { empresas } = req.body;
+    const empresas = Array.isArray(req.body) ? req.body : req.body.empresas;
     if (!Array.isArray(empresas) || !empresas.length) {
       return res.status(400).json({ error: 'Array empresas requerido' });
     }
-    const r = await supabaseRequest('POST', '/empresas?on_conflict=id', empresas);
-    res.status(r.status).json({ ok: true, count: empresas.length });
+    // Supabase espera el array directo, en chunks de 100
+    const chunkSize = 100;
+    for (let i = 0; i < empresas.length; i += chunkSize) {
+      const chunk = empresas.slice(i, i + chunkSize);
+      const r = await supabaseRequest('POST', '/empresas?on_conflict=id', chunk);
+      if (r.status >= 400) {
+        console.error('Error bulk chunk:', r.data);
+      }
+    }
+    res.json({ ok: true, count: empresas.length });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
