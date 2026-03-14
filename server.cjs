@@ -42,7 +42,7 @@ function supabaseRequest(method, path, body = null) {
         'Content-Type':  'application/json',
         'apikey':        SUPABASE_KEY,
         'Authorization': `Bearer ${SUPABASE_KEY}`,
-        'Prefer':        method === 'POST' ? 'return=representation' : 'return=representation',
+        'Prefer':        'return=representation',
       }
     };
     if (body) options.headers['Content-Length'] = Buffer.byteLength(JSON.stringify(body));
@@ -76,8 +76,12 @@ app.get('/api/empresas', async (req, res) => {
 // POST /api/empresas — crear o reemplazar (upsert)
 app.post('/api/empresas', async (req, res) => {
   try {
-    const empresa = req.body;
-    const r = await supabaseRequest('POST', '/empresas?on_conflict=id', empresa);
+    const empresa = { ...req.body };
+    // Si el id es numérico (Date.now style), eliminarlo para que Supabase genere UUID
+    if (empresa.id && (typeof empresa.id === 'number' || /^\d{10,}$/.test(String(empresa.id)))) {
+      delete empresa.id;
+    }
+    const r = await supabaseRequest('POST', '/empresas', empresa);
     res.status(r.status).json(r.data);
   } catch (e) {
     res.status(500).json({ error: e.message });
