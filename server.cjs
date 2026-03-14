@@ -108,16 +108,13 @@ app.delete('/api/empresas/:id', async (req, res) => {
 
 // ── CRUD Interacciones ──
 
-// GET /api/interacciones/:empresa_id
 app.get('/api/interacciones/:empresa_id', async (req, res) => {
   try {
-    const { empresa_id } = req.params;
-    const r = await supabaseRequest('GET', `/interacciones?empresa_id=eq.${empresa_id}&order=fecha.desc`);
+    const r = await supabaseRequest('GET', `/interacciones?empresa_id=eq.${req.params.empresa_id}&order=fecha.desc`);
     res.status(r.status).json(r.data || []);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// POST /api/interacciones
 app.post('/api/interacciones', async (req, res) => {
   try {
     const r = await supabaseRequest('POST', '/interacciones', req.body);
@@ -125,11 +122,16 @@ app.post('/api/interacciones', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// DELETE /api/interacciones/:id
+app.put('/api/interacciones/:id', async (req, res) => {
+  try {
+    const r = await supabaseRequest('PATCH', `/interacciones?id=eq.${req.params.id}`, req.body);
+    res.status(r.status).json(r.data);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 app.delete('/api/interacciones/:id', async (req, res) => {
   try {
-    const { id } = req.params;
-    const r = await supabaseRequest('DELETE', `/interacciones?id=eq.${id}`);
+    const r = await supabaseRequest('DELETE', `/interacciones?id=eq.${req.params.id}`);
     res.status(r.status).json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
