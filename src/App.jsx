@@ -50,7 +50,7 @@ function parseCsv(text) {
   const headers = lines[0].split(",").map(h => h.trim().toLowerCase().replace(/"/g,""));
   return lines.slice(1).map((line, i) => {
     const cols = line.split(",");
-    const obj = { id: Date.now() + i, estatus: "frio", veritrade: false, notas: "", sector: "Otro", fecha: "", score: null, correo: "", contacto: "", telefono: "" };
+    const obj = { estatus: "frio", veritrade: false, notas: "", sector: "Otro", fecha: "", score: null, correo: "", contacto: "", telefono: "" };
     headers.forEach((h, idx) => {
       const val = (cols[idx] || "").trim().replace(/^"|"$/g, "");
       if (h.includes("nombre") || h.includes("empresa")) obj.nombre = val;
@@ -1034,7 +1034,7 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
 
   const guardarEnCRM = (r) => {
     onGuardarEnCRM({
-      id: Date.now(), nombre: r.empresa, sector: r.sectores?.[0]||"Otro",
+      nombre: r.empresa, sector: r.sectores?.[0]||"Otro",
       estatus: r.estatus_sugerido||"frio", score: r.score, veritrade: false,
       notas: r.resumen, telefono:"", correo:"", contacto: r.cargo_objetivo||"",
       fecha: new Date().toISOString().split("T")[0], hora: "09:00",
@@ -1249,7 +1249,6 @@ function IMMEXView({ immexData, setImmexData, immexMeta, setImmexMeta, empresas,
           setImmexData(prev => prev.map(e => e.nombre === emp.nombre ? { ...e, _analisis: data } : e));
           // Guardar en CRM automáticamente
           onGuardarEnCRM({
-            id: Date.now() + i,
             nombre: emp.nombre,
             sector: data.sectores?.[0] || emp.sector || "Manufactura General",
             estado: emp.estado || "",
@@ -1695,7 +1694,7 @@ Responde SOLO con JSON válido sin explicaciones:
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {!yaEnCRM
-                    ? <button onClick={()=>{ onGuardarEnCRM({ id:Date.now(), nombre:empresa.nombre, sector:r.sectores?.[0]||empresa.sector||"Otro", estado:empresa.estado||"", ciudad:empresa.municipio||"", estatus:r.estatus_sugerido||"frio", score:r.score, veritrade:false, notas:r.resumen||"", correo:empresa.correo||"", contacto:r.cargo_objetivo||"", fecha:new Date().toISOString().split("T")[0], hora:"09:00", website:r.website||null, analisis:r }); alert("✅ Guardado en CRM"); }}
+                    ? <button onClick={()=>{ onGuardarEnCRM({ nombre:empresa.nombre, sector:r.sectores?.[0]||empresa.sector||"Otro", estado:empresa.estado||"", ciudad:empresa.municipio||"", estatus:r.estatus_sugerido||"frio", score:r.score, veritrade:false, notas:r.resumen||"", correo:empresa.correo||"", contacto:r.cargo_objetivo||"", fecha:new Date().toISOString().split("T")[0], hora:"09:00", website:r.website||null, analisis:r }); alert("✅ Guardado en CRM"); }}
                         className="px-3 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl">+ Guardar en CRM</button>
                     : <span className="text-xs text-green-400 border border-green-500/30 px-3 py-1.5 rounded-xl">✅ En CRM</span>
                   }
