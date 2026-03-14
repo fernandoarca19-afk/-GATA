@@ -190,19 +190,7 @@ const TIPO_INTERACCION = [
   { key: "email",    emoji: "📧", label: "Email" },
   { key: "reunion",  emoji: "🤝", label: "Reunión" },
   { key: "nota",     emoji: "📝", label: "Nota" },
-  { key: "recordatorio", emoji: "⏰", label: "Recordatorio" },
 ];
-
-const BACKEND = "https://gata-production.up.railway.app";
-const PWD = "AgataXending2026";
-
-function apiFetchInter(path, options = {}) {
-  return fetch(`${BACKEND}${path}`, {
-    ...options,
-    headers: { "Content-Type": "application/json", "x-app-password": PWD, ...(options.headers||{}) },
-    body: options.body ? JSON.stringify(options.body) : undefined,
-  }).then(r => r.json());
-}
 
 function ModalEmpresa({ empresa, onClose, onSave }) {
   const [f, setF] = useState(empresa || { nombre:"", telefono:"", correo:"", contacto:"", sector:"Manufactura", estatus:"frio", veritrade:false, notas:"", fecha:"", hora:"09:00", score:null });
@@ -212,76 +200,50 @@ function ModalEmpresa({ empresa, onClose, onSave }) {
   const [loadingInter, setLoadingInter] = useState(false);
   const [nuevaTipo, setNuevaTipo] = useState("llamada");
   const [nuevaNota, setNuevaNota] = useState("");
-  const [nuevaFecha, setNuevaFecha] = useState("");
-  const [nuevaHora, setNuevaHora] = useState("09:00");
   const [guardandoInter, setGuardandoInter] = useState(false);
-  const [editandoId, setEditandoId] = useState(null);
-  const [editTexto, setEditTexto] = useState("");
-
-  const esRecordatorio = nuevaTipo === "recordatorio";
 
   useEffect(() => {
     if (tab === "historial" && empresa?.id) {
       setLoadingInter(true);
-      apiFetchInter(`/api/interacciones/${empresa.id}`)
-        .then(data => { setInteracciones(Array.isArray(data) ? data : []); setLoadingInter(false); })
-        .catch(() => setLoadingInter(false));
+      fetch(`https://gata-production.up.railway.app/api/interacciones/${empresa.id}`, {
+        headers: { "x-app-password": "AgataXending2026" }
+      }).then(r => r.json()).then(data => {
+        setInteracciones(Array.isArray(data) ? data : []);
+        setLoadingInter(false);
+      }).catch(() => setLoadingInter(false));
     }
   }, [tab, empresa?.id]);
 
   const agregarInteraccion = async () => {
     if (!nuevaNota.trim() || !empresa?.id) return;
-    if (esRecordatorio && !nuevaFecha) { alert("Selecciona una fecha para el recordatorio"); return; }
     setGuardandoInter(true);
     try {
-      const body = {
-        empresa_id: empresa.id,
-        tipo: nuevaTipo,
-        nota: nuevaNota.trim(),
-        es_recordatorio: esRecordatorio,
-        completado: false,
-        ...(esRecordatorio && nuevaFecha ? (() => {
-          const [y,m,d] = nuevaFecha.split("-").map(Number);
-          const [hh,mm] = nuevaHora.split(":").map(Number);
-          const local = new Date(y, m-1, d, hh, mm, 0);
-          return { fecha_programada: local.toISOString() };
-        })() : {})
-      };
-      const data = await apiFetchInter("/api/interacciones", { method: "POST", body });
+      const res = await fetch("https://gata-production.up.railway.app/api/interacciones", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-app-password": "AgataXending2026" },
+        body: JSON.stringify({ empresa_id: empresa.id, tipo: nuevaTipo, nota: nuevaNota.trim() })
+      });
+      const data = await res.json();
       const nueva = Array.isArray(data) ? data[0] : data;
       if (nueva?.id) setInteracciones(p => [nueva, ...p]);
-      setNuevaNota(""); setNuevaFecha(""); setNuevaHora("09:00");
+      setNuevaNota("");
     } catch(e) { console.warn(e); }
     setGuardandoInter(false);
   };
 
   const eliminarInteraccion = async (id) => {
     if (!confirm("¿Eliminar esta interacción?")) return;
-    await apiFetchInter(`/api/interacciones/${id}`, { method: "DELETE" });
+    await fetch(`https://gata-production.up.railway.app/api/interacciones/${id}`, {
+      method: "DELETE",
+      headers: { "x-app-password": "AgataXending2026" }
+    });
     setInteracciones(p => p.filter(i => i.id !== id));
   };
 
-  const guardarEdicion = async (id) => {
-    if (!editTexto.trim()) return;
-    await apiFetchInter(`/api/interacciones/${id}`, { method: "PUT", body: { nota: editTexto.trim() } });
-    setInteracciones(p => p.map(i => i.id === id ? {...i, nota: editTexto.trim()} : i));
-    setEditandoId(null); setEditTexto("");
-  };
-
-  const toggleCompletado = async (inter) => {
-    const nuevo = !inter.completado;
-    await apiFetchInter(`/api/interacciones/${inter.id}`, { method: "PUT", body: { completado: nuevo } });
-    setInteracciones(p => p.map(i => i.id === inter.id ? {...i, completado: nuevo} : i));
-  };
-
   const fmtFecha = (iso) => {
-    if (!iso) return "";
     const d = new Date(iso);
-    return d.toLocaleString("es-MX", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", hour12:true });
+    return d.toLocaleDateString("es-MX", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
   };
-
-  const esFuturo = (iso) => iso && new Date(iso) > new Date();
-  const hoy = new Date().toISOString().split("T")[0];
 
   const agendarOutlook = () => {
     if (!f.fecha) { alert("Selecciona una fecha primero"); return; }
@@ -303,96 +265,6 @@ Xending Global Payments`
     window.open(url, "_blank");
   };
 
-  const tabHistorial = (
-    <div className="flex flex-col" style={{maxHeight:"70vh"}}>
-      {/* Nueva interacción */}
-      <div className="px-6 py-4 border-b border-zinc-800 space-y-3">
-        <div className="flex gap-2 flex-wrap">
-          {TIPO_INTERACCION.map(t=>(
-            <button key={t.key} onClick={()=>setNuevaTipo(t.key)}
-              className={`px-3 py-1.5 text-xs rounded-xl border transition-all ${nuevaTipo===t.key ? "bg-amber-500 border-amber-500 text-black font-bold" : "bg-zinc-800 border-zinc-700 text-zinc-400 hover:border-zinc-500"}`}>
-              {t.emoji} {t.label}
-            </button>
-          ))}
-        </div>
-        {esRecordatorio && (
-          <div className="flex gap-2">
-            <input type="date" value={nuevaFecha} min={hoy} onChange={e=>setNuevaFecha(e.target.value)}
-              className="flex-1 bg-zinc-800 border border-amber-500/40 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
-            <input type="time" value={nuevaHora} onChange={e=>setNuevaHora(e.target.value)}
-              className="w-28 bg-zinc-800 border border-amber-500/40 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
-          </div>
-        )}
-        <div className="flex gap-2">
-          <input value={nuevaNota} onChange={e=>setNuevaNota(e.target.value)}
-            onKeyDown={e=>e.key==="Enter"&&!e.shiftKey&&agregarInteraccion()}
-            placeholder={esRecordatorio ? "Descripción del recordatorio..." : "Escribe una nota... (Enter para guardar)"}
-            className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
-          <button onClick={agregarInteraccion} disabled={guardandoInter||!nuevaNota.trim()}
-            className="px-4 py-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black text-sm font-bold rounded-xl transition-all">
-            {guardandoInter ? "..." : "+"}
-          </button>
-        </div>
-      </div>
-      {/* Lista */}
-      <div className="overflow-y-auto flex-1 px-6 py-4 space-y-3">
-        {loadingInter ? (
-          <div className="text-center text-zinc-600 py-8 text-sm">Cargando historial...</div>
-        ) : interacciones.length === 0 ? (
-          <div className="text-center text-zinc-700 py-8 text-sm">Sin interacciones registradas.<br/>Agrega la primera arriba.</div>
-        ) : interacciones.map(inter=>{
-          const t = TIPO_INTERACCION.find(x=>x.key===inter.tipo)||TIPO_INTERACCION[4];
-          const futuro = inter.es_recordatorio && esFuturo(inter.fecha_programada);
-          const vencido = inter.es_recordatorio && !inter.completado && !futuro && inter.fecha_programada;
-          return (
-            <div key={inter.id} className={`flex gap-3 group rounded-xl p-2 -mx-2 transition-colors ${futuro?"bg-amber-500/5 border border-amber-500/20":vencido?"bg-red-500/5 border border-red-500/20":""}`}>
-              <div className="text-lg mt-0.5 shrink-0">{t.emoji}</div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                  <span className={`text-xs font-medium ${futuro?"text-amber-400":vencido?"text-red-400":"text-amber-400"}`}>{t.label}</span>
-                  {inter.es_recordatorio && inter.fecha_programada && (
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${futuro?"bg-amber-500/20 text-amber-300":vencido?"bg-red-500/20 text-red-300":"bg-zinc-700 text-zinc-400 line-through"}`}>
-                      {futuro?"⏰ ":vencido?"⚠️ ":""}{fmtFecha(inter.fecha_programada)}
-                    </span>
-                  )}
-                  {!inter.es_recordatorio && <span className="text-xs text-zinc-600">{fmtFecha(inter.fecha)}</span>}
-                </div>
-                {editandoId === inter.id ? (
-                  <div className="flex gap-2 mt-1">
-                    <input value={editTexto} onChange={e=>setEditTexto(e.target.value)}
-                      onKeyDown={e=>e.key==="Enter"&&guardarEdicion(inter.id)}
-                      className="flex-1 bg-zinc-700 border border-amber-500 rounded-lg px-2 py-1 text-white text-sm focus:outline-none" autoFocus/>
-                    <button onClick={()=>guardarEdicion(inter.id)} className="text-xs text-amber-400 hover:text-amber-300 font-medium">✓</button>
-                    <button onClick={()=>{setEditandoId(null);setEditTexto("");}} className="text-xs text-zinc-500 hover:text-white">✕</button>
-                  </div>
-                ) : (
-                  <p className={`text-sm leading-relaxed ${inter.completado?"line-through text-zinc-600":"text-zinc-300"}`}
-                    onDoubleClick={()=>{setEditandoId(inter.id);setEditTexto(inter.nota);}}>
-                    {inter.nota}
-                  </p>
-                )}
-                {editandoId !== inter.id && <p className="text-xs text-zinc-700 mt-0.5">Doble clic para editar</p>}
-              </div>
-              <div className="flex flex-col gap-1 items-end shrink-0">
-                {inter.es_recordatorio && (
-                  <button onClick={()=>toggleCompletado(inter)} title={inter.completado?"Marcar pendiente":"Marcar completado"}
-                    className={`text-xs px-2 py-0.5 rounded-lg transition-all ${inter.completado?"bg-green-500/20 text-green-400":"bg-zinc-700 text-zinc-500 hover:text-green-400"}`}>
-                    {inter.completado?"✅":"○"}
-                  </button>
-                )}
-                <button onClick={()=>eliminarInteraccion(inter.id)}
-                  className="opacity-0 group-hover:opacity-100 text-zinc-700 hover:text-red-400 text-lg leading-none transition-all">×</button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div className="px-6 py-3 border-t border-zinc-800 flex justify-end">
-        <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-400 hover:text-white">Cerrar</button>
-      </div>
-    </div>
-  );
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4" onClick={onClose}>
       <div className="w-full max-w-lg bg-zinc-900 border border-zinc-700 rounded-2xl shadow-2xl overflow-hidden" onClick={e=>e.stopPropagation()}>
@@ -404,13 +276,13 @@ Xending Global Payments`
           <div className="flex border-b border-zinc-800">
             {[["datos","📋 Datos"],["historial","🕐 Historial"]].map(([k,lb])=>(
               <button key={k} onClick={()=>setTab(k)}
-                className={`flex-1 py-2.5 text-sm font-medium transition-colors ${tab===k?"text-amber-400 border-b-2 border-amber-400":"text-zinc-500 hover:text-zinc-300"}`}>
+                className={`flex-1 py-2.5 text-sm font-medium transition-colors ${tab===k ? "text-amber-400 border-b-2 border-amber-400" : "text-zinc-500 hover:text-zinc-300"}`}>
                 {lb}
               </button>
             ))}
           </div>
         )}
-        {tab === "historial" ? tabHistorial : <div className="px-6 py-5 space-y-3 max-h-[65vh] overflow-y-auto">
+        {tab === "datos" && <div className="px-6 py-5 space-y-3 max-h-[65vh] overflow-y-auto">
           {[["Nombre / Razón social *","nombre","text"],["Teléfono","telefono","text"],["Correo","correo","email"],["Contacto","contacto","text"]].map(([lb,k,t])=>(
             <div key={k}>
               <label className="text-xs text-zinc-500 block mb-1">{lb}</label>
@@ -491,6 +363,58 @@ Xending Global Payments`
           <div className="px-6 py-4 border-t border-zinc-800 flex justify-end gap-3">
             <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-400 hover:text-white">Cancelar</button>
             <button onClick={()=>{ if(f.nombre?.trim()) onSave(f); }} className="px-5 py-2 text-sm bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl">Guardar</button>
+          </div>
+        )}
+        {tab === "historial" && (
+          <div className="flex flex-col max-h-[70vh]">
+            {/* Nueva interacción */}
+            <div className="px-6 py-4 border-b border-zinc-800 space-y-3">
+              <div className="flex gap-2 flex-wrap">
+                {TIPO_INTERACCION.map(t=>(
+                  <button key={t.key} onClick={()=>setNuevaTipo(t.key)}
+                    className={`px-3 py-1.5 text-xs rounded-xl border transition-all ${nuevaTipo===t.key ? "bg-amber-500 border-amber-500 text-black font-bold" : "bg-zinc-800 border-zinc-700 text-zinc-400 hover:border-zinc-500"}`}>
+                    {t.emoji} {t.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input value={nuevaNota} onChange={e=>setNuevaNota(e.target.value)}
+                  onKeyDown={e=>e.key==="Enter"&&!e.shiftKey&&agregarInteraccion()}
+                  placeholder="Escribe una nota... (Enter para guardar)"
+                  className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+                <button onClick={agregarInteraccion} disabled={guardandoInter||!nuevaNota.trim()}
+                  className="px-4 py-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black text-sm font-bold rounded-xl transition-all">
+                  {guardandoInter ? "..." : "+"}
+                </button>
+              </div>
+            </div>
+            {/* Lista de interacciones */}
+            <div className="overflow-y-auto flex-1 px-6 py-4 space-y-3">
+              {loadingInter ? (
+                <div className="text-center text-zinc-600 py-8 text-sm">Cargando historial...</div>
+              ) : interacciones.length === 0 ? (
+                <div className="text-center text-zinc-700 py-8 text-sm">Sin interacciones registradas.<br/>Agrega la primera arriba.</div>
+              ) : interacciones.map(inter=>{
+                const t = TIPO_INTERACCION.find(x=>x.key===inter.tipo)||TIPO_INTERACCION[4];
+                return (
+                  <div key={inter.id} className="flex gap-3 group">
+                    <div className="text-lg mt-0.5 shrink-0">{t.emoji}</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <span className="text-xs font-medium text-amber-400">{t.label}</span>
+                        <span className="text-xs text-zinc-600">{fmtFecha(inter.fecha)}</span>
+                      </div>
+                      <p className="text-sm text-zinc-300 leading-relaxed">{inter.nota}</p>
+                    </div>
+                    <button onClick={()=>eliminarInteraccion(inter.id)}
+                      className="opacity-0 group-hover:opacity-100 text-zinc-700 hover:text-red-400 text-lg leading-none transition-all shrink-0 mt-0.5">×</button>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="px-6 py-3 border-t border-zinc-800 flex justify-end">
+              <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-400 hover:text-white">Cerrar</button>
+            </div>
           </div>
         )}
       </div>
@@ -2149,9 +2073,143 @@ Responde SOLO con JSON válido sin explicaciones:
 const NAV = [
   { id: "dashboard", label: "Dashboard",      icon: "📊" },
   { id: "crm",       label: "CRM",            icon: "📋" },
+  { id: "pipeline",  label: "Pipeline",       icon: "🗂️" },
   { id: "ia",        label: "Calificador IA", icon: "🤖" },
   { id: "immex",     label: "Explorador IMMEX", icon: "🏭" },
 ];
+
+
+// ─────────────────────────────────────────────
+// PIPELINE KANBAN VIEW
+// ─────────────────────────────────────────────
+const ETAPAS = [
+  { key: "sin_contactar", label: "Sin contactar", color: "#888780", bg: "rgba(136,135,128,0.1)", border: "rgba(136,135,128,0.3)" },
+  { key: "contactado",    label: "Contactado",    color: "#378ADD", bg: "rgba(55,138,221,0.1)", border: "rgba(55,138,221,0.3)" },
+  { key: "propuesta",     label: "Propuesta enviada", color: "#7F77DD", bg: "rgba(127,119,221,0.1)", border: "rgba(127,119,221,0.3)" },
+  { key: "negociando",    label: "Negociando",    color: "#1D9E75", bg: "rgba(29,158,117,0.1)", border: "rgba(29,158,117,0.3)" },
+  { key: "cerrado",       label: "Cerrado",       color: "#639922", bg: "rgba(99,153,34,0.1)", border: "rgba(99,153,34,0.3)" },
+  { key: "perdido",       label: "Perdido",       color: "#E24B4A", bg: "rgba(226,75,74,0.1)", border: "rgba(226,75,74,0.3)" },
+];
+
+function KanbanCard({ empresa, onCambiarEtapa, onAbrir }) {
+  const [interacciones, setInteracciones] = useState(null);
+  const [recordatorios, setRecordatorios] = useState([]);
+
+  useEffect(() => {
+    if (!empresa.id) return;
+    apiFetchInter(`/api/interacciones/${empresa.id}`)
+      .then(data => {
+        const arr = Array.isArray(data) ? data : [];
+        setInteracciones(arr);
+        setRecordatorios(arr.filter(i => i.es_recordatorio && !i.completado && i.fecha_programada));
+      }).catch(() => setInteracciones([]));
+  }, [empresa.id]);
+
+  const diasSinActividad = () => {
+    if (!interacciones || interacciones.length === 0) return null;
+    const ultima = interacciones.find(i => !i.es_recordatorio);
+    if (!ultima) return null;
+    const diff = Math.floor((new Date() - new Date(ultima.fecha)) / (1000 * 60 * 60 * 24));
+    return diff;
+  };
+
+  const dias = diasSinActividad();
+  const alerta = dias !== null && dias >= 7;
+  const cfg = ESTATUS_CFG[empresa.estatus] || ESTATUS_CFG.frio;
+  const score = empresa.score;
+  const scoreColor = score >= 65 ? "#639922" : score >= 35 ? "#BA7517" : score !== null ? "#E24B4A" : null;
+  const proxRecordatorio = recordatorios.sort((a,b) => new Date(a.fecha_programada) - new Date(b.fecha_programada))[0];
+
+  return (
+    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 mb-2 cursor-pointer hover:border-zinc-600 transition-all"
+      style={alerta ? {borderColor:"rgba(226,75,74,0.4)", background:"rgba(226,75,74,0.03)"} : {}}>
+      <div onClick={()=>onAbrir(empresa)} className="mb-2">
+        <div className="text-xs font-semibold text-white leading-snug truncate">{empresa.nombre}</div>
+        <div className="text-xs text-zinc-600 mt-0.5 truncate">{empresa.sector}{empresa.estado ? ` · ${empresa.estado}` : ""}</div>
+      </div>
+      <div className="flex items-center gap-1.5 mb-2 flex-wrap">
+        <span className="text-xs px-1.5 py-0.5 rounded-md border" style={{background:cfg.bg, borderColor:cfg.border, color:cfg.text}}>
+          {cfg.emoji} {cfg.label}
+        </span>
+        {score !== null && (
+          <span className="text-xs px-1.5 py-0.5 rounded-md font-medium" style={{background:scoreColor+"18", color:scoreColor}}>
+            {score}
+          </span>
+        )}
+      </div>
+      {proxRecordatorio && (
+        <div className="text-xs text-amber-400 bg-amber-500/10 rounded-lg px-2 py-1 mb-2 truncate">
+          ⏰ {new Date(proxRecordatorio.fecha_programada).toLocaleDateString("es-MX", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"})}
+        </div>
+      )}
+      {alerta && (
+        <div className="text-xs text-red-400 bg-red-500/10 rounded-lg px-2 py-1 mb-2">
+          ⚠️ {dias} días sin actividad
+        </div>
+      )}
+      {dias !== null && !alerta && (
+        <div className="text-xs text-zinc-700 mb-2">
+          {dias === 0 ? "Hoy" : dias === 1 ? "Hace 1 día" : `Hace ${dias} días`}
+        </div>
+      )}
+      <select
+        value={empresa.etapa || "sin_contactar"}
+        onChange={e => { e.stopPropagation(); onCambiarEtapa(empresa, e.target.value); }}
+        onClick={e => e.stopPropagation()}
+        className="w-full text-xs bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-zinc-400 focus:outline-none focus:border-amber-500 cursor-pointer">
+        {ETAPAS.map(et => <option key={et.key} value={et.key}>{et.label}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function PipelineView({ empresas, setEmpresas, onAbrir }) {
+  const cambiarEtapa = async (empresa, nuevaEtapa) => {
+    try {
+      await apiFetchInter(`/api/empresas/${empresa.id}`, { method: "PUT", body: { etapa: nuevaEtapa } });
+      setEmpresas(prev => prev.map(e => e.id === empresa.id ? {...e, etapa: nuevaEtapa} : e));
+    } catch(e) { console.warn("Error actualizando etapa:", e); }
+  };
+
+  const totalCalientes = empresas.filter(e => e.estatus === "caliente").length;
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-black text-white">Pipeline</h1>
+          <p className="text-zinc-500 text-sm mt-1">{empresas.length} empresas · {totalCalientes} calientes</p>
+        </div>
+      </div>
+      <div className="overflow-x-auto pb-4">
+        <div className="flex gap-3" style={{minWidth: "max-content"}}>
+          {ETAPAS.map(etapa => {
+            const items = empresas.filter(e => (e.etapa || "sin_contactar") === etapa.key);
+            return (
+              <div key={etapa.key} style={{width: "220px", flexShrink: 0}}>
+                <div className="flex items-center justify-between px-3 py-2 rounded-xl mb-3"
+                  style={{background: etapa.bg, border: `0.5px solid ${etapa.border}`}}>
+                  <span className="text-xs font-semibold" style={{color: etapa.color}}>{etapa.label}</span>
+                  <span className="text-xs px-1.5 py-0.5 rounded-md font-medium" style={{background: etapa.border, color: etapa.color}}>{items.length}</span>
+                </div>
+                <div className="max-h-[65vh] overflow-y-auto pr-1">
+                  {items.map(e => (
+                    <KanbanCard key={e.id} empresa={e} onCambiarEtapa={cambiarEtapa} onAbrir={onAbrir}/>
+                  ))}
+                  {items.length === 0 && (
+                    <div className="text-center text-zinc-800 text-xs py-8 border border-dashed border-zinc-800 rounded-xl">
+                      Sin empresas
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
   const [vista, setVista] = useState("dashboard");
@@ -2350,6 +2408,7 @@ export default function App() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
           {vista==="dashboard" && <Dashboard empresas={empresas} setVista={setVista}/>}
           {vista==="crm" && <CRMView empresas={empresas} setEmpresas={setEmpresasConSync} onAbrirIA={abrirIAconEmpresa}/>}
+          {vista==="pipeline" && <PipelineView empresas={empresas} setEmpresas={setEmpresas} onAbrir={(e)=>setVista("crm")}/>}
           {vista==="ia" && <IAView onGuardarEnCRM={agregarDesdeIA} defaultInput={iaInput}/>}
           {vista==="immex" && <IMMEXView immexData={immexData} setImmexData={setImmexData} immexMeta={immexMeta} setImmexMeta={setImmexMeta} empresas={empresas} onGuardarEnCRM={agregarDesdeIA} onAbrirIA={abrirIAconEmpresa} sugerenciasHistorial={sugerenciasHistorial} setSugerenciasHistorial={setSugerenciasHistorial}/>}
         </div>
