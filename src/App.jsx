@@ -136,9 +136,52 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   const textBlocks = (data.content || []).filter(b => b.type === "text" && b.text?.includes("{"));
   const textBlock = textBlocks[textBlocks.length - 1];
   if (!textBlock) throw new Error("Sin respuesta JSON del modelo — intenta de nuevo");
-  const match = textBlock.text.replace(/```json|```/g,"").trim().match(/\{[\s\S]*\}/);
+  const rawText = textBlock.text.replace(/```json|```/g,"").trim();
+  const match = rawText.match(/\{[\s\S]*\}/);
   if (!match) throw new Error("JSON inválido — intenta de nuevo");
-  const parsed = JSON.parse(match[0]);
+  // Limpiar caracteres que rompen JSON: saltos de línea dentro de strings, comillas no escapadas
+  let jsonStr = match[0]
+    .replace(/([^\\])"([^":\n,{}\[\]]*)\n([^"]*)"(?=\s*[,}])/g, '$1"$2 $3"')
+    .replace(/\r/g, " ")
+    .replace(/\t/g, " ");
+  let parsed;
+  try {
+    parsed = JSON.parse(jsonStr);
+  } catch(parseErr) {
+    // Segundo intento: extraer campo por campo con regex si el JSON está malformado
+    const extract = (key, def) => {
+      const m = rawText.match(new RegExp('"' + key + '"\\s*:\\s*"([^"]*)"'));
+      return m ? m[1] : def;
+    };
+    const extractNum = (key, def) => {
+      const m = rawText.match(new RegExp('"' + key + '"\\s*:\\s*(\\d+)'));
+      return m ? parseInt(m[1]) : def;
+    };
+    const extractArr = (key) => {
+      const m = rawText.match(new RegExp('"' + key + '"\\s*:\\s*\\[([^\\]]*)\\]'));
+      if (!m) return [];
+      return m[1].split('","').map(s => s.replace(/^"|"$/g,'').trim()).filter(Boolean);
+    };
+    parsed = {
+      score: extractNum('score', 50),
+      resumen: extract('resumen', ''),
+      señales: { operaciones_internacionales: extractNum('operaciones_internacionales', 10), volumen_estimado: extractNum('volumen_estimado', 10), sector_favorable: extractNum('sector_favorable', 10), tamaño_empresa: extractNum('tamaño_empresa', 10) },
+      indicios_positivos: extractArr('indicios_positivos'),
+      indicios_negativos: extractArr('indicios_negativos'),
+      sectores: extractArr('sectores'),
+      paises: extractArr('paises'),
+      recomendacion: extract('recomendacion', 'Investigar más'),
+      estatus_sugerido: extract('estatus_sugerido', 'frio'),
+      cargo_objetivo: extract('cargo_objetivo', 'Director de Finanzas'),
+      opener: extract('opener', ''),
+      website: extract('website', null),
+      perfil_fx: extract('perfil_fx', 'outbound'),
+      fx_nivel: extract('fx_nivel', 'bajo'),
+      fx_probabilidad: extractNum('fx_probabilidad', 30),
+      fx_justificacion: extract('fx_justificacion', ''),
+      fx_volumen_estimado: extract('fx_volumen_estimado', ''),
+    };
+  }
   if (parsed.indicios_positivos) parsed.indicios_positivos = parsed.indicios_positivos.map(limpiarCites);
   if (parsed.indicios_negativos) parsed.indicios_negativos = parsed.indicios_negativos.map(limpiarCites);
   if (parsed.resumen) parsed.resumen = limpiarCites(parsed.resumen);
