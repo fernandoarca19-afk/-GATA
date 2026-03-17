@@ -83,8 +83,20 @@ Responde SOLO con JSON (sin markdown ni texto extra):
   "recomendacion": "<Calificar como prospecto | Investigar más | Descartar>",
   "estatus_sugerido": "<caliente|frio|descartado>",
   "cargo_objetivo": "<CFO | Director de Finanzas | Contador General | Director General>",
-  "opener": "<frase de apertura para el área financiera>"
-}`;
+  "opener": "<frase de apertura para el área financiera>",
+  "perfil_fx": "<inbound | outbound | mixto>",
+  "fx_nivel": "<alto | medio | bajo>",
+  "fx_probabilidad": <0-100>,
+  "fx_justificacion": "<1-2 oraciones: por qué tiene este perfil FX>",
+  "fx_volumen_estimado": "<ej: +1M USD mensual | 500K-1M USD mensual | <500K USD mensual>"
+}
+
+REGLAS para perfil FX:
+- inbound = empresa que RECIBE divisas (exportadora, cobra en USD/EUR) — necesita vender dólares
+- outbound = empresa que PAGA en divisas (importadora, compra insumos/maquinaria exterior) — necesita comprar dólares  
+- mixto = opera en ambas direcciones
+- fx_probabilidad = probabilidad de que realmente opere con divisas (0-100)
+- fx_nivel = alto si volumen probable >1M USD/mes, medio si 200K-1M, bajo si <200K`;
 
   const BACKEND_URL = "https://gata-production.up.railway.app";
   const APP_PASSWORD = "AgataXending2026";
@@ -782,7 +794,12 @@ function CRMView({ empresas, setEmpresas, onAbrirIA }) {
               sectores: data.sectores,
               cargo_objetivo: data.cargo_objetivo,
               resumen: data.resumen,
-              score: data.score
+              score: data.score,
+              perfil_fx: data.perfil_fx,
+              fx_nivel: data.fx_nivel,
+              fx_probabilidad: data.fx_probabilidad,
+              fx_justificacion: data.fx_justificacion,
+              fx_volumen_estimado: data.fx_volumen_estimado,
             }
           } : e));
           setLote(p => ({ ...p, completados: p.completados + 1,
@@ -1013,6 +1030,60 @@ function CRMView({ empresas, setEmpresas, onAbrirIA }) {
                 </div>
               )}
 
+              {/* Perfil FX */}
+              {(modalInforme.analisis?.perfil_fx || modalInforme.analisis?.fx_nivel) && (() => {
+                const fx = modalInforme.analisis;
+                const perfilCfg = {
+                  inbound: { label: "Inbound", desc: "Recibe divisas / Exportadora", color: "#1D9E75", bg: "rgba(29,158,117,0.12)", border: "rgba(29,158,117,0.3)", emoji: "📥" },
+                  outbound: { label: "Outbound", desc: "Paga en divisas / Importadora", color: "#378ADD", bg: "rgba(55,138,221,0.12)", border: "rgba(55,138,221,0.3)", emoji: "📤" },
+                  mixto: { label: "Mixto", desc: "Opera en ambas direcciones", color: "#7F77DD", bg: "rgba(127,119,221,0.12)", border: "rgba(127,119,221,0.3)", emoji: "🔄" },
+                };
+                const nivelCfg = {
+                  alto: { color: "#22c55e", label: "Alto" },
+                  medio: { color: "#f59e0b", label: "Medio" },
+                  bajo: { color: "#ef4444", label: "Bajo" },
+                };
+                const pc = perfilCfg[fx.perfil_fx] || perfilCfg.mixto;
+                const nc = nivelCfg[fx.fx_nivel] || nivelCfg.medio;
+                const prob = fx.fx_probabilidad ?? 0;
+                return (
+                  <div>
+                    <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2">🌍 Perfil FX</div>
+                    <div className="bg-zinc-800/40 rounded-xl p-4 space-y-3">
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold"
+                          style={{background: pc.bg, borderColor: pc.border, color: pc.color}}>
+                          {pc.emoji} {pc.label}
+                        </span>
+                        <span className="text-xs text-zinc-500">{pc.desc}</span>
+                        <span className="ml-auto inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-bold"
+                          style={{background: nc.color+"18", color: nc.color}}>
+                          Volumen {nc.label}
+                        </span>
+                      </div>
+                      {fx.fx_volumen_estimado && (
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-zinc-500">Volumen estimado:</span>
+                          <span className="text-xs text-white font-semibold">{fx.fx_volumen_estimado}</span>
+                        </div>
+                      )}
+                      <div>
+                        <div className="flex justify-between text-xs mb-1">
+                          <span className="text-zinc-500">Probabilidad de operar con divisas</span>
+                          <span className="font-bold" style={{color: prob>=65?"#22c55e":prob>=35?"#f59e0b":"#ef4444"}}>{prob}%</span>
+                        </div>
+                        <div className="h-1.5 bg-zinc-700 rounded-full overflow-hidden">
+                          <div className="h-full rounded-full transition-all" style={{width:`${prob}%`, background: prob>=65?"#22c55e":prob>=35?"#f59e0b":"#ef4444"}}/>
+                        </div>
+                      </div>
+                      {fx.fx_justificacion && (
+                        <p className="text-xs text-zinc-400 leading-relaxed italic">"{fx.fx_justificacion}"</p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* Positivos y Negativos */}
               {(modalInforme.analisis?.indicios_positivos?.length > 0 || modalInforme.analisis?.indicios_negativos?.length > 0) && (
                 <div className="grid grid-cols-2 gap-3">
@@ -1232,7 +1303,12 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
         sectores: r.sectores,
         cargo_objetivo: r.cargo_objetivo,
         resumen: r.resumen,
-        score: r.score
+        score: r.score,
+        perfil_fx: r.perfil_fx,
+        fx_nivel: r.fx_nivel,
+        fx_probabilidad: r.fx_probabilidad,
+        fx_justificacion: r.fx_justificacion,
+        fx_volumen_estimado: r.fx_volumen_estimado,
       }
     });
     setModalResultado(null);
@@ -1453,6 +1529,9 @@ function IMMEXView({ immexData, setImmexData, immexMeta, setImmexMeta, empresas,
               recomendacion: data.recomendacion, paises: data.paises,
               sectores: data.sectores, cargo_objetivo: data.cargo_objetivo,
               resumen: data.resumen, score: data.score, website: data.website || null,
+              perfil_fx: data.perfil_fx, fx_nivel: data.fx_nivel,
+              fx_probabilidad: data.fx_probabilidad, fx_justificacion: data.fx_justificacion,
+              fx_volumen_estimado: data.fx_volumen_estimado,
             }
           });
           setLoteImmex(p => ({ ...p, completados: p.completados + 1,
@@ -1924,6 +2003,54 @@ Responde SOLO con JSON válido sin explicaciones:
                     </div>
                   ))}
                 </div>
+                {/* Perfil FX IMMEX */}
+                {(r.perfil_fx || r.fx_nivel) && (() => {
+                  const perfilCfg = {
+                    inbound:  { label:"Inbound",  desc:"Recibe divisas / Exportadora",      color:"#1D9E75", bg:"rgba(29,158,117,0.12)", border:"rgba(29,158,117,0.3)",  emoji:"📥" },
+                    outbound: { label:"Outbound", desc:"Paga en divisas / Importadora",      color:"#378ADD", bg:"rgba(55,138,221,0.12)",  border:"rgba(55,138,221,0.3)",  emoji:"📤" },
+                    mixto:    { label:"Mixto",    desc:"Opera en ambas direcciones",          color:"#7F77DD", bg:"rgba(127,119,221,0.12)", border:"rgba(127,119,221,0.3)", emoji:"🔄" },
+                  };
+                  const nivelCfg = { alto:{color:"#22c55e",label:"Alto"}, medio:{color:"#f59e0b",label:"Medio"}, bajo:{color:"#ef4444",label:"Bajo"} };
+                  const pc = perfilCfg[r.perfil_fx] || perfilCfg.mixto;
+                  const nc = nivelCfg[r.fx_nivel] || nivelCfg.medio;
+                  const prob = r.fx_probabilidad ?? 0;
+                  return (
+                    <div className="px-6 py-4 border-b border-zinc-800">
+                      <div className="text-xs text-zinc-600 uppercase tracking-wider mb-3">🌍 Perfil FX</div>
+                      <div className="bg-zinc-800/40 rounded-xl p-4 space-y-3">
+                        <div className="flex items-center gap-3 flex-wrap">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold"
+                            style={{background:pc.bg, borderColor:pc.border, color:pc.color}}>
+                            {pc.emoji} {pc.label}
+                          </span>
+                          <span className="text-xs text-zinc-500">{pc.desc}</span>
+                          <span className="ml-auto inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-bold"
+                            style={{background:nc.color+"18", color:nc.color}}>
+                            Volumen {nc.label}
+                          </span>
+                        </div>
+                        {r.fx_volumen_estimado && (
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-zinc-500">Volumen estimado:</span>
+                            <span className="text-xs text-white font-semibold">{r.fx_volumen_estimado}</span>
+                          </div>
+                        )}
+                        <div>
+                          <div className="flex justify-between text-xs mb-1">
+                            <span className="text-zinc-500">Probabilidad de operar con divisas</span>
+                            <span className="font-bold" style={{color:prob>=65?"#22c55e":prob>=35?"#f59e0b":"#ef4444"}}>{prob}%</span>
+                          </div>
+                          <div className="h-1.5 bg-zinc-700 rounded-full overflow-hidden">
+                            <div className="h-full rounded-full" style={{width:`${prob}%`, background:prob>=65?"#22c55e":prob>=35?"#f59e0b":"#ef4444", transition:"width 0.8s ease"}}/>
+                          </div>
+                        </div>
+                        {r.fx_justificacion && (
+                          <p className="text-xs text-zinc-400 leading-relaxed italic">"{r.fx_justificacion}"</p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
                 {/* Indicios */}
                 <div className="px-6 py-4 border-b border-zinc-800 grid sm:grid-cols-2 gap-4">
                   <div>
