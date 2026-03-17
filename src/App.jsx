@@ -71,23 +71,25 @@ function limpiarCites(texto) {
 async function analizarEmpresaIA(nombre) {
   const prompt = `Evalúa si "${nombre}" es buen prospecto B2B para fintech de divisas USD/MXN.
 
-Responde SOLO con JSON válido (sin markdown). Campos requeridos:
-- score: número 0-100
-- resumen: string 2-3 oraciones
-- señales: objeto con operaciones_internacionales(0-35), volumen_estimado(0-25), sector_favorable(0-20), tamaño_empresa(0-20)
-- indicios_positivos: array hasta 4 strings
-- indicios_negativos: array hasta 3 strings
-- sectores: array de strings
-- paises: array de strings
-- recomendacion: "Calificar como prospecto" o "Investigar más" o "Descartar"
-- estatus_sugerido: "caliente" o "frio" o "descartado"
-- cargo_objetivo: "CFO" o "Director de Finanzas" o "Contador General" o "Director General"
-- opener: string frase de apertura para área financiera
-- perfil_fx: "inbound" o "outbound" o "mixto"
-- fx_nivel: "alto" o "medio" o "bajo"
-- fx_probabilidad: número 0-100
-- fx_justificacion: string 1-2 oraciones sobre el perfil FX
-- fx_volumen_estimado: string con rango estimado en USD mensual
+Responde SOLO con este JSON válido (sin markdown, sin texto extra, reemplaza los valores de ejemplo):
+{
+  "score": 75,
+  "resumen": "texto ejecutivo 2-3 oraciones",
+  "señales": {"operaciones_internacionales": 20, "volumen_estimado": 15, "sector_favorable": 15, "tamaño_empresa": 10},
+  "indicios_positivos": ["indicio 1", "indicio 2"],
+  "indicios_negativos": ["indicio negativo 1"],
+  "sectores": ["sector"],
+  "paises": ["país"],
+  "recomendacion": "Calificar como prospecto",
+  "estatus_sugerido": "caliente",
+  "cargo_objetivo": "Director de Finanzas",
+  "opener": "frase de apertura para el área financiera",
+  "perfil_fx": "outbound",
+  "fx_nivel": "medio",
+  "fx_probabilidad": 70,
+  "fx_justificacion": "justificación del perfil FX en 1-2 oraciones",
+  "fx_volumen_estimado": "500K-1M USD mensual"
+}
 
 PERFIL FX — clasifica por FUENTE DE INGRESOS, no solo por pagos:
 - inbound: cobra en USD (exporta, clientes internacionales, contratos USD, maquiladora, ingeniería EPC)
