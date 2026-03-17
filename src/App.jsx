@@ -157,13 +157,13 @@ REGLAS para identificar el sitio oficial:
 El campo "website" es OBLIGATORIO. Pon URL completa (https://...) si la encontraste, o null SOLO si después de los 3 intentos definitivamente no existe en internet.
 
 BÚSQUEDA 2 — Operaciones internacionales (obligatoria):
-Busca: "[nombre empresa] importaciones exportaciones comercio exterior México"
-Extrae volumen, países, productos, régimen IMMEX si aplica.
+Busca: "[nombre empresa] importaciones exportaciones clientes internacionales comercio exterior México"
+Extrae: volumen, países, productos, régimen IMMEX, si cobra en USD, si exporta servicios o productos.
 
-BÚSQUEDA 3 — Ingresos en divisas (obligatoria):
-Busca: "[nombre empresa] clientes internacionales contratos USD ingresos exportación"
-Determina si la empresa COBRA en dólares por sus productos o servicios, aunque opere en México.
-Esto es clave para clasificar correctamente el perfil FX inbound vs outbound.
+BÚSQUEDA 3 — Ingresos en divisas (CONDICIONAL — solo si necesario):
+Ejecuta ÚNICAMENTE si tras la Búsqueda 2 NO quedó claro si la empresa cobra en divisas.
+Busca: "[nombre empresa] ingresos USD exportación clientes internacionales"
+OMITE esta búsqueda si ya tienes suficiente información del perfil FX tras la Búsqueda 2.
 
 Responde ÚNICAMENTE con JSON válido sin markdown ni texto adicional.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
