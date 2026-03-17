@@ -121,13 +121,21 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
     }),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error?.message || "API error");
+  if (!res.ok) {
+    const status = res.status;
+    const msg = data.error?.message || data.error || "";
+    if (status === 429) throw new Error("⏳ Límite de API alcanzado — espera 1 min e intenta de nuevo");
+    if (status === 402 || msg.toLowerCase().includes("credit")) throw new Error("💳 Saldo insuficiente en Anthropic — recarga créditos en console.anthropic.com");
+    if (status === 401) throw new Error("🔑 API key inválida — verifica en Railway");
+    if (status === 529 || status >= 500) throw new Error("🔧 Error del servidor Anthropic — intenta de nuevo en unos minutos");
+    throw new Error(msg || `Error HTTP ${status}`);
+  }
   // Con web_search la IA emite varios bloques text; el JSON final está en el ÚLTIMO con "{"
   const textBlocks = (data.content || []).filter(b => b.type === "text" && b.text?.includes("{"));
   const textBlock = textBlocks[textBlocks.length - 1];
-  if (!textBlock) throw new Error("Sin respuesta JSON");
+  if (!textBlock) throw new Error("Sin respuesta JSON del modelo — intenta de nuevo");
   const match = textBlock.text.replace(/```json|```/g,"").trim().match(/\{[\s\S]*\}/);
-  if (!match) throw new Error("JSON inválido");
+  if (!match) throw new Error("JSON inválido — intenta de nuevo");
   const parsed = JSON.parse(match[0]);
   if (parsed.indicios_positivos) parsed.indicios_positivos = parsed.indicios_positivos.map(limpiarCites);
   if (parsed.indicios_negativos) parsed.indicios_negativos = parsed.indicios_negativos.map(limpiarCites);
@@ -1280,7 +1288,7 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
       setResultado(r);
       setHistorial(p=>[r,...p.slice(0,19)]);
     } catch(e) {
-      setError("No se pudo analizar. Verifica el nombre e intenta de nuevo.");
+      setError(e.message || "No se pudo analizar. Intenta de nuevo.");
     } finally { setLoading(false); }
   };
 
