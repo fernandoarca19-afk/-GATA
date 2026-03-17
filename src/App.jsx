@@ -91,10 +91,37 @@ Responde SOLO con JSON (sin markdown ni texto extra):
   "fx_volumen_estimado": "<ej: +1M USD mensual | 500K-1M USD mensual | <500K USD mensual>"
 }
 
-REGLAS para perfil FX:
-- inbound = empresa que RECIBE divisas (exportadora, cobra en USD/EUR) — necesita vender dólares
-- outbound = empresa que PAGA en divisas (importadora, compra insumos/maquinaria exterior) — necesita comprar dólares  
-- mixto = opera en ambas direcciones
+REGLAS para perfil FX — LEE CON ATENCIÓN:
+
+PASO 1 — Determina la FUENTE DE INGRESOS principal:
+¿De dónde viene el dinero de esta empresa?
+- Si cobra por exportar productos → inbound
+- Si cobra por servicios a clientes internacionales (contratos EPC, consultoría, tecnología, manufactura para extranjeros) → inbound
+- Si cobra por proyectos financiados en USD/EUR aunque sea en México → inbound
+- Si solo importa insumos/maquinaria para vender en MXN dentro de México → outbound
+- Si hace ambas cosas → mixto
+
+PASO 2 — Señales de INBOUND (recibe USD, necesita vender dólares):
+- Exportaciones de productos o servicios
+- Contratos con empresas multinacionales (clientes extranjeros)
+- Proyectos EPC o de ingeniería pagados en USD
+- Ventas globales, clientes internacionales, presencia en otros países
+- Facturación en dólares aunque opere en México
+- Industrias: manufactura exportadora, energía/petroquímica con contratos internacionales, tecnología con clientes globales, servicios de ingeniería
+
+PASO 3 — Señales de OUTBOUND (paga USD, necesita comprar dólares):
+- Importa materias primas, insumos o maquinaria del extranjero
+- Paga licencias, royalties o servicios en USD
+- Proveedores internacionales recurrentes
+- Solo vende en México pero compra afuera
+
+PASO 4 — Clasificación final:
+- inbound: fuente de ingresos principal es en divisas (aunque también tenga pagos en USD)
+- outbound: solo paga en divisas, todos sus ingresos son en MXN
+- mixto: tanto ingresos como pagos significativos en divisas
+
+CRÍTICO: Una empresa constructora/de ingeniería con CONTRATOS INTERNACIONALES o con CLIENTES MULTINACIONALES que le pagan en USD = INBOUND, no outbound.
+
 - fx_probabilidad = probabilidad de que realmente opere con divisas (0-100)
 - fx_nivel = alto si volumen probable >1M USD/mes, medio si 200K-1M, bajo si <200K`;
 
@@ -124,6 +151,11 @@ El campo "website" es OBLIGATORIO. Pon URL completa (https://...) si la encontra
 BÚSQUEDA 2 — Operaciones internacionales (obligatoria):
 Busca: "[nombre empresa] importaciones exportaciones comercio exterior México"
 Extrae volumen, países, productos, régimen IMMEX si aplica.
+
+BÚSQUEDA 3 — Ingresos en divisas (obligatoria):
+Busca: "[nombre empresa] clientes internacionales contratos USD ingresos exportación"
+Determina si la empresa COBRA en dólares por sus productos o servicios, aunque opere en México.
+Esto es clave para clasificar correctamente el perfil FX inbound vs outbound.
 
 Responde ÚNICAMENTE con JSON válido sin markdown ni texto adicional.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
