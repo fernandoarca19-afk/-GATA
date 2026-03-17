@@ -71,14 +71,29 @@ function limpiarCites(texto) {
 async function analizarEmpresaIA(nombre) {
   const prompt = `Evalúa si "${nombre}" es buen prospecto B2B para fintech de divisas USD/MXN.
 
-JSON sin markdown:
-{"score":<0-100>,"resumen":"<2-3 oraciones>","señales":{"operaciones_internacionales":<0-35>,"volumen_estimado":<0-25>,"sector_favorable":<0-20>,"tamaño_empresa":<0-20>},"indicios_positivos":["<hasta 4>"],"indicios_negativos":["<hasta 3>"],"sectores":["<sector>"],"paises":["<país>"],"recomendacion":"<Calificar como prospecto|Investigar más|Descartar>","estatus_sugerido":"<caliente|frio|descartado>","cargo_objetivo":"<CFO|Director Finanzas|Contador General|Director General>","opener":"<frase apertura área financiera>","perfil_fx":"<inbound|outbound|mixto>","fx_nivel":"<alto|medio|bajo>","fx_probabilidad":<0-100>,"fx_justificacion":"<1-2 oraciones perfil FX>","fx_volumen_estimado":"<rango USD mensual>"}
+Responde SOLO con JSON válido (sin markdown). Campos requeridos:
+- score: número 0-100
+- resumen: string 2-3 oraciones
+- señales: objeto con operaciones_internacionales(0-35), volumen_estimado(0-25), sector_favorable(0-20), tamaño_empresa(0-20)
+- indicios_positivos: array hasta 4 strings
+- indicios_negativos: array hasta 3 strings
+- sectores: array de strings
+- paises: array de strings
+- recomendacion: "Calificar como prospecto" o "Investigar más" o "Descartar"
+- estatus_sugerido: "caliente" o "frio" o "descartado"
+- cargo_objetivo: "CFO" o "Director de Finanzas" o "Contador General" o "Director General"
+- opener: string frase de apertura para área financiera
+- perfil_fx: "inbound" o "outbound" o "mixto"
+- fx_nivel: "alto" o "medio" o "bajo"
+- fx_probabilidad: número 0-100
+- fx_justificacion: string 1-2 oraciones sobre el perfil FX
+- fx_volumen_estimado: string con rango estimado en USD mensual
 
-PERFIL FX — clasifica basándote en la FUENTE DE INGRESOS, no solo en los pagos:
-- inbound: cobra en USD (exporta productos/servicios, clientes internacionales, contratos en USD, maquiladora, ingeniería EPC pagada en divisas)
-- outbound: solo paga en USD (importa insumos/maquinaria, proveedores extranjeros), todos sus ingresos son en MXN
+PERFIL FX — clasifica por FUENTE DE INGRESOS, no solo por pagos:
+- inbound: cobra en USD (exporta, clientes internacionales, contratos USD, maquiladora, ingeniería EPC)
+- outbound: solo paga en USD (importa insumos/maquinaria), ingresos 100% en MXN
 - mixto: tiene AMBOS flujos significativos
-- fx_nivel: alto >1M USD/mes, medio 200K-1M, bajo <200K
+- fx_nivel: alto si volumen mayor a 1M USD/mes, medio si 200K-1M, bajo si menos de 200K
 - CRÍTICO: exportadora/maquiladora/ingeniería con clientes internacionales = inbound aunque también importe`;
 
   const BACKEND_URL = "https://gata-production.up.railway.app";
