@@ -93,6 +93,12 @@ Responde SOLO con JSON (sin markdown ni texto extra):
 
 REGLAS para perfil FX — LEE CON ATENCIÓN:
 
+⚠️ ADVERTENCIA ANTI-SESGO: NO asumas que todas las empresas requieren compra de divisas.
+Evalúa de forma INDEPENDIENTE y SEPARADA:
+  A) ¿Esta empresa PAGA al extranjero? → señal de Outbound
+  B) ¿Esta empresa RECIBE ingresos en divisas? → señal de Inbound
+Ambas preguntas son independientes. Responde cada una por separado antes de clasificar.
+
 PASO 1 — Determina la FUENTE DE INGRESOS principal:
 ¿De dónde viene el dinero de esta empresa?
 - Si cobra por exportar productos → inbound
@@ -116,11 +122,13 @@ PASO 3 — Señales de OUTBOUND (paga USD, necesita comprar dólares):
 - Solo vende en México pero compra afuera
 
 PASO 4 — Clasificación final:
-- inbound: fuente de ingresos principal es en divisas (aunque también tenga pagos en USD)
-- outbound: solo paga en divisas, todos sus ingresos son en MXN
-- mixto: tanto ingresos como pagos significativos en divisas
+- inbound: fuente de ingresos principal es en divisas (aunque también tenga pagos en USD). fx_justificacion debe mencionar los ingresos en divisas y la oportunidad de conversión a MXN.
+- outbound: solo paga en divisas, todos sus ingresos son en MXN. fx_justificacion debe mencionar los pagos al extranjero y la necesidad de compra de divisas.
+- mixto: tanto ingresos como pagos significativos en divisas. fx_justificacion debe mencionar ambos flujos y la exposición cambiaria bilateral.
 
 CRÍTICO: Una empresa constructora/de ingeniería con CONTRATOS INTERNACIONALES o con CLIENTES MULTINACIONALES que le pagan en USD = INBOUND, no outbound.
+CRÍTICO: Una exportadora, maquiladora o empresa con ventas globales = INBOUND aunque también importe insumos.
+CRÍTICO: Si detectas señales de AMBOS flujos = MIXTO, nunca elijas solo uno arbitrariamente.
 
 - fx_probabilidad = probabilidad de que realmente opere con divisas (0-100)
 - fx_nivel = alto si volumen probable >1M USD/mes, medio si 200K-1M, bajo si <200K`;
@@ -1066,17 +1074,17 @@ function CRMView({ empresas, setEmpresas, onAbrirIA }) {
               {(modalInforme.analisis?.perfil_fx || modalInforme.analisis?.fx_nivel) && (() => {
                 const fx = modalInforme.analisis;
                 const perfilCfg = {
-                  inbound: { label: "Inbound", desc: "Recibe divisas / Exportadora", color: "#1D9E75", bg: "rgba(29,158,117,0.12)", border: "rgba(29,158,117,0.3)", emoji: "📥" },
-                  outbound: { label: "Outbound", desc: "Paga en divisas / Importadora", color: "#378ADD", bg: "rgba(55,138,221,0.12)", border: "rgba(55,138,221,0.3)", emoji: "📤" },
-                  mixto: { label: "Mixto", desc: "Opera en ambas direcciones", color: "#7F77DD", bg: "rgba(127,119,221,0.12)", border: "rgba(127,119,221,0.3)", emoji: "🔄" },
+                  inbound:  { label: "FX Inbound",  desc: "Recibe ingresos en divisas",    color: "#1D9E75", bg: "rgba(29,158,117,0.12)",  border: "rgba(29,158,117,0.3)",  emoji: "📥" },
+                  outbound: { label: "FX Outbound", desc: "Realiza pagos en divisas",       color: "#378ADD", bg: "rgba(55,138,221,0.12)",   border: "rgba(55,138,221,0.3)",  emoji: "📤" },
+                  mixto:    { label: "FX Mixto",    desc: "Ingresos y pagos en divisas",    color: "#7F77DD", bg: "rgba(127,119,221,0.12)",  border: "rgba(127,119,221,0.3)", emoji: "🔄" },
                 };
                 const nivelCfg = {
-                  alto: { color: "#22c55e", label: "Alto" },
+                  alto:  { color: "#22c55e", label: "Alto"  },
                   medio: { color: "#f59e0b", label: "Medio" },
-                  bajo: { color: "#ef4444", label: "Bajo" },
+                  bajo:  { color: "#ef4444", label: "Bajo"  },
                 };
-                const pc = perfilCfg[fx.perfil_fx] || perfilCfg.mixto;
-                const nc = nivelCfg[fx.fx_nivel] || nivelCfg.medio;
+                const pc = perfilCfg[fx.perfil_fx] || perfilCfg.outbound;
+                const nc = nivelCfg[fx.fx_nivel] || nivelCfg.bajo;
                 const prob = fx.fx_probabilidad ?? 0;
                 return (
                   <div>
@@ -1111,6 +1119,22 @@ function CRMView({ empresas, setEmpresas, onAbrirIA }) {
                       {fx.fx_justificacion && (
                         <p className="text-xs text-zinc-400 leading-relaxed italic">"{fx.fx_justificacion}"</p>
                       )}
+                      {/* Insight comercial por tipo */}
+                      {fx.perfil_fx && (() => {
+                        const insightCfg = {
+                          inbound:  { bg: "rgba(29,158,117,0.08)", border: "rgba(29,158,117,0.25)", color: "#1D9E75", icon: "💡", text: "Oportunidad: conversión de divisas a MXN, optimización de tipo de cambio y estrategias de cobertura para ingresos en USD." },
+                          outbound: { bg: "rgba(55,138,221,0.08)", border: "rgba(55,138,221,0.25)", color: "#378ADD", icon: "💡", text: "Oportunidad: compra de divisas para pagos internacionales, cobertura de tipo de cambio y optimización de costos de importación." },
+                          mixto:    { bg: "rgba(127,119,221,0.08)", border: "rgba(127,119,221,0.25)", color: "#7F77DD", icon: "💡", text: "Oportunidad doble: gestión de exposición cambiaria bilateral, cobertura de pagos e ingresos en divisas simultáneamente." },
+                        };
+                        const ic = insightCfg[fx.perfil_fx];
+                        if (!ic) return null;
+                        return (
+                          <div className="rounded-lg border px-3 py-2.5" style={{background: ic.bg, borderColor: ic.border}}>
+                            <span className="text-xs font-semibold" style={{color: ic.color}}>{ic.icon} Insight comercial: </span>
+                            <span className="text-xs" style={{color: ic.color}}>{ic.text}</span>
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 );
@@ -2038,13 +2062,13 @@ Responde SOLO con JSON válido sin explicaciones:
                 {/* Perfil FX IMMEX */}
                 {(r.perfil_fx || r.fx_nivel) && (() => {
                   const perfilCfg = {
-                    inbound:  { label:"Inbound",  desc:"Recibe divisas / Exportadora",      color:"#1D9E75", bg:"rgba(29,158,117,0.12)", border:"rgba(29,158,117,0.3)",  emoji:"📥" },
-                    outbound: { label:"Outbound", desc:"Paga en divisas / Importadora",      color:"#378ADD", bg:"rgba(55,138,221,0.12)",  border:"rgba(55,138,221,0.3)",  emoji:"📤" },
-                    mixto:    { label:"Mixto",    desc:"Opera en ambas direcciones",          color:"#7F77DD", bg:"rgba(127,119,221,0.12)", border:"rgba(127,119,221,0.3)", emoji:"🔄" },
+                    inbound:  { label:"FX Inbound",  desc:"Recibe ingresos en divisas",    color:"#1D9E75", bg:"rgba(29,158,117,0.12)", border:"rgba(29,158,117,0.3)",  emoji:"📥" },
+                    outbound: { label:"FX Outbound", desc:"Realiza pagos en divisas",       color:"#378ADD", bg:"rgba(55,138,221,0.12)",  border:"rgba(55,138,221,0.3)",  emoji:"📤" },
+                    mixto:    { label:"FX Mixto",    desc:"Ingresos y pagos en divisas",    color:"#7F77DD", bg:"rgba(127,119,221,0.12)", border:"rgba(127,119,221,0.3)", emoji:"🔄" },
                   };
                   const nivelCfg = { alto:{color:"#22c55e",label:"Alto"}, medio:{color:"#f59e0b",label:"Medio"}, bajo:{color:"#ef4444",label:"Bajo"} };
-                  const pc = perfilCfg[r.perfil_fx] || perfilCfg.mixto;
-                  const nc = nivelCfg[r.fx_nivel] || nivelCfg.medio;
+                  const pc = perfilCfg[r.perfil_fx] || perfilCfg.outbound;
+                  const nc = nivelCfg[r.fx_nivel] || nivelCfg.bajo;
                   const prob = r.fx_probabilidad ?? 0;
                   return (
                     <div className="px-6 py-4 border-b border-zinc-800">
@@ -2079,6 +2103,21 @@ Responde SOLO con JSON válido sin explicaciones:
                         {r.fx_justificacion && (
                           <p className="text-xs text-zinc-400 leading-relaxed italic">"{r.fx_justificacion}"</p>
                         )}
+                        {r.perfil_fx && (() => {
+                          const insightCfg = {
+                            inbound:  { bg:"rgba(29,158,117,0.08)", border:"rgba(29,158,117,0.25)", color:"#1D9E75", text:"Oportunidad: conversión de divisas a MXN, optimización de tipo de cambio y estrategias de cobertura para ingresos en USD." },
+                            outbound: { bg:"rgba(55,138,221,0.08)", border:"rgba(55,138,221,0.25)", color:"#378ADD", text:"Oportunidad: compra de divisas para pagos internacionales, cobertura de tipo de cambio y optimización de costos de importación." },
+                            mixto:    { bg:"rgba(127,119,221,0.08)", border:"rgba(127,119,221,0.25)", color:"#7F77DD", text:"Oportunidad doble: gestión de exposición cambiaria bilateral, cobertura de pagos e ingresos en divisas simultáneamente." },
+                          };
+                          const ic = insightCfg[r.perfil_fx];
+                          if (!ic) return null;
+                          return (
+                            <div className="rounded-lg border px-3 py-2.5" style={{background:ic.bg, borderColor:ic.border}}>
+                              <span className="text-xs font-semibold" style={{color:ic.color}}>💡 Insight comercial: </span>
+                              <span className="text-xs" style={{color:ic.color}}>{ic.text}</span>
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
                   );
