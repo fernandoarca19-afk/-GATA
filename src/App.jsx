@@ -69,69 +69,17 @@ function limpiarCites(texto) {
 }
 
 async function analizarEmpresaIA(nombre) {
-  const prompt = `Eres analista de prospección para una fintech mexicana de cambio de divisas (USD/MXN, EUR/MXN). Evalúa si la empresa "${nombre}" es buen prospecto B2B.
+  const prompt = `Evalúa si "${nombre}" es buen prospecto B2B para fintech de divisas USD/MXN.
 
-Responde SOLO con JSON (sin markdown ni texto extra):
-{
-  "score": <0-100>,
-  "resumen": "<2-3 oraciones ejecutivas>",
-  "señales": { "operaciones_internacionales": <0-35>, "volumen_estimado": <0-25>, "sector_favorable": <0-20>, "tamaño_empresa": <0-20> },
-  "indicios_positivos": ["<hasta 4>"],
-  "indicios_negativos": ["<hasta 3>"],
-  "sectores": ["<sector>"],
-  "paises": ["<país>"],
-  "recomendacion": "<Calificar como prospecto | Investigar más | Descartar>",
-  "estatus_sugerido": "<caliente|frio|descartado>",
-  "cargo_objetivo": "<CFO | Director de Finanzas | Contador General | Director General>",
-  "opener": "<frase de apertura para el área financiera>",
-  "perfil_fx": "<inbound | outbound | mixto>",
-  "fx_nivel": "<alto | medio | bajo>",
-  "fx_probabilidad": <0-100>,
-  "fx_justificacion": "<1-2 oraciones: por qué tiene este perfil FX>",
-  "fx_volumen_estimado": "<ej: +1M USD mensual | 500K-1M USD mensual | <500K USD mensual>"
-}
+JSON sin markdown:
+{"score":<0-100>,"resumen":"<2-3 oraciones>","señales":{"operaciones_internacionales":<0-35>,"volumen_estimado":<0-25>,"sector_favorable":<0-20>,"tamaño_empresa":<0-20>},"indicios_positivos":["<hasta 4>"],"indicios_negativos":["<hasta 3>"],"sectores":["<sector>"],"paises":["<país>"],"recomendacion":"<Calificar como prospecto|Investigar más|Descartar>","estatus_sugerido":"<caliente|frio|descartado>","cargo_objetivo":"<CFO|Director Finanzas|Contador General|Director General>","opener":"<frase apertura área financiera>","perfil_fx":"<inbound|outbound|mixto>","fx_nivel":"<alto|medio|bajo>","fx_probabilidad":<0-100>,"fx_justificacion":"<1-2 oraciones perfil FX>","fx_volumen_estimado":"<rango USD mensual>"}
 
-REGLAS para perfil FX — LEE CON ATENCIÓN:
-
-⚠️ ADVERTENCIA ANTI-SESGO: NO asumas que todas las empresas requieren compra de divisas.
-Evalúa de forma INDEPENDIENTE y SEPARADA:
-  A) ¿Esta empresa PAGA al extranjero? → señal de Outbound
-  B) ¿Esta empresa RECIBE ingresos en divisas? → señal de Inbound
-Ambas preguntas son independientes. Responde cada una por separado antes de clasificar.
-
-PASO 1 — Determina la FUENTE DE INGRESOS principal:
-¿De dónde viene el dinero de esta empresa?
-- Si cobra por exportar productos → inbound
-- Si cobra por servicios a clientes internacionales (contratos EPC, consultoría, tecnología, manufactura para extranjeros) → inbound
-- Si cobra por proyectos financiados en USD/EUR aunque sea en México → inbound
-- Si solo importa insumos/maquinaria para vender en MXN dentro de México → outbound
-- Si hace ambas cosas → mixto
-
-PASO 2 — Señales de INBOUND (recibe USD, necesita vender dólares):
-- Exportaciones de productos o servicios
-- Contratos con empresas multinacionales (clientes extranjeros)
-- Proyectos EPC o de ingeniería pagados en USD
-- Ventas globales, clientes internacionales, presencia en otros países
-- Facturación en dólares aunque opere en México
-- Industrias: manufactura exportadora, energía/petroquímica con contratos internacionales, tecnología con clientes globales, servicios de ingeniería
-
-PASO 3 — Señales de OUTBOUND (paga USD, necesita comprar dólares):
-- Importa materias primas, insumos o maquinaria del extranjero
-- Paga licencias, royalties o servicios en USD
-- Proveedores internacionales recurrentes
-- Solo vende en México pero compra afuera
-
-PASO 4 — Clasificación final:
-- inbound: fuente de ingresos principal es en divisas (aunque también tenga pagos en USD). fx_justificacion debe mencionar los ingresos en divisas y la oportunidad de conversión a MXN.
-- outbound: solo paga en divisas, todos sus ingresos son en MXN. fx_justificacion debe mencionar los pagos al extranjero y la necesidad de compra de divisas.
-- mixto: tanto ingresos como pagos significativos en divisas. fx_justificacion debe mencionar ambos flujos y la exposición cambiaria bilateral.
-
-CRÍTICO: Una empresa constructora/de ingeniería con CONTRATOS INTERNACIONALES o con CLIENTES MULTINACIONALES que le pagan en USD = INBOUND, no outbound.
-CRÍTICO: Una exportadora, maquiladora o empresa con ventas globales = INBOUND aunque también importe insumos.
-CRÍTICO: Si detectas señales de AMBOS flujos = MIXTO, nunca elijas solo uno arbitrariamente.
-
-- fx_probabilidad = probabilidad de que realmente opere con divisas (0-100)
-- fx_nivel = alto si volumen probable >1M USD/mes, medio si 200K-1M, bajo si <200K`;
+PERFIL FX — clasifica basándote en la FUENTE DE INGRESOS, no solo en los pagos:
+- inbound: cobra en USD (exporta productos/servicios, clientes internacionales, contratos en USD, maquiladora, ingeniería EPC pagada en divisas)
+- outbound: solo paga en USD (importa insumos/maquinaria, proveedores extranjeros), todos sus ingresos son en MXN
+- mixto: tiene AMBOS flujos significativos
+- fx_nivel: alto >1M USD/mes, medio 200K-1M, bajo <200K
+- CRÍTICO: exportadora/maquiladora/ingeniería con clientes internacionales = inbound aunque también importe`;
 
   const BACKEND_URL = "https://gata-production.up.railway.app";
   const APP_PASSWORD = "AgataXending2026";
@@ -140,32 +88,19 @@ CRÍTICO: Si detectas señales de AMBOS flujos = MIXTO, nunca elijas solo uno ar
     headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD },
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 1024,
-      system: `Eres un analista de prospección B2B para una fintech mexicana de divisas (Xending Global Payments). Antes de responder DEBES ejecutar EXACTAMENTE estas búsquedas:
+      max_tokens: 700,
+      system: `Analista B2B fintech mexicana de divisas (Xending Global Payments). Ejecuta estas búsquedas en orden:
 
-BÚSQUEDA 1 — Sitio web oficial (OBLIGATORIA, ejecuta hasta 3 búsquedas):
-Intento 1: Busca "[nombre empresa] sitio oficial"
-Intento 2 (si no encontraste): Busca "[nombre empresa] pagina web empresa México"
-Intento 3 (si no encontraste): Busca "[nombre empresa] empresa"
+B1 — Web oficial (hasta 3 intentos): "[empresa] sitio oficial" → "[empresa] pagina web México" → "[empresa] empresa".
+website = URL completa sin linkedin/facebook/directorios, o null si no existe.
 
-REGLAS para identificar el sitio oficial:
-- Si aparece un Knowledge Panel con dominio propio → ESE es el sitio
-- Toma la primera URL que NO sea: linkedin.com, facebook.com, instagram.com, twitter.com, glassdoor.com, indeed.com, directorio, wikipedia, yellow pages, registros gubernamentales
-- El dominio correcto generalmente contiene parte del nombre de la empresa (.com.mx, .mx, .com)
-- NUNCA pongas linkedin.com, facebook.com ni directorios como website
+B2 — Operaciones FX (obligatoria): "[empresa] importaciones exportaciones clientes internacionales México"
+Extrae: volumen, países, IMMEX, si cobra en USD, si exporta.
 
-El campo "website" es OBLIGATORIO. Pon URL completa (https://...) si la encontraste, o null SOLO si después de los 3 intentos definitivamente no existe en internet.
+B3 — Ingresos divisas (condicional): solo si B2 no aclaró el perfil FX.
+Busca: "[empresa] ingresos USD exportación clientes internacionales"
 
-BÚSQUEDA 2 — Operaciones internacionales (obligatoria):
-Busca: "[nombre empresa] importaciones exportaciones clientes internacionales comercio exterior México"
-Extrae: volumen, países, productos, régimen IMMEX, si cobra en USD, si exporta servicios o productos.
-
-BÚSQUEDA 3 — Ingresos en divisas (CONDICIONAL — solo si necesario):
-Ejecuta ÚNICAMENTE si tras la Búsqueda 2 NO quedó claro si la empresa cobra en divisas.
-Busca: "[nombre empresa] ingresos USD exportación clientes internacionales"
-OMITE esta búsqueda si ya tienes suficiente información del perfil FX tras la Búsqueda 2.
-
-Responde ÚNICAMENTE con JSON válido sin markdown ni texto adicional.`,
+Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
       messages: [{ role: "user", content: prompt }],
     }),
