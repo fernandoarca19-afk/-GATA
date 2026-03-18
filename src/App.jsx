@@ -653,9 +653,156 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
 }
 
 // ─────────────────────────────────────────────
+// SUBCOMPONENTE: PENDIENTES DE HOY
+// ─────────────────────────────────────────────
+function PendientesHoy({ empresas, onAbrirEmpresa }) {
+  const [pendientes, setPendientes] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const cargar = async () => {
+      setLoading(true);
+      try {
+        // Cargar interacciones de todas las empresas en paralelo (máx 50 para no saturar)
+        const muestra = empresas.slice(0, 50);
+        const resultados = await Promise.allSettled(
+          muestra.map(e => apiFetch(`/api/interacciones/${e.id}`).then(ints => ({ empresa: e, ints: Array.isArray(ints) ? ints : [] })))
+        );
+        const ahora = new Date();
+        const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+        const manana = new Date(hoy); manana.setDate(hoy.getDate() + 1);
+        const pasadoManana = new Date(hoy); pasadoManana.setDate(hoy.getDate() + 2);
+        const hace7 = new Date(hoy); hace7.setDate(hoy.getDate() - 7);
+
+        const items = [];
+
+        resultados.forEach(r => {
+          if (r.status !== "fulfilled") return;
+          const { empresa, ints } = r.value;
+
+          // Recordatorios vencidos (antes de hoy, no completados)
+          ints.filter(i => i.es_recordatorio && !i.completado && i.fecha_programada && new Date(i.fecha_programada) < hoy)
+            .forEach(i => items.push({ tipo: "vencido", empresa, interaccion: i, fecha: new Date(i.fecha_programada) }));
+
+          // Recordatorios de hoy
+          ints.filter(i => i.es_recordatorio && !i.completado && i.fecha_programada && new Date(i.fecha_programada) >= hoy && new Date(i.fecha_programada) < manana)
+            .forEach(i => items.push({ tipo: "hoy", empresa, interaccion: i, fecha: new Date(i.fecha_programada) }));
+
+          // Recordatorios de mañana
+          ints.filter(i => i.es_recordatorio && !i.completado && i.fecha_programada && new Date(i.fecha_programada) >= manana && new Date(i.fecha_programada) < pasadoManana)
+            .forEach(i => items.push({ tipo: "manana", empresa, interaccion: i, fecha: new Date(i.fecha_programada) }));
+
+          // Empresas sin contacto en +7 días (sin interacciones no-recordatorio recientes)
+          const ultActividad = ints.filter(i => !i.es_recordatorio).sort((a,b) => new Date(b.fecha) - new Date(a.fecha))[0];
+          const sinActividad = !ultActividad || new Date(ultActividad.fecha) < hace7;
+          if (sinActividad && empresa.estatus !== "descartado") {
+            const diasSin = ultActividad ? Math.floor((ahora - new Date(ultActividad.fecha)) / (1000*60*60*24)) : null;
+            items.push({ tipo: "sin_contacto", empresa, diasSin, fecha: ultActividad ? new Date(ultActividad.fecha) : null });
+          }
+        });
+
+        // Ordenar: vencidos primero, luego hoy, mañana, sin contacto
+        const orden = { vencido: 0, hoy: 1, manana: 2, sin_contacto: 3 };
+        items.sort((a, b) => orden[a.tipo] - orden[b.tipo] || (a.fecha && b.fecha ? a.fecha - b.fecha : 0));
+        setPendientes(items.slice(0, 20));
+      } catch(e) { console.warn(e); }
+      setLoading(false);
+    };
+    if (empresas.length > 0) cargar();
+    else setLoading(false);
+  }, [empresas]);
+
+  const tipoCfg = {
+    vencido:     { label: "Vencido",       color: "#E24B4A", bg: "rgba(226,75,74,0.1)",   border: "rgba(226,75,74,0.3)",   emoji: "⚠️" },
+    hoy:         { label: "Hoy",           color: "#f59e0b", bg: "rgba(245,158,11,0.1)",  border: "rgba(245,158,11,0.3)",  emoji: "⏰" },
+    manana:      { label: "Mañana",        color: "#378ADD", bg: "rgba(55,138,221,0.1)",  border: "rgba(55,138,221,0.3)",  emoji: "📅" },
+    sin_contacto:{ label: "+7 días sin contacto", color: "#888780", bg: "rgba(136,135,128,0.1)", border: "rgba(136,135,128,0.3)", emoji: "💤" },
+  };
+
+  const fmtHora = iso => new Date(iso).toLocaleString("es-MX", { day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit", hour12:true });
+
+  const vencidos = pendientes.filter(p => p.tipo === "vencido").length;
+  const hoy_ = pendientes.filter(p => p.tipo === "hoy").length;
+  const manana_ = pendientes.filter(p => p.tipo === "manana").length;
+  const sinContacto_ = pendientes.filter(p => p.tipo === "sin_contacto").length;
+
+  if (loading) return (
+    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+      <div className="flex items-center gap-2 mb-4">
+        <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"/>
+        <span className="text-sm text-zinc-500">Cargando pendientes...</span>
+      </div>
+    </div>
+  );
+
+  if (pendientes.length === 0) return (
+    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 flex items-center gap-4">
+      <div className="text-3xl">✅</div>
+      <div>
+        <div className="text-white font-semibold text-sm">Sin pendientes</div>
+        <div className="text-zinc-500 text-xs mt-0.5">Todo al día — no hay recordatorios ni empresas sin contacto</div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+      {/* Header */}
+      <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h2 className="text-sm font-semibold text-white">📋 Pendientes de hoy</h2>
+          <div className="flex items-center gap-3 mt-1 flex-wrap">
+            {vencidos > 0    && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(226,75,74,0.15)",color:"#E24B4A"}}>⚠️ {vencidos} vencido{vencidos>1?"s":""}</span>}
+            {hoy_ > 0        && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(245,158,11,0.15)",color:"#f59e0b"}}>⏰ {hoy_} hoy</span>}
+            {manana_ > 0     && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(55,138,221,0.15)",color:"#378ADD"}}>📅 {manana_} mañana</span>}
+            {sinContacto_ > 0&& <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(136,135,128,0.15)",color:"#888780"}}>💤 {sinContacto_} sin contacto</span>}
+          </div>
+        </div>
+      </div>
+
+      {/* Lista */}
+      <div className="divide-y divide-zinc-800/50 max-h-80 overflow-y-auto">
+        {pendientes.map((p, i) => {
+          const tc = tipoCfg[p.tipo];
+          return (
+            <div key={i} className="flex items-start gap-3 px-5 py-3 hover:bg-zinc-800/30 transition-colors">
+              {/* Badge tipo */}
+              <span className="text-xs px-2 py-0.5 rounded-full shrink-0 mt-0.5 font-medium"
+                style={{background: tc.bg, border: `1px solid ${tc.border}`, color: tc.color}}>
+                {tc.emoji} {tc.label}
+              </span>
+              {/* Info */}
+              <div className="flex-1 min-w-0">
+                <button onClick={() => onAbrirEmpresa(p.empresa)}
+                  className="text-sm font-medium text-amber-400 hover:text-amber-300 truncate block text-left transition-colors">
+                  {p.empresa.nombre}
+                </button>
+                {p.tipo !== "sin_contacto" && p.interaccion && (
+                  <p className="text-xs text-zinc-500 truncate mt-0.5">{p.interaccion.nota}</p>
+                )}
+                {p.tipo === "sin_contacto" && (
+                  <p className="text-xs text-zinc-600 mt-0.5">
+                    {p.diasSin !== null ? `Hace ${p.diasSin} días` : "Sin interacciones registradas"}
+                    {" · "}{p.empresa.estatus}
+                  </p>
+                )}
+              </div>
+              {/* Fecha/hora */}
+              <div className="text-xs text-zinc-600 shrink-0 mt-0.5 text-right">
+                {p.tipo !== "sin_contacto" && p.interaccion?.fecha_programada && fmtHora(p.interaccion.fecha_programada)}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
 // VIEW: DASHBOARD
 // ─────────────────────────────────────────────
-function Dashboard({ empresas, setVista }) {
+function Dashboard({ empresas, setVista, onAbrirEmpresa }) {
   const stats = useMemo(() => ({
     total: empresas.length,
     calientes: empresas.filter(e=>e.estatus==="caliente").length,
@@ -679,6 +826,9 @@ function Dashboard({ empresas, setVista }) {
         <h1 className="text-2xl font-black text-white">Dashboard</h1>
         <p className="text-zinc-500 text-sm mt-1">Resumen general de tu pipeline de prospectos</p>
       </div>
+
+      {/* Pendientes de hoy */}
+      <PendientesHoy empresas={empresas} onAbrirEmpresa={onAbrirEmpresa} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard icon="🏢" label="Total empresas" value={stats.total} />
@@ -754,7 +904,7 @@ function Dashboard({ empresas, setVista }) {
 // ─────────────────────────────────────────────
 // VIEW: CRM (Módulo 1)
 // ─────────────────────────────────────────────
-function CRMView({ empresas, setEmpresas, onAbrirIA }) {
+function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpresaInicial }) {
   const [busq, setBusq] = useState("");
   const [filtroE, setFiltroE] = useState("todos");
   const [filtroV, setFiltroV] = useState("todos");
@@ -767,6 +917,14 @@ function CRMView({ empresas, setEmpresas, onAbrirIA }) {
   const [modalInforme, setModalInforme] = useState(null);
   const fileRef = useRef();
   const loteRef = useRef(false);
+
+  // Abrir historial de empresa que viene desde el Dashboard
+  useEffect(() => {
+    if (empresaInicial) {
+      setModal({ ...empresaInicial, _defaultTab: "historial" });
+      onClearEmpresaInicial?.();
+    }
+  }, [empresaInicial]);
 
   // Sectores y estados únicos de las empresas CRM
   const sectoresUnicos = useMemo(() => [...new Set(empresas.map(e => e.sector).filter(Boolean))].sort(), [empresas]);
@@ -1017,7 +1175,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA }) {
         </div>
       )}
 
-      {modal&&<ModalEmpresa empresa={modal==="nueva"?null:modal} onClose={()=>setModal(null)} onSave={guardar}/>}
+      {modal&&<ModalEmpresa empresa={modal==="nueva"?null:modal} onClose={()=>setModal(null)} onSave={guardar} defaultTab={modal?._defaultTab||undefined}/>}
 
       {modalInforme && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={()=>setModalInforme(null)}>
@@ -2581,6 +2739,13 @@ export default function App() {
     setVista("ia");
   };
 
+  const [empresaDesdeDB, setEmpresaDesdeDB] = useState(null);
+
+  const abrirEmpresaDesdeDashboard = (empresa) => {
+    setEmpresaDesdeDB(empresa);
+    setVista("crm");
+  };
+
   // ── setEmpresas con sincronización a Supabase ──
   // Detecta qué empresas se agregaron/modificaron/eliminaron y sincroniza
   const setEmpresasConSync = useCallback((updater) => {
@@ -2647,8 +2812,8 @@ export default function App() {
       {/* Main content */}
       <div className="lg:pl-56 pb-20 lg:pb-0">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-          {vista==="dashboard" && <Dashboard empresas={empresas} setVista={setVista}/>}
-          {vista==="crm" && <CRMView empresas={empresas} setEmpresas={setEmpresasConSync} onAbrirIA={abrirIAconEmpresa}/>}
+          {vista==="dashboard" && <Dashboard empresas={empresas} setVista={setVista} onAbrirEmpresa={abrirEmpresaDesdeDashboard}/>}
+          {vista==="crm" && <CRMView empresas={empresas} setEmpresas={setEmpresasConSync} onAbrirIA={abrirIAconEmpresa} empresaInicial={empresaDesdeDB} onClearEmpresaInicial={()=>setEmpresaDesdeDB(null)}/>}
           {vista==="pipeline" && <PipelineViewWrapper empresas={empresas} setEmpresas={setEmpresas} setEmpresasConSync={setEmpresasConSync}/>}
           {vista==="ia" && <IAView onGuardarEnCRM={agregarDesdeIA} defaultInput={iaInput}/>}
           {vista==="immex" && <IMMEXView immexData={immexData} setImmexData={setImmexData} immexMeta={immexMeta} setImmexMeta={setImmexMeta} empresas={empresas} onGuardarEnCRM={agregarDesdeIA} onAbrirIA={abrirIAconEmpresa} sugerenciasHistorial={sugerenciasHistorial} setSugerenciasHistorial={setSugerenciasHistorial}/>}
