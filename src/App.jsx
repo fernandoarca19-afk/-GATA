@@ -1073,11 +1073,70 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
     e.target.value = "";
   };
 
-  const exportar = () => {
-    const h = ["nombre","telefono","correo","contacto","sector","estatus","veritrade","notas","fecha","score"];
-    const rows = empresas.map(e=>h.map(k=>`"${(e[k]??"")}"`).join(","));
-    const blob = new Blob([[h.join(","),...rows].join("\n")],{type:"text/csv"});
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download="prospectos.csv"; a.click();
+  const exportar = async () => {
+    // Importar SheetJS dinámicamente
+    const XLSX = await import("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/xlsx.mjs");
+
+    const filas = empresas.map(e => {
+      const clase = CLASIFICACION_ABC(e);
+      const fx = e.analisis?.perfil_fx || e.perfil_fx || "";
+      const fxNivel = e.analisis?.fx_nivel || "";
+      const fxProb = e.analisis?.fx_probabilidad ?? "";
+      const fxVol = e.analisis?.fx_volumen_estimado || "";
+      return {
+        "Empresa":          e.nombre || "",
+        "Contacto":         e.contacto || "",
+        "Teléfono":         e.telefono || "",
+        "Correo":           e.correo || "",
+        "Sector":           e.sector || "",
+        "Estado":           e.estado || "",
+        "Estatus CRM":      e.estatus || "",
+        "Score IA":         e.score ?? "",
+        "Clase":            clase ? clase.clase : "",
+        "Perfil FX":        fx ? fx.charAt(0).toUpperCase() + fx.slice(1) : "",
+        "Nivel FX":         fxNivel ? fxNivel.charAt(0).toUpperCase() + fxNivel.slice(1) : "",
+        "Prob. FX (%)":     fxProb,
+        "Vol. Estimado FX": fxVol,
+        "Veritrade":        e.veritrade ? "Sí" : "No",
+        "Sitio Web":        e.website || e.analisis?.website || "",
+        "Notas":            e.notas || "",
+        "Fecha registro":   e.fecha || "",
+      };
+    });
+
+    const ws = XLSX.utils.json_to_sheet(filas);
+
+    // Ancho de columnas
+    ws["!cols"] = [
+      {wch:40},{wch:22},{wch:16},{wch:28},{wch:16},{wch:18},
+      {wch:14},{wch:9},{wch:8},{wch:10},{wch:10},{wch:13},
+      {wch:22},{wch:10},{wch:30},{wch:35},{wch:14}
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Prospectos");
+
+    // Hoja resumen
+    const resumen = [
+      { "Resumen": "Total empresas",   "Valor": empresas.length },
+      { "Resumen": "Clase A",          "Valor": empresas.filter(e=>CLASIFICACION_ABC(e)?.clase==="A").length },
+      { "Resumen": "Clase B",          "Valor": empresas.filter(e=>CLASIFICACION_ABC(e)?.clase==="B").length },
+      { "Resumen": "Clase C",          "Valor": empresas.filter(e=>CLASIFICACION_ABC(e)?.clase==="C").length },
+      { "Resumen": "FX Inbound",       "Valor": empresas.filter(e=>e.analisis?.perfil_fx==="inbound").length },
+      { "Resumen": "FX Outbound",      "Valor": empresas.filter(e=>e.analisis?.perfil_fx==="outbound").length },
+      { "Resumen": "FX Mixto",         "Valor": empresas.filter(e=>e.analisis?.perfil_fx==="mixto").length },
+      { "Resumen": "Prospectos calientes", "Valor": empresas.filter(e=>e.estatus==="caliente").length },
+      { "Resumen": "Con score IA",     "Valor": empresas.filter(e=>e.score!==null).length },
+      { "Resumen": "Score promedio",   "Valor": empresas.filter(e=>e.score!==null).length
+          ? Math.round(empresas.filter(e=>e.score!==null).reduce((a,e)=>a+e.score,0)/empresas.filter(e=>e.score!==null).length)
+          : "—" },
+      { "Resumen": "Exportado",        "Valor": new Date().toLocaleDateString("es-MX") },
+    ];
+    const wsRes = XLSX.utils.json_to_sheet(resumen);
+    wsRes["!cols"] = [{wch:25},{wch:12}];
+    XLSX.utils.book_append_sheet(wb, wsRes, "Resumen");
+
+    XLSX.writeFile(wb, `Agata_Prospectos_${new Date().toISOString().split("T")[0]}.xlsx`);
   };
 
   const analizarLote = async () => {
@@ -1159,7 +1218,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
         </div>
         <div className="flex gap-2">
           <button onClick={()=>fileRef.current.click()} className="px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all">↑ CSV</button>
-          <button onClick={exportar} className="px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all">↓ Exportar</button>
+          <button onClick={exportar} className="px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all">↓ Excel</button>
           <button onClick={()=>setModal("nueva")} className="px-4 py-2 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl transition-all">+ Nueva</button>
         </div>
       </div>
