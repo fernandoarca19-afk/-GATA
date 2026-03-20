@@ -995,7 +995,7 @@ function WidgetFX() {
             <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">💱 Tipo de cambio</span>
             <span className="text-xs text-zinc-700">· {datos.fuente} · {datos.hora}</span>
           </div>
-          <p className="text-xs text-zinc-600 italic">Tipo de cambio informativo, favor de validar en fuentes oficiales antes de pactar operaciones.</p>
+          <p className="text-xs text-amber-500 italic">⚠️ Tipo de cambio informativo, favor de validar en fuentes oficiales antes de pactar operaciones.</p>
         </div>
         <button onClick={cargar} className="text-xs text-zinc-600 hover:text-amber-400 transition-colors shrink-0 mt-0.5" title="Actualizar">↻</button>
       </div>
@@ -1149,8 +1149,53 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
   const [vistaK, setVistaK] = useState(false);
   const [lote, setLote] = useState(null);
   const [modalInforme, setModalInforme] = useState(null);
+  const [modalDuplicados, setModalDuplicados] = useState(false);
+  const [gruposDuplicados, setGruposDuplicados] = useState([]);
   const fileRef = useRef();
   const loteRef = useRef(false);
+
+  // ── Detección de duplicados ──
+  const detectarDuplicados = () => {
+    // Normalizar nombre: quitar SA DE CV, S DE RL, espacios extras, puntuación
+    const normalizar = (nombre) => (nombre || "")
+      .toUpperCase()
+      .replace(/\b(SA DE CV|S DE RL DE CV|S DE RL|SAB DE CV|SAPI DE CV|SC|AC|IAP|SPR DE RL)\b/g, "")
+      .replace(/[.,'"]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    // Similitud simple: % de palabras en común
+    const similitud = (a, b) => {
+      const wa = new Set(normalizar(a).split(" ").filter(w => w.length > 2));
+      const wb = new Set(normalizar(b).split(" ").filter(w => w.length > 2));
+      if (wa.size === 0 || wb.size === 0) return 0;
+      const comunes = [...wa].filter(w => wb.has(w)).length;
+      return comunes / Math.max(wa.size, wb.size);
+    };
+
+    const grupos = [];
+    const visitados = new Set();
+
+    for (let i = 0; i < empresas.length; i++) {
+      if (visitados.has(empresas[i].id)) continue;
+      const grupo = [empresas[i]];
+      for (let j = i + 1; j < empresas.length; j++) {
+        if (visitados.has(empresas[j].id)) continue;
+        const sim = similitud(empresas[i].nombre, empresas[j].nombre);
+        if (sim >= 0.6) {
+          grupo.push(empresas[j]);
+          visitados.add(empresas[j].id);
+        }
+      }
+      if (grupo.length > 1) {
+        visitados.add(empresas[i].id);
+        grupos.push(grupo);
+      }
+    }
+
+    setGruposDuplicados(grupos);
+    setModalDuplicados(true);
+  };
 
   // Abrir historial de empresa que viene desde el Dashboard
   useEffect(() => {
@@ -1335,6 +1380,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
         <div className="flex gap-2">
           <button onClick={()=>fileRef.current.click()} className="px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all">↑ CSV</button>
           <button onClick={exportar} className="px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all">↓ Excel</button>
+          <button onClick={detectarDuplicados} className="px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-amber-400 transition-all" title="Detectar empresas duplicadas">🔍 Duplicados</button>
           <button onClick={()=>setModal("nueva")} className="px-4 py-2 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl transition-all">+ Nueva</button>
         </div>
       </div>
@@ -1481,6 +1527,67 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
       )}
 
       {modal&&<ModalEmpresa empresa={modal==="nueva"?null:modal} onClose={()=>setModal(null)} onSave={guardar} defaultTab={modal?._defaultTab||undefined}/>}
+
+      {/* Modal Duplicados */}
+      {modalDuplicados && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={()=>setModalDuplicados(false)}>
+          <div className="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col" onClick={e=>e.stopPropagation()}>
+            <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+              <div>
+                <h2 className="text-white font-bold">🔍 Detección de duplicados</h2>
+                <p className="text-zinc-500 text-xs mt-0.5">
+                  {gruposDuplicados.length === 0
+                    ? "No se encontraron empresas duplicadas"
+                    : `${gruposDuplicados.length} grupo${gruposDuplicados.length>1?"s":""} con posibles duplicados`}
+                </p>
+              </div>
+              <button onClick={()=>setModalDuplicados(false)} className="text-zinc-500 hover:text-white text-xl">×</button>
+            </div>
+            <div className="overflow-y-auto flex-1 p-4 space-y-3">
+              {gruposDuplicados.length === 0 ? (
+                <div className="text-center py-10">
+                  <div className="text-4xl mb-3">✅</div>
+                  <div className="text-white font-semibold">Sin duplicados detectados</div>
+                  <div className="text-zinc-500 text-sm mt-1">Todas las empresas tienen nombres únicos</div>
+                </div>
+              ) : gruposDuplicados.map((grupo, gi) => (
+                <div key={gi} className="bg-zinc-800/50 border border-zinc-700 rounded-xl overflow-hidden">
+                  <div className="px-4 py-2 bg-amber-500/10 border-b border-zinc-700">
+                    <span className="text-xs font-semibold text-amber-400">Grupo {gi+1} — {grupo.length} registros similares</span>
+                  </div>
+                  <div className="divide-y divide-zinc-700/50">
+                    {grupo.map((e, ei) => (
+                      <div key={e.id} className="flex items-center gap-3 px-4 py-3">
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm text-white font-medium truncate">{e.nombre}</div>
+                          <div className="text-xs text-zinc-500 mt-0.5">
+                            {e.sector} · {e.estatus}
+                            {e.score !== null && ` · Score: ${e.score}`}
+                            {e.estado && ` · ${e.estado}`}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <EstatusBadge estatus={e.estatus}/>
+                          {e.score !== null && <ScorePill score={e.score}/>}
+                          <button
+                            onClick={()=>{ if(confirm(`¿Eliminar "${e.nombre}" del CRM?`)) { setEmpresas(p=>p.filter(em=>em.id!==e.id)); setGruposDuplicados(prev=>prev.map(g=>g.filter(em=>em.id!==e.id)).filter(g=>g.length>1)); } }}
+                            className="px-2 py-1 text-xs border border-red-500/30 text-red-400 hover:bg-red-500/10 rounded-lg transition-all">
+                            🗑 Eliminar
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="px-6 py-3 border-t border-zinc-800 flex justify-between items-center">
+              <span className="text-xs text-zinc-600">Revisa cada grupo y elimina el registro menos completo</span>
+              <button onClick={()=>setModalDuplicados(false)} className="px-4 py-2 text-sm bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl transition-all">Cerrar</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {modalInforme && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={()=>setModalInforme(null)}>
