@@ -31,6 +31,45 @@ const SCORE_LEVEL = (s) => s >= 65 ? { label: "Alto", color: "#22c55e", emoji: "
                          : s >= 35 ? { label: "Medio", color: "#f59e0b", emoji: "⚡" }
                          :           { label: "Bajo",  color: "#ef4444", emoji: "❄️" };
 
+// ── Clasificación A/B/C — basada en score + perfil FX + estatus ──
+const CLASIFICACION_ABC = (empresa) => {
+  const score = empresa.score ?? 0;
+  const fx = empresa.analisis?.perfil_fx || empresa.perfil_fx || null;
+  const fxProb = empresa.analisis?.fx_probabilidad ?? 0;
+  const fxNivel = empresa.analisis?.fx_nivel || null;
+  const estatus = empresa.estatus || "frio";
+
+  // Descartadas → fuera de clasificación
+  if (estatus === "descartado") return null;
+
+  // Puntuación compuesta: score (60%) + bonus FX (30%) + bonus estatus (10%)
+  let pts = score * 0.6;
+
+  // Bonus por perfil FX
+  if (fx === "mixto") pts += fxProb * 0.35;
+  else if (fx === "inbound" || fx === "outbound") pts += fxProb * 0.28;
+
+  // Bonus por nivel FX
+  if (fxNivel === "alto") pts += 12;
+  else if (fxNivel === "medio") pts += 6;
+
+  // Bonus por estatus
+  if (estatus === "caliente") pts += 8;
+  else if (estatus === "contactado" || estatus === "negociando") pts += 5;
+  else if (estatus === "propuesta" || estatus === "cerrado") pts += 10;
+
+  // Rango de facturación estimado basado en fx_volumen y score
+  const fxVol = empresa.analisis?.fx_volumen_estimado || "";
+  let facturacion = "No estimado";
+  if (fxVol.includes("+1M") || fxVol.includes("1M") || fxNivel === "alto") facturacion = "+$1M USD/mes";
+  else if (fxVol.includes("500K") || fxVol.includes("1M") || fxNivel === "medio") facturacion = "$200K–$1M USD/mes";
+  else if (fxNivel === "bajo" || fxProb > 0) facturacion = "<$200K USD/mes";
+
+  if (pts >= 72) return { clase: "A", label: "Clase A", color: "#22c55e", bg: "rgba(34,197,94,0.12)", border: "rgba(34,197,94,0.35)", emoji: "⭐", desc: "Alta oportunidad — contactar esta semana", facturacion };
+  if (pts >= 45) return { clase: "B", label: "Clase B", color: "#f59e0b", bg: "rgba(245,158,11,0.12)", border: "rgba(245,158,11,0.35)", emoji: "🔶", desc: "Oportunidad media — dar seguimiento", facturacion };
+  return        { clase: "C", label: "Clase C", color: "#888780", bg: "rgba(136,135,128,0.12)", border: "rgba(136,135,128,0.35)", emoji: "🔹", desc: "Baja prioridad — monitorear", facturacion };
+};
+
 const SECTORES = ["Manufactura","Exportación","Comercio","Farmacéutico","Automotriz","Tecnología","Alimentos","Textil","Químico","Logística","Otro"];
 
 const SAMPLE = [
@@ -209,6 +248,19 @@ function ScorePill({ score }) {
     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border"
       style={{ background: l.color + "18", borderColor: l.color + "40", color: l.color }}>
       {l.emoji} {score}
+    </span>
+  );
+}
+
+function ClasificacionBadge({ empresa, showDesc }) {
+  const c = CLASIFICACION_ABC(empresa);
+  if (!c) return null;
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border"
+      style={{ background: c.bg, borderColor: c.border, color: c.color }}
+      title={showDesc ? undefined : `${c.desc} · ${c.facturacion}`}>
+      {c.emoji} {c.label}
+      {showDesc && <span className="font-normal opacity-80 ml-0.5">· {c.facturacion}</span>}
     </span>
   );
 }
@@ -935,6 +987,7 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa }) {
                     <div className="text-sm text-white font-medium truncate">{e.nombre}</div>
                     <div className="text-xs text-zinc-600">{e.sector}</div>
                   </div>
+                  <ClasificacionBadge empresa={e} />
                   <ScorePill score={e.score} />
                   <EstatusBadge estatus={e.estatus} />
                 </div>
@@ -974,6 +1027,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
   const [filtroV, setFiltroV] = useState("todos");
   const [filtroSector, setFiltroSector] = useState("todos");
   const [filtroEstado, setFiltroEstado] = useState("todos");
+  const [filtroClase, setFiltroClase] = useState("todos");
   const [modal, setModal] = useState(null);
   const [sel, setSel] = useState(new Set());
   const [vistaK, setVistaK] = useState(false);
@@ -996,12 +1050,14 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
 
   const filtradas = useMemo(() => empresas.filter(e => {
     const q = busq.toLowerCase();
+    const clase = filtroClase !== "todos" ? CLASIFICACION_ABC(e)?.clase : null;
     return (!q || e.nombre?.toLowerCase().includes(q) || e.contacto?.toLowerCase().includes(q) || e.sector?.toLowerCase().includes(q))
       && (filtroE === "todos" || e.estatus === filtroE)
       && (filtroV === "todos" || (filtroV === "si" ? e.veritrade : !e.veritrade))
       && (filtroSector === "todos" || e.sector === filtroSector)
-      && (filtroEstado === "todos" || e.estado === filtroEstado);
-  }), [empresas, busq, filtroE, filtroV, filtroSector, filtroEstado]);
+      && (filtroEstado === "todos" || e.estado === filtroEstado)
+      && (filtroClase === "todos" || clase === filtroClase);
+  }), [empresas, busq, filtroE, filtroV, filtroSector, filtroEstado, filtroClase]);
 
   const guardar = f => {
     if (f.id && empresas.find(e=>e.id===f.id)) setEmpresas(p=>p.map(e=>e.id===f.id?f:e));
@@ -1132,6 +1188,12 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
           <option value="si">✅ Verificados</option>
           <option value="no">⬜ Sin verificar</option>
         </select>
+        <select value={filtroClase} onChange={e=>setFiltroClase(e.target.value)} className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
+          <option value="todos">Clase: todas</option>
+          <option value="A">⭐ Clase A</option>
+          <option value="B">🔶 Clase B</option>
+          <option value="C">🔹 Clase C</option>
+        </select>
         <div className="flex border border-zinc-800 rounded-xl overflow-hidden">
           <button onClick={()=>setVistaK(false)} className={`px-3 py-2 text-xs transition-colors ${!vistaK?"bg-zinc-700 text-white":"bg-zinc-900 text-zinc-600"}`}>Tabla</button>
           <button onClick={()=>setVistaK(true)} className={`px-3 py-2 text-xs transition-colors ${vistaK?"bg-zinc-700 text-white":"bg-zinc-900 text-zinc-600"}`}>Kanban</button>
@@ -1169,12 +1231,13 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                   <th className="px-4 py-3 text-left hidden xl:table-cell">Estado</th>
                   <th className="px-4 py-3 text-left">Estatus</th>
                   <th className="px-4 py-3 text-left hidden sm:table-cell">Score</th>
+                  <th className="px-4 py-3 text-left hidden md:table-cell">Clase</th>
                   <th className="px-4 py-3 text-left">Links</th>
                   <th className="px-4 py-3 text-right">Acc.</th>
                 </tr>
               </thead>
               <tbody>
-                {filtradas.length===0 && <tr><td colSpan={9} className="text-center py-12 text-zinc-700">Sin resultados</td></tr>}
+                {filtradas.length===0 && <tr><td colSpan={10} className="text-center py-12 text-zinc-700">Sin resultados</td></tr>}
                 {filtradas.map(e=>(
                   <tr key={e.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/20 transition-colors group">
                     <td className="px-4 py-3"><input type="checkbox" className="accent-amber-500" checked={sel.has(e.id)} onChange={()=>{const n=new Set(sel);n.has(e.id)?n.delete(e.id):n.add(e.id);setSel(n);}}/></td>
@@ -1196,6 +1259,9 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                       ) : (
                         <button onClick={()=>onAbrirIA(e.nombre)} className="text-xs text-zinc-700 hover:text-amber-400 transition-colors">Analizar →</button>
                       )}
+                    </td>
+                    <td className="px-4 py-3 hidden md:table-cell">
+                      <ClasificacionBadge empresa={e} />
                     </td>
                     <td className="px-4 py-3"><LinkBtns nombre={e.nombre}/></td>
                     <td className="px-4 py-3 text-right flex gap-2 justify-end">
@@ -1256,6 +1322,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
               <div className="flex items-center gap-3 flex-wrap">
                 <ScorePill score={modalInforme.score}/>
                 <EstatusBadge estatus={modalInforme.estatus}/>
+                <ClasificacionBadge empresa={modalInforme} showDesc={true}/>
                 <span className="text-xs text-zinc-500">{modalInforme.sector}</span>
                 {modalInforme.analisis?.recomendacion && (
                   <span className="text-xs text-amber-400 font-medium">🎯 {modalInforme.analisis.recomendacion}</span>
