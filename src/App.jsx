@@ -2940,7 +2940,7 @@ function CalendarioView({ empresas }) {
   const hoy = new Date();
   const [año, setAño] = useState(hoy.getFullYear());
   const [mes, setMes] = useState(hoy.getMonth());
-  const [vista, setVista] = useState("mes");
+  const [vistaCalendario, setVistaCalendario] = useState("mes");
   const [semanaBase, setSemanaBase] = useState(() => {
     const d = new Date(); d.setHours(0,0,0,0);
     d.setDate(d.getDate() - d.getDay() + 1);
@@ -3070,11 +3070,11 @@ function CalendarioView({ empresas }) {
             const esHoy = dia.toDateString() === hoy.toDateString();
             const eventos = eventosEnFecha(dia);
             return (
-              <div key={i} className={`bg-zinc-900 min-h-24 p-2 flex flex-col gap-1 group/cell ${!esMesActual ? "opacity-30" : ""}`}>
+              <div key={i} className={`bg-zinc-900 min-h-24 p-2 flex flex-col gap-1 hover-cell ${!esMesActual ? "opacity-30" : ""}`}>
                 <div className="flex items-center justify-between mb-1">
                   <button
                     onClick={() => esMesActual && abrirNuevo(dia)}
-                    className="w-5 h-5 flex items-center justify-center rounded text-zinc-700 hover:text-amber-400 hover:bg-zinc-800 transition-all opacity-0 group-hover/cell:opacity-100 text-xs font-bold"
+                    className="w-5 h-5 flex items-center justify-center rounded text-zinc-700 hover:text-amber-400 hover:bg-zinc-800 transition-all opacity-0 group-hover:opacity-100 text-xs font-bold"
                     title="Agregar recordatorio">+</button>
                   <div className={`w-7 h-7 flex items-center justify-center rounded-full text-xs font-bold ${
                     esHoy ? "bg-amber-500 text-black" : "text-zinc-400"
@@ -3139,7 +3139,7 @@ function CalendarioView({ empresas }) {
                     return f.toDateString() === dia.toDateString() && f.getHours() === hora;
                   });
                   return (
-                    <div key={di} className="bg-zinc-900 min-h-10 p-0.5 space-y-0.5 group/cell relative">
+                    <div key={di} className="bg-zinc-900 min-h-10 p-0.5 space-y-0.5 group relative">
                       {eventosHora.map((ev, j) => {
                         const c = colorEvento(ev);
                         return (
@@ -3157,7 +3157,7 @@ function CalendarioView({ empresas }) {
                           abrirNuevo(f);
                           setNuevaHora(`${hora.toString().padStart(2,"0")}:00`);
                         }}
-                          className="w-full h-full absolute inset-0 opacity-0 group-hover/cell:opacity-100 flex items-center justify-center text-zinc-700 hover:text-amber-400 transition-all text-xs font-bold">
+                          className="w-full h-full absolute inset-0 opacity-0 group-hover:opacity-100 flex items-center justify-center text-zinc-700 hover:text-amber-400 transition-all text-xs font-bold">
                           +
                         </button>
                       )}
@@ -3204,18 +3204,18 @@ function CalendarioView({ empresas }) {
         {/* Switcher vista */}
         <div className="flex items-center gap-2">
           <div className="flex border border-zinc-700/60 rounded-xl overflow-hidden text-xs">
-            <button onClick={()=>setVista("mes")} className={`px-3 py-1.5 transition-colors ${vista==="mes"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-zinc-300"}`}>Mes</button>
-            <button onClick={()=>setVista("semana")} className={`px-3 py-1.5 transition-colors ${vista==="semana"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-zinc-300"}`}>Semana</button>
+            <button onClick={()=>setVistaCalendario("mes")} className={`px-3 py-1.5 transition-colors ${vistaCalendario==="mes"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-zinc-300"}`}>Mes</button>
+            <button onClick={()=>setVistaCalendario("semana")} className={`px-3 py-1.5 transition-colors ${vistaCalendario==="semana"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-zinc-300"}`}>Semana</button>
           </div>
         </div>
       </div>
 
       {/* Controles de navegación */}
       <div className="flex items-center justify-between">
-        <button onClick={()=>vista==="mes"?navMes(-1):navSemana(-1)}
+        <button onClick={()=>vistaCalendario==="mes"?navMes(-1):navSemana(-1)}
           className="w-8 h-8 flex items-center justify-center rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-all">‹</button>
         <div className="text-center">
-          {vista === "mes" ? (
+          {vistaCalendario === "mes" ? (
             <div className="text-base font-bold text-white">{MESES[mes]} {año}</div>
           ) : (
             <div className="text-base font-bold text-white">
@@ -3223,7 +3223,7 @@ function CalendarioView({ empresas }) {
             </div>
           )}
         </div>
-        <button onClick={()=>vista==="mes"?navMes(1):navSemana(1)}
+        <button onClick={()=>vistaCalendario==="mes"?navMes(1):navSemana(1)}
           className="w-8 h-8 flex items-center justify-center rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-all">›</button>
       </div>
 
@@ -3241,7 +3241,7 @@ function CalendarioView({ empresas }) {
           <span className="text-zinc-500 text-sm">Cargando recordatorios...</span>
         </div>
       ) : (
-        vista === "mes" ? renderMes() : renderSemana()
+        vistaCalendario === "mes" ? renderMes() : renderSemana()
       )}
 
       {/* Modal evento */}
