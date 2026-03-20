@@ -916,6 +916,120 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
 }
 
 // ─────────────────────────────────────────────
+// WIDGET: TIPO DE CAMBIO EN TIEMPO REAL
+// ─────────────────────────────────────────────
+function WidgetFX() {
+  const [datos, setDatos] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [ultimaAct, setUltimaAct] = useState(null);
+
+  const cargar = async () => {
+    setLoading(true); setError(false);
+    try {
+      // Fuente 1: exchangerate-api (gratuita, sin key, actualizada cada hora)
+      const res = await fetch("https://open.er-api.com/v6/latest/USD");
+      const data = await res.json();
+      if (data.result === "success") {
+        const mxn = data.rates.MXN;
+        const eur = data.rates.EUR;
+        // EUR/MXN = MXN / EUR
+        const eurMxn = mxn / eur;
+        setDatos({
+          usdMxn: mxn,
+          eurMxn: eurMxn,
+          usdEur: 1 / eur,
+          fuente: "ExchangeRate-API",
+          hora: new Date(data.time_last_update_unix * 1000).toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit" }),
+        });
+        setUltimaAct(new Date());
+      } else throw new Error("sin datos");
+    } catch {
+      // Fallback: fixer.io public endpoint
+      try {
+        const res2 = await fetch("https://api.fxratesapi.com/latest?currencies=MXN,EUR&base=USD&resolution=1m&amount=1&places=4&format=json");
+        const d2 = await res2.json();
+        if (d2.success) {
+          const mxn = d2.rates.MXN;
+          const eur = d2.rates.EUR;
+          setDatos({
+            usdMxn: mxn,
+            eurMxn: mxn / eur,
+            usdEur: 1 / eur,
+            fuente: "FXRates",
+            hora: new Date().toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit" }),
+          });
+          setUltimaAct(new Date());
+        } else throw new Error();
+      } catch { setError(true); }
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => { cargar(); }, []);
+
+  // Auto-refrescar cada 5 minutos
+  useEffect(() => {
+    const interval = setInterval(cargar, 5 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const fmt = (n) => n ? n.toFixed(4) : "—";
+  const fmtCorto = (n) => n ? n.toFixed(2) : "—";
+
+  if (loading) return (
+    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl px-5 py-4 flex items-center gap-3">
+      <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"/>
+      <span className="text-xs text-zinc-500">Cargando tipo de cambio...</span>
+    </div>
+  );
+
+  if (error) return (
+    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl px-5 py-4 flex items-center justify-between">
+      <span className="text-xs text-zinc-600">No se pudo obtener el tipo de cambio</span>
+      <button onClick={cargar} className="text-xs text-amber-500 hover:text-amber-400">Reintentar</button>
+    </div>
+  );
+
+  return (
+    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl px-5 py-4">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">💱 Tipo de cambio</span>
+          <span className="text-xs text-zinc-700">· {datos.fuente} · {datos.hora}</span>
+        </div>
+        <button onClick={cargar} className="text-xs text-zinc-600 hover:text-amber-400 transition-colors" title="Actualizar">↻</button>
+      </div>
+      <div className="grid grid-cols-3 gap-3">
+        {/* USD/MXN */}
+        <div className="bg-zinc-800/50 rounded-xl px-4 py-3 text-center">
+          <div className="text-xs text-zinc-500 mb-1">USD / MXN</div>
+          <div className="text-xl font-black text-white">{fmtCorto(datos.usdMxn)}</div>
+          <div className="text-xs text-zinc-600 mt-0.5">{fmt(datos.usdMxn)}</div>
+        </div>
+        {/* EUR/MXN */}
+        <div className="bg-zinc-800/50 rounded-xl px-4 py-3 text-center">
+          <div className="text-xs text-zinc-500 mb-1">EUR / MXN</div>
+          <div className="text-xl font-black text-white">{fmtCorto(datos.eurMxn)}</div>
+          <div className="text-xs text-zinc-600 mt-0.5">{fmt(datos.eurMxn)}</div>
+        </div>
+        {/* USD/EUR */}
+        <div className="bg-zinc-800/50 rounded-xl px-4 py-3 text-center">
+          <div className="text-xs text-zinc-500 mb-1">USD / EUR</div>
+          <div className="text-xl font-black text-white">{fmtCorto(datos.usdEur)}</div>
+          <div className="text-xs text-zinc-600 mt-0.5">{fmt(datos.usdEur)}</div>
+        </div>
+      </div>
+      {ultimaAct && (
+        <div className="text-xs text-zinc-700 mt-2 text-right">
+          Actualizado {ultimaAct.toLocaleTimeString("es-MX", {hour:"2-digit", minute:"2-digit"})} · Se refresca cada 5 min
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
 // VIEW: DASHBOARD
 // ─────────────────────────────────────────────
 function Dashboard({ empresas, setVista, onAbrirEmpresa }) {
@@ -945,6 +1059,9 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa }) {
 
       {/* Pendientes de hoy */}
       <PendientesHoy empresas={empresas} onAbrirEmpresa={onAbrirEmpresa} />
+
+      {/* Tipo de cambio en tiempo real */}
+      <WidgetFX />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard icon="🏢" label="Total empresas" value={stats.total} />
