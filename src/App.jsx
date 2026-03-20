@@ -934,7 +934,6 @@ function WidgetFX() {
         setUltimaAct(new Date());
       } else throw new Error("sin datos");
     } catch {
-      // Fallback directo desde navegador
       try {
         const res = await fetch("https://open.er-api.com/v6/latest/USD");
         const data = await res.json();
@@ -950,14 +949,13 @@ function WidgetFX() {
   };
 
   useEffect(() => { cargar(); }, []);
-  // Refrescar cada hora (el cache del backend dura 1h)
   useEffect(() => {
     const interval = setInterval(cargar, 60 * 60 * 1000);
     return () => clearInterval(interval);
   }, []);
 
-  const fmt4 = (n) => n ? n.toFixed(4) : "—";
-  const fmt2 = (n) => n ? n.toFixed(2) : "—";
+  const fmt4 = (n) => n != null ? n.toFixed(4) : "—";
+  const fmt2 = (n) => n != null ? n.toFixed(2) : "—";
 
   if (loading) return (
     <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl px-5 py-4 flex items-center gap-3">
@@ -973,95 +971,73 @@ function WidgetFX() {
     </div>
   );
 
-  const tieneFix = datos?.fixUsdMxn && datos?.fixFecha;
-  const tieneMercado = datos?.usdMxn && datos?.eurMxn;
+  const hasFix = datos?.fixUsdMxn != null;
+  const hasMercado = datos?.usdMxn != null;
+  const diferencial = hasFix && hasMercado ? (datos.usdMxn - datos.fixUsdMxn) : null;
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl px-5 py-4">
+    <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl px-5 py-4 space-y-4">
       {/* Header */}
-      <div className="flex items-start justify-between mb-4 gap-3">
+      <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">💱 Tipo de cambio</span>
             {ultimaAct && <span className="text-xs text-zinc-700">· act. {ultimaAct.toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"})}</span>}
+            {datos?.cached && <span className="text-xs text-zinc-700">· caché</span>}
           </div>
           <p className="text-xs text-amber-500 italic">⚠️ Tipo de cambio informativo, favor de validar en fuentes oficiales antes de pactar operaciones.</p>
         </div>
-        <button onClick={cargar} className="text-zinc-600 hover:text-amber-400 transition-colors shrink-0 text-sm mt-0.5" title="Actualizar">↻</button>
+        <button onClick={cargar} className="text-zinc-600 hover:text-amber-400 transition-colors shrink-0 text-sm">↻</button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {/* Columna FIX Banxico */}
-        {tieneFix && (
-          <div className="bg-amber-500/8 border border-amber-500/20 rounded-xl p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">🏦 FIX Banxico</span>
-              <span className="text-xs text-zinc-600">Oficial · {datos.fixFecha}</span>
-            </div>
-            <div className="flex items-end gap-3">
-              <div>
-                <div className="text-xs text-zinc-500 mb-0.5">USD / MXN</div>
-                <div className="text-3xl font-black text-white">{fmt2(datos.fixUsdMxn)}</div>
-                <div className="text-xs text-zinc-600">{fmt4(datos.fixUsdMxn)}</div>
-              </div>
-            </div>
-            <div className="text-xs text-zinc-600 mt-2">Tasa de referencia para liquidación de obligaciones en USD en México</div>
+        {/* Panel FIX Banxico */}
+        <div className={`rounded-xl p-4 border ${hasFix ? "bg-amber-500/8 border-amber-500/25" : "bg-zinc-800/30 border-zinc-700/40"}`}>
+          <div className="flex items-center gap-2 mb-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-amber-400">🏦 FIX Banxico</span>
+            {hasFix
+              ? <span className="text-xs text-zinc-500">Oficial · {datos.fixFecha}</span>
+              : <span className="text-xs text-zinc-600">No disponible hoy</span>}
           </div>
-        )}
+          {hasFix ? (
+            <>
+              <div className="text-xs text-zinc-500 mb-0.5">USD / MXN</div>
+              <div className="text-3xl font-black text-white">{fmt2(datos.fixUsdMxn)}</div>
+              <div className="text-xs text-zinc-500 mt-0.5">{fmt4(datos.fixUsdMxn)}</div>
+              <div className="text-xs text-zinc-600 mt-2 leading-relaxed">Tasa oficial para solventar obligaciones en USD pagaderas en México (DOF)</div>
+            </>
+          ) : (
+            <div className="text-xs text-zinc-600">Banxico publica el FIX en días hábiles bancarios</div>
+          )}
+        </div>
 
-        {/* Columna referencia mercado */}
-        {tieneMercado && (
-          <div className="bg-zinc-800/40 border border-zinc-700/40 rounded-xl p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">📊 Referencia mercado</span>
-              <span className="text-xs text-zinc-600">Intradía</span>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <div className="text-center">
-                <div className="text-xs text-zinc-600 mb-1">USD/MXN</div>
-                <div className="text-base font-black text-white">{fmt2(datos.usdMxn)}</div>
-                <div className="text-xs text-zinc-700">{fmt4(datos.usdMxn)}</div>
-              </div>
-              <div className="text-center">
-                <div className="text-xs text-zinc-600 mb-1">EUR/MXN</div>
-                <div className="text-base font-black text-white">{fmt2(datos.eurMxn)}</div>
-                <div className="text-xs text-zinc-700">{fmt4(datos.eurMxn)}</div>
-              </div>
-              <div className="text-center">
-                <div className="text-xs text-zinc-600 mb-1">USD/EUR</div>
-                <div className="text-base font-black text-white">{fmt2(datos.usdEur)}</div>
-                <div className="text-xs text-zinc-700">{fmt4(datos.usdEur)}</div>
-              </div>
-            </div>
-            {tieneFix && datos.usdMxn && (
-              <div className="mt-2 text-xs text-zinc-600 text-center">
-                Diferencial vs FIX: <span className={`font-medium ${Math.abs(datos.usdMxn - datos.fixUsdMxn) > 0.5 ? "text-amber-400" : "text-zinc-500"}`}>
-                  {datos.usdMxn > datos.fixUsdMxn ? "+" : ""}{(datos.usdMxn - datos.fixUsdMxn).toFixed(4)}
-                </span>
-              </div>
-            )}
+        {/* Panel referencia mercado */}
+        <div className="bg-zinc-800/30 border border-zinc-700/40 rounded-xl p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">📊 Referencia mercado</span>
+            <span className="text-xs text-zinc-600">Intradía</span>
           </div>
-        )}
-
-        {/* Si solo hay uno de los dos */}
-        {!tieneFix && tieneMercado && (
-          <div className="bg-zinc-800/40 border border-zinc-700/40 rounded-xl p-4">
-            <div className="grid grid-cols-3 gap-3">
-              {[["USD/MXN", datos.usdMxn], ["EUR/MXN", datos.eurMxn], ["USD/EUR", datos.usdEur]].map(([label, val]) => (
-                <div key={label} className="text-center">
-                  <div className="text-xs text-zinc-500 mb-1">{label}</div>
-                  <div className="text-xl font-black text-white">{fmt2(val)}</div>
-                  <div className="text-xs text-zinc-600">{fmt4(val)}</div>
-                </div>
-              ))}
-            </div>
+          <div className="grid grid-cols-3 gap-2">
+            {[["USD/MXN", datos?.usdMxn], ["EUR/MXN", datos?.eurMxn], ["USD/EUR", datos?.usdEur]].map(([label, val]) => (
+              <div key={label} className="text-center">
+                <div className="text-xs text-zinc-600 mb-1">{label}</div>
+                <div className="text-base font-black text-white">{fmt2(val)}</div>
+                <div className="text-xs text-zinc-700">{fmt4(val)}</div>
+              </div>
+            ))}
           </div>
-        )}
+          {diferencial !== null && (
+            <div className="mt-3 pt-2 border-t border-zinc-700/40 text-xs text-center">
+              <span className="text-zinc-600">Diferencial vs FIX: </span>
+              <span className={`font-bold ${Math.abs(diferencial) > 0.3 ? "text-amber-400" : "text-zinc-500"}`}>
+                {diferencial >= 0 ? "+" : ""}{diferencial.toFixed(4)} MXN
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="text-xs text-zinc-700 mt-2 text-right">
-        {datos?.cached ? "Desde caché · " : ""}Se actualiza cada hora
-      </div>
+      <div className="text-xs text-zinc-700 text-right">Se actualiza cada hora · {datos?.fuente || "ExchangeRate-API"}</div>
     </div>
   );
 }

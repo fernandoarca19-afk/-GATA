@@ -158,23 +158,21 @@ app.post('/api/empresas/bulk', async (req, res) => {
   }
 });
 
-// ── Proxy FX híbrido: Banxico FIX oficial + ExchangeRate-API intradía ──
-// Cache en memoria para no golpear Banxico en cada request
-let fxCache = { fix: null, mercado: null, ts: 0 };
-const FX_CACHE_MS = 60 * 60 * 1000; // 1 hora
+// ── Proxy FX híbrido: Banxico FIX (scraping HTML) + ExchangeRate-API ──
+let fxCache = { ts: 0, data: null };
+const FX_CACHE_MS = 60 * 60 * 1000; // cache 1 hora
 
-function httpsGet(hostname, path) {
+function httpsGet(hostname, path, headers = {}) {
   return new Promise((resolve) => {
-    const options = {
+    const req = https.request({
       hostname, path, method: 'GET',
-      headers: { 'Accept': 'application/json', 'User-Agent': 'AgataFX/1.0' }
-    };
-    const req = https.request(options, (r) => {
+      headers: { 'Accept': '*/*', 'User-Agent': 'Mozilla/5.0', ...headers }
+    }, (r) => {
       let data = '';
-      r.on('data', chunk => data += chunk);
-      r.on('end', () => { try { resolve(JSON.parse(data)); } catch { resolve(null); } });
+      r.on('data', c => data += c);
+      r.on('end', () => resolve(data));
     });
-    req.on('error', () => resolve(null));
+    req.on('error', () => resolve(''));
     req.end();
   });
 }
@@ -182,62 +180,68 @@ function httpsGet(hostname, path) {
 app.get('/api/fx', async (req, res) => {
   try {
     const ahora = Date.now();
-    // Usar cache si tiene menos de 1 hora
-    if (fxCache.ts && (ahora - fxCache.ts) < FX_CACHE_MS && fxCache.fix) {
-      return res.json({ ...fxCache, cached: true });
+    if (fxCache.ts && (ahora - fxCache.ts) < FX_CACHE_MS && fxCache.data) {
+      return res.json({ ...fxCache.data, cached: true });
     }
 
-    // Consultar Banxico FIX y ExchangeRate-API en paralelo
-    const [banxico, mercado] = await Promise.all([
-      // Banxico SIE — USD/MXN FIX oficial (SF43718)
-      httpsGet(
-        'www.banxico.org.mx',
-        '/SieAPIRest/service/v1/series/SF43718/datos/oportuno?token=b4a12e1e2e3e4e5e6e7e8e9eaebecedeeeff0000'
-      ),
-      // ExchangeRate-API — referencia intradía
-      httpsGet('open.er-api.com', '/v6/latest/USD'),
+    // Consultar ambas fuentes en paralelo
+    const [banxicoHtml, mercadoRaw] = await Promise.all([
+      // Banxico — página HTML con la tabla del FIX (no requiere token)
+      httpsGet('www.banxico.org.mx', '/tipcamb/tipCamMIAction.do?idioma=sp'),
+      // ExchangeRate-API — tasas de mercado intradía
+      httpsGet('open.er-api.com', '/v6/latest/USD', { 'Accept': 'application/json' }),
     ]);
 
-    // Extraer USD/MXN FIX de Banxico
+    // Parsear FIX de la tabla HTML de Banxico
     let fixUsdMxn = null;
     let fixFecha = null;
     try {
-      const serie = banxico?.bmx?.series?.[0]?.datos?.[0];
-      if (serie?.dato && serie.dato !== 'N/E') {
-        fixUsdMxn = parseFloat(serie.dato);
-        fixFecha = serie.fecha; // DD/MM/YYYY
+      // Buscar filas con formato DD/MM/YYYY y número decimal
+      const filas = banxicoHtml.match(/<tr[^>]*>[\s\S]*?<\/tr>/gi) || [];
+      for (const fila of filas) {
+        const fechaM = fila.match(/(\d{2}\/\d{2}\/\d{4})/);
+        const valorM = fila.match(/>\s*(1[5-9]\.\d{4}|2[0-5]\.\d{4})\s*</);
+        if (fechaM && valorM) {
+          const valor = parseFloat(valorM[1]);
+          if (valor > 15 && valor < 25) {
+            fixUsdMxn = valor;
+            // Convertir DD/MM/YYYY a formato legible
+            const [d, m, y] = fechaM[1].split('/');
+            const meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+            fixFecha = `${d} ${meses[parseInt(m)-1]} ${y}`;
+            break;
+          }
+        }
       }
     } catch {}
 
-    // Extraer tasas de mercado
-    let mxn = null, eur = null;
-    if (mercado?.result === 'success') {
-      mxn = mercado.rates.MXN;
-      eur = mercado.rates.EUR;
-    }
+    // Parsear tasas de mercado
+    let usdMxn = null, eurMxn = null, usdEur = null;
+    try {
+      const mercado = JSON.parse(mercadoRaw);
+      if (mercado?.result === 'success') {
+        usdMxn = mercado.rates.MXN;
+        const eur = mercado.rates.EUR;
+        eurMxn = usdMxn / eur;
+        usdEur = 1 / eur;
+      }
+    } catch {}
 
-    // Si Banxico no devolvió FIX, usar mercado como FIX también
-    if (!fixUsdMxn && mxn) fixUsdMxn = mxn;
-
-    if (!fixUsdMxn) {
+    if (!fixUsdMxn && !usdMxn) {
       return res.status(503).json({ error: 'No se pudo obtener tipo de cambio' });
     }
 
     const resultado = {
-      // FIX oficial Banxico
-      fixUsdMxn,
-      fixFecha: fixFecha || new Date().toLocaleDateString('es-MX'),
-      // Referencia intradía (mercado)
-      usdMxn: mxn || fixUsdMxn,
-      eurMxn: mxn && eur ? mxn / eur : null,
-      usdEur: eur ? 1 / eur : null,
-      fuente: fixFecha ? 'Banxico FIX + ExchangeRate-API' : 'ExchangeRate-API',
-      ts: ahora
+      fixUsdMxn: fixUsdMxn || null,
+      fixFecha: fixFecha || null,
+      usdMxn: usdMxn || fixUsdMxn,
+      eurMxn: eurMxn || null,
+      usdEur: usdEur || null,
+      fuente: fixFecha ? 'Banxico + ExchangeRate-API' : 'ExchangeRate-API',
+      ts: ahora,
     };
 
-    // Guardar en cache
-    fxCache = resultado;
-
+    fxCache = { ts: ahora, data: resultado };
     res.json(resultado);
   } catch (e) {
     res.status(500).json({ error: e.message });
