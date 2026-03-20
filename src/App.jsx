@@ -2940,15 +2940,63 @@ function CalendarioView({ empresas }) {
   const hoy = new Date();
   const [año, setAño] = useState(hoy.getFullYear());
   const [mes, setMes] = useState(hoy.getMonth());
-  const [vista, setVista] = useState("mes"); // mes | semana
+  const [vista, setVista] = useState("mes");
   const [semanaBase, setSemanaBase] = useState(() => {
     const d = new Date(); d.setHours(0,0,0,0);
-    d.setDate(d.getDate() - d.getDay() + 1); // lunes
+    d.setDate(d.getDate() - d.getDay() + 1);
     return d;
   });
   const [interacciones, setInteracciones] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalEvento, setModalEvento] = useState(null);
+  // Modal nuevo recordatorio
+  const [modalNuevo, setModalNuevo] = useState(null); // { fecha: Date }
+  const [nuevoEmpresaId, setNuevoEmpresaId] = useState("");
+  const [nuevaNota, setNuevaNota] = useState("");
+  const [nuevaHora, setNuevaHora] = useState("09:00");
+  const [guardando, setGuardando] = useState(false);
+  const [busqEmpresa, setBusqEmpresa] = useState("");
+
+  const abrirNuevo = (fecha) => {
+    setModalNuevo({ fecha });
+    setNuevoEmpresaId("");
+    setNuevaNota("");
+    setNuevaHora("09:00");
+    setBusqEmpresa("");
+  };
+
+  const guardarRecordatorio = async () => {
+    if (!nuevoEmpresaId || !nuevaNota.trim()) return;
+    setGuardando(true);
+    try {
+      const fecha = modalNuevo.fecha;
+      const [hh, mm] = nuevaHora.split(":").map(Number);
+      const fechaProg = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate(), hh, mm, 0).toISOString();
+      const body = {
+        empresa_id: parseInt(nuevoEmpresaId),
+        tipo: "recordatorio",
+        nota: nuevaNota.trim(),
+        es_recordatorio: true,
+        completado: false,
+        fecha_programada: fechaProg,
+      };
+      const data = await apiFetch("/api/interacciones", { method: "POST", body });
+      const nueva = Array.isArray(data) ? data[0] : data;
+      if (nueva?.id) {
+        const empresa = empresas.find(e => e.id === parseInt(nuevoEmpresaId));
+        setInteracciones(prev => [...prev, { ...nueva, empresaNombre: empresa?.nombre || "", empresaEstatus: empresa?.estatus || "" }]);
+      }
+      setModalNuevo(null);
+    } catch(e) { console.warn(e); }
+    setGuardando(false);
+  };
+
+  const empresasFiltradas = useMemo(() =>
+    busqEmpresa.trim()
+      ? empresas.filter(e => e.nombre?.toLowerCase().includes(busqEmpresa.toLowerCase())).slice(0, 8)
+      : empresas.slice(0, 8),
+    [empresas, busqEmpresa]
+  );
 
   // Cargar todas las interacciones con recordatorio
   useEffect(() => {
@@ -3022,10 +3070,16 @@ function CalendarioView({ empresas }) {
             const esHoy = dia.toDateString() === hoy.toDateString();
             const eventos = eventosEnFecha(dia);
             return (
-              <div key={i} className={`bg-zinc-900 min-h-24 p-2 flex flex-col gap-1 ${!esMesActual ? "opacity-30" : ""}`}>
-                <div className={`w-7 h-7 flex items-center justify-center rounded-full text-xs font-bold self-end mb-1 ${
-                  esHoy ? "bg-amber-500 text-black" : "text-zinc-400"
-                }`}>{dia.getDate()}</div>
+              <div key={i} className={`bg-zinc-900 min-h-24 p-2 flex flex-col gap-1 group/cell ${!esMesActual ? "opacity-30" : ""}`}>
+                <div className="flex items-center justify-between mb-1">
+                  <button
+                    onClick={() => esMesActual && abrirNuevo(dia)}
+                    className="w-5 h-5 flex items-center justify-center rounded text-zinc-700 hover:text-amber-400 hover:bg-zinc-800 transition-all opacity-0 group-hover/cell:opacity-100 text-xs font-bold"
+                    title="Agregar recordatorio">+</button>
+                  <div className={`w-7 h-7 flex items-center justify-center rounded-full text-xs font-bold ${
+                    esHoy ? "bg-amber-500 text-black" : "text-zinc-400"
+                  }`}>{dia.getDate()}</div>
+                </div>
                 {eventos.slice(0, 3).map((ev, j) => {
                   const c = colorEvento(ev);
                   return (
@@ -3085,7 +3139,7 @@ function CalendarioView({ empresas }) {
                     return f.toDateString() === dia.toDateString() && f.getHours() === hora;
                   });
                   return (
-                    <div key={di} className="bg-zinc-900 min-h-10 p-0.5 space-y-0.5">
+                    <div key={di} className="bg-zinc-900 min-h-10 p-0.5 space-y-0.5 group/cell relative">
                       {eventosHora.map((ev, j) => {
                         const c = colorEvento(ev);
                         return (
@@ -3096,6 +3150,17 @@ function CalendarioView({ empresas }) {
                           </button>
                         );
                       })}
+                      {eventosHora.length === 0 && (
+                        <button onClick={() => {
+                          const f = new Date(dia);
+                          f.setHours(hora, 0, 0, 0);
+                          abrirNuevo(f);
+                          setNuevaHora(`${hora.toString().padStart(2,"0")}:00`);
+                        }}
+                          className="w-full h-full absolute inset-0 opacity-0 group-hover/cell:opacity-100 flex items-center justify-center text-zinc-700 hover:text-amber-400 transition-all text-xs font-bold">
+                          +
+                        </button>
+                      )}
                     </div>
                   );
                 })}
@@ -3213,14 +3278,76 @@ function CalendarioView({ empresas }) {
           </div>
         </div>
       )}
+      {/* Modal nuevo recordatorio */}
+      {modalNuevo && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={()=>setModalNuevo(null)}>
+          <div className="bg-zinc-900 border border-zinc-700/60 rounded-2xl w-full max-w-md shadow-2xl" onClick={e=>e.stopPropagation()}>
+            <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+              <div>
+                <div className="text-white font-bold">⏰ Nuevo recordatorio</div>
+                <div className="text-zinc-500 text-xs mt-0.5">
+                  {modalNuevo.fecha.toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+                </div>
+              </div>
+              <button onClick={()=>setModalNuevo(null)} className="text-zinc-500 hover:text-white text-xl">×</button>
+            </div>
+            <div className="px-5 py-4 space-y-4">
+              {/* Selector empresa */}
+              <div>
+                <label className="text-xs text-zinc-500 block mb-1.5">Empresa *</label>
+                <input
+                  value={busqEmpresa}
+                  onChange={e => { setBusqEmpresa(e.target.value); setNuevoEmpresaId(""); }}
+                  placeholder="Buscar empresa..."
+                  className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 mb-1.5"/>
+                {empresasFiltradas.length > 0 && !nuevoEmpresaId && (
+                  <div className="bg-zinc-800 border border-zinc-700 rounded-xl overflow-hidden max-h-40 overflow-y-auto">
+                    {empresasFiltradas.map(e => (
+                      <button key={e.id} onClick={() => { setNuevoEmpresaId(String(e.id)); setBusqEmpresa(e.nombre); }}
+                        className="w-full text-left px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-700 hover:text-white transition-colors border-b border-zinc-700/50 last:border-0">
+                        {e.nombre}
+                        <span className="text-xs text-zinc-600 ml-2">{e.sector}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {nuevoEmpresaId && (
+                  <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-500/10 border border-amber-500/30 rounded-xl">
+                    <span className="text-xs text-amber-400 font-medium">✓ {busqEmpresa}</span>
+                    <button onClick={() => { setNuevoEmpresaId(""); setBusqEmpresa(""); }} className="ml-auto text-zinc-500 hover:text-white text-xs">×</button>
+                  </div>
+                )}
+              </div>
+              {/* Hora */}
+              <div>
+                <label className="text-xs text-zinc-500 block mb-1.5">Hora</label>
+                <input type="time" value={nuevaHora} onChange={e=>setNuevaHora(e.target.value)}
+                  className="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+              </div>
+              {/* Nota */}
+              <div>
+                <label className="text-xs text-zinc-500 block mb-1.5">Nota / descripción *</label>
+                <textarea value={nuevaNota} onChange={e=>setNuevaNota(e.target.value)}
+                  placeholder="¿De qué trata este recordatorio?"
+                  rows={3}
+                  className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 resize-none"/>
+              </div>
+            </div>
+            <div className="px-5 py-4 border-t border-zinc-800 flex gap-3 justify-end">
+              <button onClick={()=>setModalNuevo(null)} className="px-4 py-2 text-sm text-zinc-400 hover:text-white transition-colors">Cancelar</button>
+              <button
+                onClick={guardarRecordatorio}
+                disabled={!nuevoEmpresaId || !nuevaNota.trim() || guardando}
+                className="px-5 py-2 text-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black font-bold rounded-xl transition-all">
+                {guardando ? "Guardando..." : "Guardar recordatorio"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-
-// ─────────────────────────────────────────────
-// PIPELINE KANBAN VIEW
-// ─────────────────────────────────────────────
-function KanbanCard({ empresa, onCambiarEtapa, onAbrirModal }) {
   const [interacciones, setInteracciones] = useState(null);
   useEffect(() => {
     if (!empresa.id) return;
