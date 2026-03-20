@@ -2924,13 +2924,298 @@ Responde SOLO con JSON válido sin explicaciones:
 }
 
 const NAV = [
-  { id: "dashboard", label: "Dashboard",      icon: "📊" },
-  { id: "crm",       label: "CRM",            icon: "📋" },
-  { id: "pipeline",  label: "Pipeline",       icon: "🗂️" },
-  { id: "ia",        label: "Calificador IA", icon: "🤖" },
-  { id: "immex",     label: "Explorador IMMEX", icon: "🏭" },
+  { id: "dashboard",  label: "Dashboard",       icon: "📊" },
+  { id: "crm",        label: "CRM",             icon: "📋" },
+  { id: "pipeline",   label: "Pipeline",        icon: "🗂️" },
+  { id: "calendario", label: "Calendario",      icon: "📅" },
+  { id: "ia",         label: "Calificador IA",  icon: "🤖" },
+  { id: "immex",      label: "Explorador IMMEX", icon: "🏭" },
 ];
 
+
+// ─────────────────────────────────────────────
+// VIEW: CALENDARIO
+// ─────────────────────────────────────────────
+function CalendarioView({ empresas }) {
+  const hoy = new Date();
+  const [año, setAño] = useState(hoy.getFullYear());
+  const [mes, setMes] = useState(hoy.getMonth());
+  const [vista, setVista] = useState("mes"); // mes | semana
+  const [semanaBase, setSemanaBase] = useState(() => {
+    const d = new Date(); d.setHours(0,0,0,0);
+    d.setDate(d.getDate() - d.getDay() + 1); // lunes
+    return d;
+  });
+  const [interacciones, setInteracciones] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [modalEvento, setModalEvento] = useState(null);
+
+  // Cargar todas las interacciones con recordatorio
+  useEffect(() => {
+    const cargar = async () => {
+      setLoading(true);
+      try {
+        const muestra = empresas.slice(0, 80);
+        const resultados = await Promise.allSettled(
+          muestra.map(e => apiFetch(`/api/interacciones/${e.id}`)
+            .then(ints => (Array.isArray(ints) ? ints : [])
+              .filter(i => i.es_recordatorio && i.fecha_programada)
+              .map(i => ({ ...i, empresaNombre: e.nombre, empresaEstatus: e.estatus }))
+            )
+          )
+        );
+        const todos = resultados.flatMap(r => r.status === "fulfilled" ? r.value : []);
+        setInteracciones(todos);
+      } catch(e) { console.warn(e); }
+      setLoading(false);
+    };
+    if (empresas.length > 0) cargar();
+    else setLoading(false);
+  }, [empresas]);
+
+  const DIAS = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+  const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+
+  const eventosEnFecha = (fecha) => {
+    const d = fecha.toDateString();
+    return interacciones.filter(i => new Date(i.fecha_programada).toDateString() === d);
+  };
+
+  const colorEvento = (ev) => {
+    if (ev.completado) return { bg: "rgba(34,197,94,0.15)", border: "rgba(34,197,94,0.4)", text: "#4ade80" };
+    const f = new Date(ev.fecha_programada);
+    if (f < new Date()) return { bg: "rgba(226,75,74,0.15)", border: "rgba(226,75,74,0.4)", text: "#f87171" };
+    return { bg: "rgba(245,158,11,0.15)", border: "rgba(245,158,11,0.4)", text: "#fbbf24" };
+  };
+
+  const fmtHora = iso => new Date(iso).toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit", hour12:true });
+
+  // ── VISTA MES ──
+  const renderMes = () => {
+    const primerDia = new Date(año, mes, 1);
+    const ultimoDia = new Date(año, mes + 1, 0);
+    const inicioGrid = new Date(primerDia);
+    // Ajustar para que empiece en lunes
+    const diaSemana = (primerDia.getDay() + 6) % 7;
+    inicioGrid.setDate(inicioGrid.getDate() - diaSemana);
+
+    const dias = [];
+    const cursor = new Date(inicioGrid);
+    while (cursor <= ultimoDia || dias.length % 7 !== 0 || dias.length < 35) {
+      dias.push(new Date(cursor));
+      cursor.setDate(cursor.getDate() + 1);
+      if (dias.length >= 42) break;
+    }
+
+    return (
+      <div>
+        {/* Encabezados días */}
+        <div className="grid grid-cols-7 mb-1">
+          {DIAS.map(d => (
+            <div key={d} className="text-center text-xs font-semibold text-zinc-500 uppercase tracking-wider py-2">{d}</div>
+          ))}
+        </div>
+        {/* Celdas */}
+        <div className="grid grid-cols-7 gap-px bg-zinc-800/40 rounded-xl overflow-hidden border border-zinc-800/40">
+          {dias.map((dia, i) => {
+            const esMesActual = dia.getMonth() === mes;
+            const esHoy = dia.toDateString() === hoy.toDateString();
+            const eventos = eventosEnFecha(dia);
+            return (
+              <div key={i} className={`bg-zinc-900 min-h-24 p-2 flex flex-col gap-1 ${!esMesActual ? "opacity-30" : ""}`}>
+                <div className={`w-7 h-7 flex items-center justify-center rounded-full text-xs font-bold self-end mb-1 ${
+                  esHoy ? "bg-amber-500 text-black" : "text-zinc-400"
+                }`}>{dia.getDate()}</div>
+                {eventos.slice(0, 3).map((ev, j) => {
+                  const c = colorEvento(ev);
+                  return (
+                    <button key={j} onClick={() => setModalEvento(ev)}
+                      className="text-left px-1.5 py-0.5 rounded text-xs truncate w-full transition-opacity hover:opacity-80"
+                      style={{ background: c.bg, border: `1px solid ${c.border}`, color: c.text }}>
+                      {fmtHora(ev.fecha_programada)} {ev.empresaNombre}
+                    </button>
+                  );
+                })}
+                {eventos.length > 3 && (
+                  <span className="text-xs text-zinc-600 px-1">+{eventos.length - 3} más</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  // ── VISTA SEMANA ──
+  const renderSemana = () => {
+    const dias = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(semanaBase);
+      d.setDate(d.getDate() + i);
+      return d;
+    });
+    const horas = Array.from({ length: 13 }, (_, i) => i + 8); // 8am - 8pm
+
+    return (
+      <div className="overflow-x-auto">
+        <div style={{ minWidth: "640px" }}>
+          {/* Header días */}
+          <div className="grid gap-px mb-1" style={{ gridTemplateColumns: "56px repeat(7, 1fr)" }}>
+            <div/>
+            {dias.map((d, i) => {
+              const esHoy = d.toDateString() === hoy.toDateString();
+              return (
+                <div key={i} className="text-center py-2">
+                  <div className="text-xs text-zinc-500 uppercase tracking-wider">{DIAS[i]}</div>
+                  <div className={`w-8 h-8 mx-auto flex items-center justify-center rounded-full text-sm font-bold mt-0.5 ${esHoy ? "bg-amber-500 text-black" : "text-zinc-300"}`}>
+                    {d.getDate()}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {/* Grid horas */}
+          <div className="border border-zinc-800/40 rounded-xl overflow-hidden">
+            {horas.map(hora => (
+              <div key={hora} className="grid gap-px bg-zinc-800/30" style={{ gridTemplateColumns: "56px repeat(7, 1fr)" }}>
+                <div className="bg-zinc-900 text-xs text-zinc-600 px-2 py-2 text-right leading-none">{hora}:00</div>
+                {dias.map((dia, di) => {
+                  const eventosHora = interacciones.filter(i => {
+                    const f = new Date(i.fecha_programada);
+                    return f.toDateString() === dia.toDateString() && f.getHours() === hora;
+                  });
+                  return (
+                    <div key={di} className="bg-zinc-900 min-h-10 p-0.5 space-y-0.5">
+                      {eventosHora.map((ev, j) => {
+                        const c = colorEvento(ev);
+                        return (
+                          <button key={j} onClick={() => setModalEvento(ev)}
+                            className="w-full text-left px-1.5 py-0.5 rounded text-xs leading-tight truncate hover:opacity-80 transition-opacity"
+                            style={{ background: c.bg, border: `1px solid ${c.border}`, color: c.text }}>
+                            {ev.empresaNombre}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const navMes = (dir) => {
+    let nm = mes + dir, na = año;
+    if (nm < 0) { nm = 11; na--; }
+    if (nm > 11) { nm = 0; na++; }
+    setMes(nm); setAño(na);
+  };
+
+  const navSemana = (dir) => {
+    const d = new Date(semanaBase);
+    d.setDate(d.getDate() + dir * 7);
+    setSemanaBase(d);
+  };
+
+  const totalEventos = interacciones.length;
+  const pendientes = interacciones.filter(i => !i.completado && new Date(i.fecha_programada) >= hoy).length;
+  const vencidos = interacciones.filter(i => !i.completado && new Date(i.fecha_programada) < hoy).length;
+
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex items-start justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-3xl font-black text-white tracking-tight">Calendario</h1>
+          <div className="flex items-center gap-3 mt-1 flex-wrap">
+            {vencidos > 0 && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(226,75,74,0.15)",color:"#f87171"}}>⚠️ {vencidos} vencido{vencidos>1?"s":""}</span>}
+            {pendientes > 0 && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(245,158,11,0.15)",color:"#fbbf24"}}>⏰ {pendientes} próximo{pendientes>1?"s":""}</span>}
+            <span className="text-xs text-zinc-600">{totalEventos} recordatorios totales</span>
+          </div>
+        </div>
+        {/* Switcher vista */}
+        <div className="flex items-center gap-2">
+          <div className="flex border border-zinc-700/60 rounded-xl overflow-hidden text-xs">
+            <button onClick={()=>setVista("mes")} className={`px-3 py-1.5 transition-colors ${vista==="mes"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-zinc-300"}`}>Mes</button>
+            <button onClick={()=>setVista("semana")} className={`px-3 py-1.5 transition-colors ${vista==="semana"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-zinc-300"}`}>Semana</button>
+          </div>
+        </div>
+      </div>
+
+      {/* Controles de navegación */}
+      <div className="flex items-center justify-between">
+        <button onClick={()=>vista==="mes"?navMes(-1):navSemana(-1)}
+          className="w-8 h-8 flex items-center justify-center rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-all">‹</button>
+        <div className="text-center">
+          {vista === "mes" ? (
+            <div className="text-base font-bold text-white">{MESES[mes]} {año}</div>
+          ) : (
+            <div className="text-base font-bold text-white">
+              {semanaBase.toLocaleDateString("es-MX",{day:"numeric",month:"short"})} – {new Date(semanaBase.getTime()+6*86400000).toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric"})}
+            </div>
+          )}
+        </div>
+        <button onClick={()=>vista==="mes"?navMes(1):navSemana(1)}
+          className="w-8 h-8 flex items-center justify-center rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-all">›</button>
+      </div>
+
+      {/* Leyenda */}
+      <div className="flex items-center gap-4 text-xs">
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-400/70"/><span className="text-zinc-500">Pendiente</span></span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-red-400/70"/><span className="text-zinc-500">Vencido</span></span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-green-400/70"/><span className="text-zinc-500">Completado</span></span>
+      </div>
+
+      {/* Calendario */}
+      {loading ? (
+        <div className="flex items-center gap-2 py-12 justify-center">
+          <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"/>
+          <span className="text-zinc-500 text-sm">Cargando recordatorios...</span>
+        </div>
+      ) : (
+        vista === "mes" ? renderMes() : renderSemana()
+      )}
+
+      {/* Modal evento */}
+      {modalEvento && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={()=>setModalEvento(null)}>
+          <div className="bg-zinc-900 border border-zinc-700/60 rounded-2xl w-full max-w-sm shadow-2xl" onClick={e=>e.stopPropagation()}>
+            <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+              <div className="text-xs text-zinc-500 uppercase tracking-wider">⏰ Recordatorio</div>
+              <button onClick={()=>setModalEvento(null)} className="text-zinc-500 hover:text-white text-xl">×</button>
+            </div>
+            <div className="px-5 py-4 space-y-3">
+              <div>
+                <div className="text-xs text-zinc-600 mb-0.5">Empresa</div>
+                <div className="text-white font-bold">{modalEvento.empresaNombre}</div>
+              </div>
+              <div>
+                <div className="text-xs text-zinc-600 mb-0.5">Nota</div>
+                <div className="text-zinc-300 text-sm">{modalEvento.nota}</div>
+              </div>
+              <div>
+                <div className="text-xs text-zinc-600 mb-0.5">Fecha y hora</div>
+                <div className="text-zinc-300 text-sm">{new Date(modalEvento.fecha_programada).toLocaleString("es-MX",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",hour12:true})}</div>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="text-xs text-zinc-600">Estado:</div>
+                {modalEvento.completado
+                  ? <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/15 text-green-400">✅ Completado</span>
+                  : new Date(modalEvento.fecha_programada) < new Date()
+                    ? <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/15 text-red-400">⚠️ Vencido</span>
+                    : <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">⏰ Pendiente</span>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 // ─────────────────────────────────────────────
 // PIPELINE KANBAN VIEW
@@ -3258,6 +3543,7 @@ export default function App() {
           {vista==="dashboard" && <Dashboard empresas={empresas} setVista={setVista} onAbrirEmpresa={abrirEmpresaDesdeDashboard}/>}
           {vista==="crm" && <CRMView empresas={empresas} setEmpresas={setEmpresasConSync} onAbrirIA={abrirIAconEmpresa} empresaInicial={empresaDesdeDB} onClearEmpresaInicial={()=>setEmpresaDesdeDB(null)}/>}
           {vista==="pipeline" && <PipelineViewWrapper empresas={empresas} setEmpresas={setEmpresas} setEmpresasConSync={setEmpresasConSync}/>}
+          {vista==="calendario" && <CalendarioView empresas={empresas}/>}
           {vista==="ia" && <IAView onGuardarEnCRM={agregarDesdeIA} defaultInput={iaInput}/>}
           {vista==="immex" && <IMMEXView immexData={immexData} setImmexData={setImmexData} immexMeta={immexMeta} setImmexMeta={setImmexMeta} empresas={empresas} onGuardarEnCRM={agregarDesdeIA} onAbrirIA={abrirIAconEmpresa} sugerenciasHistorial={sugerenciasHistorial} setSugerenciasHistorial={setSugerenciasHistorial}/>}
         </div>
