@@ -927,41 +927,65 @@ function WidgetFX() {
   const cargar = async () => {
     setLoading(true); setError(false);
     try {
-      // Fuente 1: exchangerate-api (gratuita, sin key, actualizada cada hora)
-      const res = await fetch("https://open.er-api.com/v6/latest/USD");
-      const data = await res.json();
-      if (data.result === "success") {
-        const mxn = data.rates.MXN;
-        const eur = data.rates.EUR;
-        // EUR/MXN = MXN / EUR
-        const eurMxn = mxn / eur;
+      // Fuente 1: Wise — tipo de cambio medio de mercado, muy preciso
+      const [r1, r2, r3] = await Promise.all([
+        fetch("https://wise.com/rates/live?source=USD&target=MXN"),
+        fetch("https://wise.com/rates/live?source=EUR&target=MXN"),
+        fetch("https://wise.com/rates/live?source=USD&target=EUR"),
+      ]);
+      const [d1, d2, d3] = await Promise.all([r1.json(), r2.json(), r3.json()]);
+      if (d1.rate && d2.rate && d3.rate) {
         setDatos({
-          usdMxn: mxn,
-          eurMxn: eurMxn,
-          usdEur: 1 / eur,
-          fuente: "ExchangeRate-API",
-          hora: new Date(data.time_last_update_unix * 1000).toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit" }),
+          usdMxn: d1.rate,
+          eurMxn: d2.rate,
+          usdEur: d3.rate,
+          fuente: "Wise",
+          hora: new Date().toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit" }),
         });
         setUltimaAct(new Date());
-      } else throw new Error("sin datos");
+        setLoading(false);
+        return;
+      }
+      throw new Error("sin datos Wise");
     } catch {
-      // Fallback: fixer.io public endpoint
+      // Fallback 1: ExchangeRate-API
       try {
-        const res2 = await fetch("https://api.fxratesapi.com/latest?currencies=MXN,EUR&base=USD&resolution=1m&amount=1&places=4&format=json");
-        const d2 = await res2.json();
-        if (d2.success) {
-          const mxn = d2.rates.MXN;
-          const eur = d2.rates.EUR;
+        const res = await fetch("https://open.er-api.com/v6/latest/USD");
+        const data = await res.json();
+        if (data.result === "success") {
+          const mxn = data.rates.MXN;
+          const eur = data.rates.EUR;
           setDatos({
             usdMxn: mxn,
             eurMxn: mxn / eur,
             usdEur: 1 / eur,
-            fuente: "FXRates",
-            hora: new Date().toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit" }),
+            fuente: "ExchangeRate-API",
+            hora: new Date(data.time_last_update_unix * 1000).toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit" }),
           });
           setUltimaAct(new Date());
-        } else throw new Error();
-      } catch { setError(true); }
+          setLoading(false);
+          return;
+        }
+        throw new Error();
+      } catch {
+        // Fallback 2: FXRates
+        try {
+          const res2 = await fetch("https://api.fxratesapi.com/latest?currencies=MXN,EUR&base=USD&resolution=1m&amount=1&places=4&format=json");
+          const d2 = await res2.json();
+          if (d2.success) {
+            const mxn = d2.rates.MXN;
+            const eur = d2.rates.EUR;
+            setDatos({
+              usdMxn: mxn,
+              eurMxn: mxn / eur,
+              usdEur: 1 / eur,
+              fuente: "FXRates",
+              hora: new Date().toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit" }),
+            });
+            setUltimaAct(new Date());
+          } else throw new Error();
+        } catch { setError(true); }
+      }
     }
     setLoading(false);
   };
