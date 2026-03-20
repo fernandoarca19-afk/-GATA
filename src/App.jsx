@@ -279,11 +279,11 @@ function LinkBtns({ nombre }) {
 
 function StatCard({ icon, label, value, sub }) {
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 flex flex-col gap-1">
-      <div className="text-2xl">{icon}</div>
-      <div className="text-2xl font-black text-white">{value}</div>
-      <div className="text-xs text-zinc-500">{label}</div>
-      {sub && <div className="text-xs text-zinc-700">{sub}</div>}
+    <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl p-5 flex flex-col gap-2 hover:border-zinc-700/60 transition-colors">
+      <div className="text-xl">{icon}</div>
+      <div className="text-3xl font-black text-white tracking-tight">{value}</div>
+      <div className="text-xs text-zinc-400 font-medium">{label}</div>
+      {sub && <div className="text-xs text-zinc-600">{sub}</div>}
     </div>
   );
 }
@@ -400,7 +400,7 @@ Xending Global Payments`
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4" onClick={onClose}>
-      <div className="w-full max-w-lg bg-zinc-900 border border-zinc-700 rounded-2xl shadow-2xl overflow-hidden" onClick={e=>e.stopPropagation()}>
+      <div className="w-full max-w-lg bg-zinc-900 border border-zinc-700/60 rounded-2xl shadow-2xl shadow-black/60 overflow-hidden" onClick={e=>e.stopPropagation()}>
         <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
           <h2 className="text-white font-bold">{empresa ? "Editar empresa" : "Nueva empresa"}</h2>
           <button onClick={onClose} className="text-zinc-500 hover:text-white text-2xl leading-none">×</button>
@@ -1051,9 +1051,16 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa }) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-black text-white">Dashboard</h1>
-        <p className="text-zinc-500 text-sm mt-1">Resumen general de tu pipeline de prospectos</p>
+      <div className="flex items-end justify-between">
+        <div>
+          <p className="text-xs text-amber-500/70 uppercase tracking-widest font-medium mb-1">Xending Global Payments</p>
+          <h1 className="text-3xl font-black text-white tracking-tight">Dashboard</h1>
+          <p className="text-zinc-500 text-sm mt-1">{new Date().toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"})}</p>
+        </div>
+        <div className="text-right hidden sm:block">
+          <div className="text-xs text-zinc-600">Pipeline activo</div>
+          <div className="text-2xl font-black text-white">{empresas.filter(e=>e.estatus!=="descartado").length} <span className="text-sm font-normal text-zinc-500">prospectos</span></div>
+        </div>
       </div>
 
       {/* Pendientes de hoy */}
@@ -1374,7 +1381,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-white">Base de datos CRM</h1>
+          <h1 className="text-3xl font-black text-white tracking-tight">CRM</h1>
           <p className="text-zinc-500 text-sm mt-0.5">{empresas.length} empresas registradas</p>
         </div>
         <div className="flex gap-2">
@@ -1440,7 +1447,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-zinc-800 text-zinc-600 text-xs uppercase tracking-wide">
+                <tr className="border-b border-zinc-800/60 text-zinc-500 text-xs uppercase tracking-wider bg-zinc-950/50">
                   <th className="px-4 py-3 text-left w-8">
                     <input type="checkbox" className="accent-amber-500"
                       checked={sel.size===filtradas.length&&filtradas.length>0}
@@ -1460,7 +1467,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
               <tbody>
                 {filtradas.length===0 && <tr><td colSpan={10} className="text-center py-12 text-zinc-700">Sin resultados</td></tr>}
                 {filtradas.map(e=>(
-                  <tr key={e.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/20 transition-colors group">
+                  <tr key={e.id} className="border-b border-zinc-800/40 hover:bg-zinc-800/25 transition-colors group">
                     <td className="px-4 py-3"><input type="checkbox" className="accent-amber-500" checked={sel.has(e.id)} onChange={()=>{const n=new Set(sel);n.has(e.id)?n.delete(e.id):n.add(e.id);setSel(n);}}/></td>
                     <td className="px-4 py-3">
                       <div className={`font-medium text-sm ${e.score!==null?"text-amber-400 hover:text-amber-300 cursor-pointer":"text-white"}`}
@@ -1591,7 +1598,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
 
       {modalInforme && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={()=>setModalInforme(null)}>
-          <div className="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto" onClick={e=>e.stopPropagation()}>
+          <div className="bg-zinc-900 border border-zinc-700/60 rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto shadow-2xl shadow-black/60" onClick={e=>e.stopPropagation()}>
             <div className="px-6 py-4 border-b border-zinc-800 flex items-start justify-between sticky top-0 bg-zinc-900 z-10">
               <div>
                 <div className="text-xs text-zinc-600 uppercase tracking-wider">Análisis IA guardado</div>
@@ -2936,7 +2943,7 @@ function KanbanCard({ empresa, onCambiarEtapa, onAbrirModal }) {
   const sc = empresa.score;
   const scColor = sc>=65?"#639922":sc>=35?"#BA7517":sc!==null?"#E24B4A":null;
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 mb-2 hover:border-zinc-600 transition-all"
+    <div className="bg-zinc-900/80 border border-zinc-800/60 rounded-xl p-3 mb-2 hover:border-zinc-600/60 hover:bg-zinc-800/40 transition-all"
       style={alerta?{borderColor:"rgba(226,75,74,0.4)"}:{}}>
       <div className="cursor-pointer mb-2" onClick={()=>onAbrirModal(empresa)}>
         <div className="text-xs font-semibold text-white leading-snug truncate">{empresa.nombre}</div>
@@ -2970,14 +2977,14 @@ function PipelineView({ empresas, setEmpresas, onAbrirModal }) {
   const filtradas = busqueda.trim() ? empresas.filter(e=>e.nombre?.toLowerCase().includes(busqueda.toLowerCase())) : empresas;
   return (
     <div>
-      <div className="mb-4">
-        <h1 className="text-2xl font-black text-white mb-1">Pipeline</h1>
-        <p className="text-zinc-500 text-sm">{empresas.length} empresas · {empresas.filter(e=>e.estatus==="caliente").length} calientes</p>
+      <div className="mb-5">
+        <h1 className="text-3xl font-black text-white tracking-tight">Pipeline</h1>
+        <p className="text-zinc-500 text-sm mt-0.5">{empresas.length} empresas · {empresas.filter(e=>e.estatus==="caliente").length} calientes</p>
       </div>
       <div className="mb-4">
         <input value={busqueda} onChange={e=>setBusqueda(e.target.value)}
-          placeholder="🔍 Buscar empresa por nombre..."
-          className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-amber-500"/>
+          placeholder="Buscar empresa por nombre..."
+          className="w-full bg-zinc-900 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-amber-500/50 transition-colors placeholder-zinc-600"/>
       </div>
       <div className="overflow-x-auto pb-4">
         <div className="flex gap-3" style={{minWidth:"max-content"}}>
@@ -2985,14 +2992,14 @@ function PipelineView({ empresas, setEmpresas, onAbrirModal }) {
             const items = filtradas.filter(e=>(e.etapa||"sin_contactar")===etapa.key);
             return (
               <div key={etapa.key} style={{width:"220px",flexShrink:0}}>
-                <div className="flex items-center justify-between px-3 py-2 rounded-xl mb-3"
-                  style={{background:etapa.bg,border:`0.5px solid ${etapa.border}`}}>
-                  <span className="text-xs font-semibold" style={{color:etapa.color}}>{etapa.label}</span>
-                  <span className="text-xs px-1.5 py-0.5 rounded-md font-medium" style={{background:etapa.border,color:etapa.color}}>{items.length}</span>
+                <div className="flex items-center justify-between px-3 py-2.5 rounded-xl mb-3"
+                  style={{background:etapa.bg,border:`1px solid ${etapa.border}`}}>
+                  <span className="text-xs font-bold uppercase tracking-wider" style={{color:etapa.color}}>{etapa.label}</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full font-bold" style={{background:etapa.color+"22",color:etapa.color}}>{items.length}</span>
                 </div>
-                <div className="max-h-[65vh] overflow-y-auto pr-1">
+                <div className="max-h-[65vh] overflow-y-auto pr-1 space-y-0">
                   {items.map(e=><KanbanCard key={e.id} empresa={e} onCambiarEtapa={cambiarEtapa} onAbrirModal={onAbrirModal}/>)}
-                  {items.length===0&&<div className="text-center text-zinc-800 text-xs py-8 border border-dashed border-zinc-800 rounded-xl">Sin empresas</div>}
+                  {items.length===0&&<div className="text-center text-zinc-700 text-xs py-10 border border-dashed border-zinc-800/60 rounded-xl">Sin empresas</div>}
                 </div>
               </div>
             );
@@ -3183,40 +3190,49 @@ export default function App() {
   return (
     <div className="min-h-screen bg-zinc-950" style={{fontFamily:"'DM Sans',system-ui,sans-serif"}}>
       {/* Sidebar */}
-      <div className="fixed left-0 top-0 h-full w-56 bg-zinc-900 border-r border-zinc-800 z-20 flex flex-col hidden lg:flex">
-        <div className="px-5 py-5 border-b border-zinc-800">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-amber-500 flex items-center justify-center text-black font-black text-sm">P</div>
+      <div className="fixed left-0 top-0 h-full w-56 bg-zinc-900 border-r border-zinc-800/60 z-20 flex flex-col hidden lg:flex">
+        <div className="px-5 py-5 border-b border-zinc-800/60">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-black font-black text-sm shadow-lg shadow-amber-500/20">Á</div>
             <div>
-              <div className="text-white font-bold text-sm leading-none">Ágata ProspectorCRM</div>
-              <div className="text-zinc-600 text-xs mt-0.5">by Xending</div>
+              <div className="text-white font-bold text-sm leading-tight">Ágata CRM</div>
+              <div className="text-zinc-500 text-xs mt-0.5">by Xending</div>
             </div>
           </div>
         </div>
-        <nav className="p-3 flex-1 space-y-1">
+        <nav className="p-3 flex-1 space-y-0.5">
           {NAV.map(n=>(
             <button key={n.id} onClick={()=>setVista(n.id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${vista===n.id?"bg-zinc-800 text-white":"text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800/50"}`}>
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                vista===n.id
+                  ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                  : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent"
+              }`}>
               <span className="text-base">{n.icon}</span>
               {n.label}
-              {n.id==="crm"&&<span className="ml-auto text-xs bg-zinc-700 text-zinc-400 px-1.5 py-0.5 rounded-md">{empresas.length}</span>}
+              {n.id==="crm"&&<span className={`ml-auto text-xs px-1.5 py-0.5 rounded-md ${vista==="crm"?"bg-amber-500/20 text-amber-400":"bg-zinc-800 text-zinc-500"}`}>{empresas.length}</span>}
             </button>
           ))}
         </nav>
-        <div className="px-5 py-4 border-t border-zinc-800">
-          <div className="text-xs text-zinc-700">Fernando Arroyo C.</div>
-          <div className="text-xs text-zinc-800">Xending Global Payments</div>
+        <div className="px-5 py-4 border-t border-zinc-800/60">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-zinc-700 flex items-center justify-center text-xs font-bold text-zinc-300">FA</div>
+            <div>
+              <div className="text-xs text-zinc-300 font-medium">Fernando Arroyo C.</div>
+              <div className="text-xs text-zinc-600">Xending Global Payments</div>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Mobile nav */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-zinc-900/95 backdrop-blur border-t border-zinc-800 z-20">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-zinc-900/98 backdrop-blur-xl border-t border-zinc-800/60 z-20">
         <div className="flex">
           {NAV.map(n=>(
             <button key={n.id} onClick={()=>setVista(n.id)}
-              className={`flex-1 flex flex-col items-center gap-1 py-3 text-xs transition-colors ${vista===n.id?"text-amber-400":"text-zinc-600"}`}>
-              <span className="text-lg">{n.icon}</span>
-              <span>{n.label}</span>
+              className={`flex-1 flex flex-col items-center gap-1 py-3 text-xs transition-all ${vista===n.id?"text-amber-400":"text-zinc-600 hover:text-zinc-400"}`}>
+              <span className={`text-lg transition-transform ${vista===n.id?"scale-110":""}`}>{n.icon}</span>
+              <span className="font-medium">{n.label}</span>
             </button>
           ))}
         </div>
@@ -3224,7 +3240,7 @@ export default function App() {
 
       {/* Main content */}
       <div className="lg:pl-56 pb-20 lg:pb-0">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 lg:py-10">
           {vista==="dashboard" && <Dashboard empresas={empresas} setVista={setVista} onAbrirEmpresa={abrirEmpresaDesdeDashboard}/>}
           {vista==="crm" && <CRMView empresas={empresas} setEmpresas={setEmpresasConSync} onAbrirIA={abrirIAconEmpresa} empresaInicial={empresaDesdeDB} onClearEmpresaInicial={()=>setEmpresaDesdeDB(null)}/>}
           {vista==="pipeline" && <PipelineViewWrapper empresas={empresas} setEmpresas={setEmpresas} setEmpresasConSync={setEmpresasConSync}/>}
@@ -3235,18 +3251,22 @@ export default function App() {
 
       {/* Toast */}
       {toast && (
-        <div className="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 bg-zinc-800 border border-zinc-700 rounded-2xl px-6 py-3 text-sm text-white shadow-2xl z-50"
-          style={{animation:"fadeUp 0.3s ease"}}>
+        <div className="fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 bg-zinc-800/95 backdrop-blur-sm border border-zinc-700/60 rounded-2xl px-5 py-3 text-sm text-white shadow-2xl shadow-black/50 z-50 flex items-center gap-2"
+          style={{animation:"fadeUp 0.25s ease"}}>
           {toast}
         </div>
       )}
 
       <style>{`
-        @keyframes fadeUp{from{opacity:0;transform:translateY(8px) translateX(-50%)}to{opacity:1;transform:translateY(0) translateX(-50%)}}
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;900&display=swap');
+        @keyframes fadeUp{from{opacity:0;transform:translateY(10px) translateX(-50%)}to{opacity:1;transform:translateY(0) translateX(-50%)}}
         *{box-sizing:border-box}
-        ::-webkit-scrollbar{width:4px;height:4px}
+        ::-webkit-scrollbar{width:3px;height:3px}
         ::-webkit-scrollbar-track{background:transparent}
-        ::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:4px}
+        ::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:99px}
+        ::-webkit-scrollbar-thumb:hover{background:#52525b}
+        input[type="checkbox"]{accent-color:#f59e0b}
+        select{cursor:pointer}
       `}</style>
     </div>
   );
