@@ -989,12 +989,15 @@ function WidgetFX() {
 
   return (
     <div className="bg-zinc-900 border border-zinc-800 rounded-2xl px-5 py-4">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">💱 Tipo de cambio</span>
-          <span className="text-xs text-zinc-700">· {datos.fuente} · {datos.hora}</span>
+      <div className="flex items-start justify-between mb-3 gap-3">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">💱 Tipo de cambio</span>
+            <span className="text-xs text-zinc-700">· {datos.fuente} · {datos.hora}</span>
+          </div>
+          <p className="text-xs text-zinc-600 italic">Tipo de cambio informativo, favor de validar en fuentes oficiales antes de pactar operaciones.</p>
         </div>
-        <button onClick={cargar} className="text-xs text-zinc-600 hover:text-amber-400 transition-colors" title="Actualizar">↻</button>
+        <button onClick={cargar} className="text-xs text-zinc-600 hover:text-amber-400 transition-colors shrink-0 mt-0.5" title="Actualizar">↻</button>
       </div>
       <div className="grid grid-cols-3 gap-3">
         {/* USD/MXN */}
