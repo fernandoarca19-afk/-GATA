@@ -158,6 +158,82 @@ app.post('/api/empresas/bulk', async (req, res) => {
   }
 });
 
+// ── Proxy FX: tipo de cambio en tiempo real via Wise ──
+app.get('/api/fx', async (req, res) => {
+  const fetchRate = (source, target) => new Promise((resolve) => {
+    const options = {
+      hostname: 'wise.com',
+      path: `/rates/live?source=${source}&target=${target}`,
+      method: 'GET',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; AgataFX/1.0)',
+        'Accept': 'application/json',
+      }
+    };
+    const request = https.request(options, (r) => {
+      let data = '';
+      r.on('data', chunk => data += chunk);
+      r.on('end', () => {
+        try { resolve(JSON.parse(data)); }
+        catch { resolve(null); }
+      });
+    });
+    request.on('error', () => resolve(null));
+    request.end();
+  });
+
+  try {
+    const [usdMxn, eurMxn, usdEur] = await Promise.all([
+      fetchRate('USD', 'MXN'),
+      fetchRate('EUR', 'MXN'),
+      fetchRate('USD', 'EUR'),
+    ]);
+
+    if (usdMxn?.rate && eurMxn?.rate && usdEur?.rate) {
+      return res.json({
+        usdMxn: usdMxn.rate,
+        eurMxn: eurMxn.rate,
+        usdEur: usdEur.rate,
+        fuente: 'Wise',
+        ts: Date.now()
+      });
+    }
+
+    // Fallback: ExchangeRate-API
+    const fallback = await new Promise((resolve) => {
+      const options = {
+        hostname: 'open.er-api.com',
+        path: '/v6/latest/USD',
+        method: 'GET',
+        headers: { 'Accept': 'application/json' }
+      };
+      const r = https.request(options, (res) => {
+        let data = '';
+        res.on('data', chunk => data += chunk);
+        res.on('end', () => { try { resolve(JSON.parse(data)); } catch { resolve(null); } });
+      });
+      r.on('error', () => resolve(null));
+      r.end();
+    });
+
+    if (fallback?.result === 'success') {
+      const mxn = fallback.rates.MXN;
+      const eur = fallback.rates.EUR;
+      return res.json({
+        usdMxn: mxn,
+        eurMxn: mxn / eur,
+        usdEur: 1 / eur,
+        fuente: 'ExchangeRate-API',
+        ts: Date.now()
+      });
+    }
+
+    res.status(503).json({ error: 'No se pudo obtener tipo de cambio' });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ── Proxy hacia Anthropic ──
 app.post('/api/analyze', (req, res) => {
   const body = JSON.stringify(req.body);

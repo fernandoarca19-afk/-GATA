@@ -927,28 +927,21 @@ function WidgetFX() {
   const cargar = async () => {
     setLoading(true); setError(false);
     try {
-      // Fuente 1: Wise — tipo de cambio medio de mercado, muy preciso
-      const [r1, r2, r3] = await Promise.all([
-        fetch("https://wise.com/rates/live?source=USD&target=MXN"),
-        fetch("https://wise.com/rates/live?source=EUR&target=MXN"),
-        fetch("https://wise.com/rates/live?source=USD&target=EUR"),
-      ]);
-      const [d1, d2, d3] = await Promise.all([r1.json(), r2.json(), r3.json()]);
-      if (d1.rate && d2.rate && d3.rate) {
+      // Consumir el proxy de Railway — sin CORS, accede a Wise server-side
+      const res = await fetch(`${BACKEND_URL}/api/fx`);
+      const data = await res.json();
+      if (data.usdMxn && data.eurMxn) {
         setDatos({
-          usdMxn: d1.rate,
-          eurMxn: d2.rate,
-          usdEur: d3.rate,
-          fuente: "Wise",
+          usdMxn: data.usdMxn,
+          eurMxn: data.eurMxn,
+          usdEur: data.usdEur,
+          fuente: data.fuente || "Wise",
           hora: new Date().toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit" }),
         });
         setUltimaAct(new Date());
-        setLoading(false);
-        return;
-      }
-      throw new Error("sin datos Wise");
+      } else throw new Error("sin datos");
     } catch {
-      // Fallback 1: ExchangeRate-API
+      // Fallback directo desde el navegador
       try {
         const res = await fetch("https://open.er-api.com/v6/latest/USD");
         const data = await res.json();
@@ -960,32 +953,11 @@ function WidgetFX() {
             eurMxn: mxn / eur,
             usdEur: 1 / eur,
             fuente: "ExchangeRate-API",
-            hora: new Date(data.time_last_update_unix * 1000).toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit" }),
+            hora: new Date().toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit" }),
           });
           setUltimaAct(new Date());
-          setLoading(false);
-          return;
-        }
-        throw new Error();
-      } catch {
-        // Fallback 2: FXRates
-        try {
-          const res2 = await fetch("https://api.fxratesapi.com/latest?currencies=MXN,EUR&base=USD&resolution=1m&amount=1&places=4&format=json");
-          const d2 = await res2.json();
-          if (d2.success) {
-            const mxn = d2.rates.MXN;
-            const eur = d2.rates.EUR;
-            setDatos({
-              usdMxn: mxn,
-              eurMxn: mxn / eur,
-              usdEur: 1 / eur,
-              fuente: "FXRates",
-              hora: new Date().toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit" }),
-            });
-            setUltimaAct(new Date());
-          } else throw new Error();
-        } catch { setError(true); }
-      }
+        } else throw new Error();
+      } catch { setError(true); }
     }
     setLoading(false);
   };
