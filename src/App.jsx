@@ -3070,11 +3070,13 @@ function CalendarioView({ empresas }) {
             const esHoy = dia.toDateString() === hoy.toDateString();
             const eventos = eventosEnFecha(dia);
             return (
-              <div key={i} className={`bg-zinc-900 min-h-24 p-2 flex flex-col gap-1 hover-cell ${!esMesActual ? "opacity-30" : ""}`}>
+              <div key={i}
+                onClick={() => esMesActual && eventos.length === 0 && abrirNuevo(dia)}
+                className={`bg-zinc-900 min-h-24 p-2 flex flex-col gap-1 ${!esMesActual ? "opacity-30" : "cursor-pointer hover:bg-zinc-800/30 transition-colors"}`}>
                 <div className="flex items-center justify-between mb-1">
                   <button
-                    onClick={() => esMesActual && abrirNuevo(dia)}
-                    className="w-5 h-5 flex items-center justify-center rounded text-zinc-700 hover:text-amber-400 hover:bg-zinc-800 transition-all opacity-0 group-hover:opacity-100 text-xs font-bold"
+                    onClick={e => { e.stopPropagation(); esMesActual && abrirNuevo(dia); }}
+                    className={`w-5 h-5 flex items-center justify-center rounded hover:text-amber-400 hover:bg-zinc-700 transition-all text-xs font-bold ${esMesActual ? "text-zinc-600" : "invisible"}`}
                     title="Agregar recordatorio">+</button>
                   <div className={`w-7 h-7 flex items-center justify-center rounded-full text-xs font-bold ${
                     esHoy ? "bg-amber-500 text-black" : "text-zinc-400"
@@ -3083,7 +3085,7 @@ function CalendarioView({ empresas }) {
                 {eventos.slice(0, 3).map((ev, j) => {
                   const c = colorEvento(ev);
                   return (
-                    <button key={j} onClick={() => setModalEvento(ev)}
+                    <button key={j} onClick={e => { e.stopPropagation(); setModalEvento(ev); }}
                       className="text-left px-1.5 py-0.5 rounded text-xs truncate w-full transition-opacity hover:opacity-80"
                       style={{ background: c.bg, border: `1px solid ${c.border}`, color: c.text }}>
                       {fmtHora(ev.fecha_programada)} {ev.empresaNombre}
@@ -3157,7 +3159,7 @@ function CalendarioView({ empresas }) {
                           abrirNuevo(f);
                           setNuevaHora(`${hora.toString().padStart(2,"0")}:00`);
                         }}
-                          className="w-full h-full absolute inset-0 opacity-0 group-hover:opacity-100 flex items-center justify-center text-zinc-700 hover:text-amber-400 transition-all text-xs font-bold">
+                          className="w-full h-full absolute inset-0 flex items-center justify-center text-zinc-700 hover:text-amber-400 transition-all text-xs font-bold">
                           +
                         </button>
                       )}
