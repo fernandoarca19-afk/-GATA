@@ -3348,6 +3348,11 @@ function CalendarioView({ empresas }) {
     </div>
   );
 }
+
+// ─────────────────────────────────────────────
+// PIPELINE KANBAN VIEW
+// ─────────────────────────────────────────────
+function KanbanCard({ empresa, onCambiarEtapa, onAbrirModal }) {
   const [interacciones, setInteracciones] = useState(null);
   useEffect(() => {
     if (!empresa.id) return;
