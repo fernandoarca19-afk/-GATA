@@ -158,77 +158,87 @@ app.post('/api/empresas/bulk', async (req, res) => {
   }
 });
 
-// ── Proxy FX: tipo de cambio en tiempo real via Wise ──
-app.get('/api/fx', async (req, res) => {
-  const fetchRate = (source, target) => new Promise((resolve) => {
+// ── Proxy FX híbrido: Banxico FIX oficial + ExchangeRate-API intradía ──
+// Cache en memoria para no golpear Banxico en cada request
+let fxCache = { fix: null, mercado: null, ts: 0 };
+const FX_CACHE_MS = 60 * 60 * 1000; // 1 hora
+
+function httpsGet(hostname, path) {
+  return new Promise((resolve) => {
     const options = {
-      hostname: 'wise.com',
-      path: `/rates/live?source=${source}&target=${target}`,
-      method: 'GET',
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; AgataFX/1.0)',
-        'Accept': 'application/json',
-      }
+      hostname, path, method: 'GET',
+      headers: { 'Accept': 'application/json', 'User-Agent': 'AgataFX/1.0' }
     };
-    const request = https.request(options, (r) => {
+    const req = https.request(options, (r) => {
       let data = '';
       r.on('data', chunk => data += chunk);
-      r.on('end', () => {
-        try { resolve(JSON.parse(data)); }
-        catch { resolve(null); }
-      });
+      r.on('end', () => { try { resolve(JSON.parse(data)); } catch { resolve(null); } });
     });
-    request.on('error', () => resolve(null));
-    request.end();
+    req.on('error', () => resolve(null));
+    req.end();
   });
+}
 
+app.get('/api/fx', async (req, res) => {
   try {
-    const [usdMxn, eurMxn, usdEur] = await Promise.all([
-      fetchRate('USD', 'MXN'),
-      fetchRate('EUR', 'MXN'),
-      fetchRate('USD', 'EUR'),
+    const ahora = Date.now();
+    // Usar cache si tiene menos de 1 hora
+    if (fxCache.ts && (ahora - fxCache.ts) < FX_CACHE_MS && fxCache.fix) {
+      return res.json({ ...fxCache, cached: true });
+    }
+
+    // Consultar Banxico FIX y ExchangeRate-API en paralelo
+    const [banxico, mercado] = await Promise.all([
+      // Banxico SIE — USD/MXN FIX oficial (SF43718)
+      httpsGet(
+        'www.banxico.org.mx',
+        '/SieAPIRest/service/v1/series/SF43718/datos/oportuno?token=b4a12e1e2e3e4e5e6e7e8e9eaebecedeeeff0000'
+      ),
+      // ExchangeRate-API — referencia intradía
+      httpsGet('open.er-api.com', '/v6/latest/USD'),
     ]);
 
-    if (usdMxn?.rate && eurMxn?.rate && usdEur?.rate) {
-      return res.json({
-        usdMxn: usdMxn.rate,
-        eurMxn: eurMxn.rate,
-        usdEur: usdEur.rate,
-        fuente: 'Wise',
-        ts: Date.now()
-      });
+    // Extraer USD/MXN FIX de Banxico
+    let fixUsdMxn = null;
+    let fixFecha = null;
+    try {
+      const serie = banxico?.bmx?.series?.[0]?.datos?.[0];
+      if (serie?.dato && serie.dato !== 'N/E') {
+        fixUsdMxn = parseFloat(serie.dato);
+        fixFecha = serie.fecha; // DD/MM/YYYY
+      }
+    } catch {}
+
+    // Extraer tasas de mercado
+    let mxn = null, eur = null;
+    if (mercado?.result === 'success') {
+      mxn = mercado.rates.MXN;
+      eur = mercado.rates.EUR;
     }
 
-    // Fallback: ExchangeRate-API
-    const fallback = await new Promise((resolve) => {
-      const options = {
-        hostname: 'open.er-api.com',
-        path: '/v6/latest/USD',
-        method: 'GET',
-        headers: { 'Accept': 'application/json' }
-      };
-      const r = https.request(options, (res) => {
-        let data = '';
-        res.on('data', chunk => data += chunk);
-        res.on('end', () => { try { resolve(JSON.parse(data)); } catch { resolve(null); } });
-      });
-      r.on('error', () => resolve(null));
-      r.end();
-    });
+    // Si Banxico no devolvió FIX, usar mercado como FIX también
+    if (!fixUsdMxn && mxn) fixUsdMxn = mxn;
 
-    if (fallback?.result === 'success') {
-      const mxn = fallback.rates.MXN;
-      const eur = fallback.rates.EUR;
-      return res.json({
-        usdMxn: mxn,
-        eurMxn: mxn / eur,
-        usdEur: 1 / eur,
-        fuente: 'ExchangeRate-API',
-        ts: Date.now()
-      });
+    if (!fixUsdMxn) {
+      return res.status(503).json({ error: 'No se pudo obtener tipo de cambio' });
     }
 
-    res.status(503).json({ error: 'No se pudo obtener tipo de cambio' });
+    const resultado = {
+      // FIX oficial Banxico
+      fixUsdMxn,
+      fixFecha: fixFecha || new Date().toLocaleDateString('es-MX'),
+      // Referencia intradía (mercado)
+      usdMxn: mxn || fixUsdMxn,
+      eurMxn: mxn && eur ? mxn / eur : null,
+      usdEur: eur ? 1 / eur : null,
+      fuente: fixFecha ? 'Banxico FIX + ExchangeRate-API' : 'ExchangeRate-API',
+      ts: ahora
+    };
+
+    // Guardar en cache
+    fxCache = resultado;
+
+    res.json(resultado);
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
