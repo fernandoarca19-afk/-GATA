@@ -1032,6 +1032,10 @@ function WidgetFX() {
               <div className="text-3xl font-black text-white">{fmt2(datos.fixUsdMxn)}</div>
               <div className="text-xs text-zinc-500 mt-0.5">{fmt4(datos.fixUsdMxn)}</div>
               <div className="text-xs text-zinc-600 mt-2 leading-relaxed">Tasa oficial para solventar obligaciones en USD pagaderas en México (DOF)</div>
+              <a href="https://www.banxico.org.mx/tipcamb/tipCamMIAction.do?idioma=sp" target="_blank" rel="noreferrer"
+                className="inline-flex items-center gap-1 mt-2 text-xs text-zinc-700 hover:text-amber-400 transition-colors">
+                Ver tabla oficial Banxico →
+              </a>
             </>
           ) : (
             <div className="text-xs text-zinc-600">Banxico publica el FIX en días hábiles bancarios</div>
