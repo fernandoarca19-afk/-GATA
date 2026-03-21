@@ -3121,6 +3121,7 @@ const NAV = [
   { id: "pipeline",   label: "Pipeline",        icon: "🗂️" },
   { id: "calendario", label: "Calendario",      icon: "📅" },
   { id: "ia",         label: "Calificador IA",  icon: "🤖" },
+  { id: "reporte",    label: "Reporte",         icon: "📄" },
   { id: "immex",      label: "Explorador IMMEX", icon: "🏭" },
 ];
 
@@ -3630,6 +3631,264 @@ function CalendarioView({ empresas }) {
 }
 
 // ─────────────────────────────────────────────
+// VIEW: REPORTE SEMANAL PDF
+// ─────────────────────────────────────────────
+function ReporteView({ empresas }) {
+  const [generando, setGenerando] = useState(false);
+  const [resumen, setResumen] = useState(null);
+  const [error, setError] = useState("");
+  const [periodo, setPeriodo] = useState("semana"); // semana | mes
+
+  const hoy = new Date();
+  const inicioSemana = new Date(hoy); inicioSemana.setDate(hoy.getDate() - 7);
+  const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+  const inicio = periodo === "semana" ? inicioSemana : inicioMes;
+
+  // Estadísticas locales (sin costo de API)
+  const stats = useMemo(() => {
+    const clasesCount = { A: 0, B: 0, C: 0, sin: 0 };
+    const fxCount = { inbound: 0, outbound: 0, mixto: 0, sin: 0 };
+    empresas.forEach(e => {
+      const c = CLASIFICACION_ABC(e);
+      if (c) clasesCount[c.clase]++;
+      else clasesCount.sin++;
+      const fx = e.analisis?.perfil_fx;
+      if (fx) fxCount[fx]++;
+      else fxCount.sin++;
+    });
+    return {
+      total: empresas.length,
+      calientes: empresas.filter(e => e.estatus === "caliente").length,
+      frios: empresas.filter(e => e.estatus === "frio").length,
+      contactados: empresas.filter(e => e.estatus === "contactado").length,
+      descartados: empresas.filter(e => e.estatus === "descartado").length,
+      conScore: empresas.filter(e => e.score !== null).length,
+      avgScore: empresas.filter(e => e.score !== null).length
+        ? Math.round(empresas.filter(e => e.score !== null).reduce((a, e) => a + e.score, 0) / empresas.filter(e => e.score !== null).length)
+        : null,
+      claseA: clasesCount.A, claseB: clasesCount.B, claseC: clasesCount.C,
+      fxInbound: fxCount.inbound, fxOutbound: fxCount.outbound, fxMixto: fxCount.mixto,
+      top5: [...empresas].filter(e => e.score !== null).sort((a, b) => b.score - a.score).slice(0, 5),
+    };
+  }, [empresas]);
+
+  const generarResumenIA = async () => {
+    setGenerando(true); setError(""); setResumen(null);
+    try {
+      const top5txt = stats.top5.map((e, i) =>
+        `${i+1}. ${e.nombre} — Score: ${e.score} | Clase: ${CLASIFICACION_ABC(e)?.clase || "—"} | FX: ${e.analisis?.perfil_fx || "sin análisis"} | Estatus: ${e.estatus}`
+      ).join("\n");
+
+      const prompt = `Eres analista de prospección para Xending Global Payments, fintech mexicana de divisas USD/MXN.
+Genera un reporte ejecutivo breve del pipeline comercial para el período: ${periodo === "semana" ? "última semana" : "mes actual"}.
+
+DATOS DEL PIPELINE:
+- Total empresas: ${stats.total}
+- Calientes: ${stats.calientes} | Contactados: ${stats.contactados} | Fríos: ${stats.frios} | Descartados: ${stats.descartados}
+- Score promedio IA: ${stats.avgScore ?? "N/A"}
+- Clase A: ${stats.claseA} | Clase B: ${stats.claseB} | Clase C: ${stats.claseC}
+- Perfil FX Inbound: ${stats.fxInbound} | Outbound: ${stats.fxOutbound} | Mixto: ${stats.fxMixto}
+
+TOP 5 PROSPECTOS:
+${top5txt}
+
+Genera un reporte ejecutivo en español con estas secciones:
+1. Resumen ejecutivo (2-3 oraciones)
+2. Highlights del pipeline (3-4 puntos clave)
+3. Oportunidades FX prioritarias (inbound vs outbound)
+4. Recomendaciones de acción (3 acciones concretas)
+5. Perspectiva para la próxima semana
+
+Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
+
+      const res = await fetch(`${BACKEND_URL}/api/analyze`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD },
+        body: JSON.stringify({
+          model: "claude-haiku-4-5-20251001",
+          max_tokens: 800,
+          messages: [{ role: "user", content: prompt }],
+        }),
+      });
+      const data = await res.json();
+      const textBlock = (data.content || []).filter(b => b.type === "text").pop();
+      if (textBlock?.text) setResumen(textBlock.text);
+      else throw new Error("Sin respuesta");
+    } catch(e) {
+      setError("No se pudo generar el resumen. Intenta de nuevo.");
+    }
+    setGenerando(false);
+  };
+
+  const exportarPDF = async () => {
+    const { jsPDF } = await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js");
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const W = 210, margin = 18, lineH = 6;
+    let y = 20;
+
+    // Header
+    doc.setFillColor(15, 15, 15);
+    doc.rect(0, 0, W, 30, "F");
+    doc.setTextColor(245, 158, 11);
+    doc.setFontSize(18); doc.setFont("helvetica", "bold");
+    doc.text("ÁGATA ProspectorCRM", margin, 14);
+    doc.setFontSize(9); doc.setFont("helvetica", "normal");
+    doc.setTextColor(160, 160, 160);
+    doc.text(`Reporte ${periodo === "semana" ? "semanal" : "mensual"} · ${hoy.toLocaleDateString("es-MX", {day:"numeric",month:"long",year:"numeric"})}`, margin, 21);
+    doc.text("Xending Global Payments — Fernando Arroyo C.", margin, 27);
+    y = 40;
+
+    // Stats cards
+    doc.setTextColor(30,30,30);
+    doc.setFontSize(11); doc.setFont("helvetica","bold");
+    doc.text("Resumen del Pipeline", margin, y); y += 8;
+
+    const cards = [
+      ["Total empresas", stats.total],
+      ["Calientes 🔥", stats.calientes],
+      ["Clase A ⭐", stats.claseA],
+      ["Score promedio", stats.avgScore ?? "—"],
+      ["FX Inbound 📥", stats.fxInbound],
+      ["FX Outbound 📤", stats.fxOutbound],
+    ];
+    const cW = (W - margin*2 - 10) / 3;
+    cards.forEach(([label, val], i) => {
+      const col = i % 3, row = Math.floor(i / 3);
+      const cx = margin + col * (cW + 5);
+      const cy = y + row * 20;
+      doc.setFillColor(245,245,245);
+      doc.roundedRect(cx, cy, cW, 16, 2, 2, "F");
+      doc.setFontSize(16); doc.setFont("helvetica","bold"); doc.setTextColor(15,15,15);
+      doc.text(String(val), cx + cW/2, cy + 9, { align: "center" });
+      doc.setFontSize(7); doc.setFont("helvetica","normal"); doc.setTextColor(100,100,100);
+      doc.text(label, cx + cW/2, cy + 14, { align: "center" });
+    });
+    y += 50;
+
+    // Top 5
+    doc.setFontSize(11); doc.setFont("helvetica","bold"); doc.setTextColor(30,30,30);
+    doc.text("Top 5 Prospectos por Score IA", margin, y); y += 7;
+    stats.top5.forEach((e, i) => {
+      const clase = CLASIFICACION_ABC(e)?.clase || "—";
+      doc.setFontSize(8); doc.setFont("helvetica","normal"); doc.setTextColor(30,30,30);
+      doc.text(`${i+1}. ${e.nombre.slice(0,40)}`, margin, y);
+      doc.text(`Score: ${e.score} | Clase ${clase} | ${e.estatus}`, margin + 100, y);
+      y += lineH;
+    });
+    y += 5;
+
+    // Resumen IA
+    if (resumen) {
+      doc.setFontSize(11); doc.setFont("helvetica","bold"); doc.setTextColor(30,30,30);
+      doc.text("Análisis IA del Pipeline", margin, y); y += 7;
+      doc.setFontSize(8); doc.setFont("helvetica","normal"); doc.setTextColor(50,50,50);
+      const lines = doc.splitTextToSize(resumen, W - margin * 2);
+      lines.forEach(line => {
+        if (y > 270) { doc.addPage(); y = 20; }
+        doc.text(line, margin, y); y += 5;
+      });
+    }
+
+    // Footer
+    doc.setFontSize(7); doc.setTextColor(150,150,150);
+    doc.text(`Generado por Ágata CRM · ${new Date().toLocaleString("es-MX")} · Xending Global Payments`, W/2, 290, { align: "center" });
+
+    doc.save(`Reporte_Agata_${hoy.toISOString().split("T")[0]}.pdf`);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-start justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-3xl font-black text-white tracking-tight">Reporte</h1>
+          <p className="text-zinc-500 text-sm mt-0.5">Resumen ejecutivo de tu pipeline · generación manual</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex border border-zinc-700/60 rounded-xl overflow-hidden text-xs">
+            <button onClick={()=>setPeriodo("semana")} className={`px-3 py-1.5 transition-colors ${periodo==="semana"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-zinc-300"}`}>Semana</button>
+            <button onClick={()=>setPeriodo("mes")} className={`px-3 py-1.5 transition-colors ${periodo==="mes"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-zinc-300"}`}>Mes</button>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats cards */}
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+        {[
+          { label: "Total", val: stats.total, color: "text-white" },
+          { label: "Calientes 🔥", val: stats.calientes, color: "text-orange-400" },
+          { label: "Clase A ⭐", val: stats.claseA, color: "text-green-400" },
+          { label: "Score prom.", val: stats.avgScore ?? "—", color: "text-amber-400" },
+          { label: "FX Inbound 📥", val: stats.fxInbound, color: "text-teal-400" },
+          { label: "FX Outbound 📤", val: stats.fxOutbound, color: "text-blue-400" },
+        ].map(({label, val, color}) => (
+          <div key={label} className="bg-zinc-900 border border-zinc-800/60 rounded-2xl p-4 text-center">
+            <div className={`text-2xl font-black ${color}`}>{val}</div>
+            <div className="text-xs text-zinc-500 mt-1">{label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Top 5 */}
+      <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl p-5">
+        <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-4">Top 5 prospectos por score</h2>
+        <div className="space-y-2">
+          {stats.top5.map((e, i) => {
+            const clase = CLASIFICACION_ABC(e);
+            return (
+              <div key={e.id} className="flex items-center gap-3 px-3 py-2.5 bg-zinc-800/40 rounded-xl">
+                <div className="text-xs text-zinc-600 font-bold w-5">#{i+1}</div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm text-white font-medium truncate">{e.nombre}</div>
+                  <div className="text-xs text-zinc-600">{e.sector} · {e.estado || "—"}</div>
+                </div>
+                {clase && <ClasificacionBadge empresa={e}/>}
+                <ScorePill score={e.score}/>
+                <EstatusBadge estatus={e.estatus}/>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Generador IA */}
+      <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-white">🤖 Análisis IA del pipeline</h2>
+            <p className="text-xs text-zinc-500 mt-0.5">~$0.02 USD por generación · solo cuando lo solicites</p>
+          </div>
+          <button onClick={generarResumenIA} disabled={generando}
+            className="px-5 py-2.5 text-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold rounded-xl transition-all">
+            {generando ? "⏳ Analizando..." : "✨ Generar análisis"}
+          </button>
+        </div>
+        {error && <p className="text-xs text-red-400">{error}</p>}
+        {resumen && (
+          <div className="bg-zinc-800/40 border border-zinc-700/40 rounded-xl p-4">
+            <pre className="text-sm text-zinc-300 whitespace-pre-wrap font-sans leading-relaxed">{resumen}</pre>
+          </div>
+        )}
+      </div>
+
+      {/* Exportar PDF */}
+      <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl p-5">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-white">📄 Exportar PDF</h2>
+            <p className="text-xs text-zinc-500 mt-0.5">Genera el reporte en PDF con estadísticas{resumen ? " + análisis IA" : " (sin análisis IA — genera primero si lo deseas)"}</p>
+          </div>
+          <button onClick={exportarPDF}
+            className="px-5 py-2.5 text-sm bg-zinc-700 hover:bg-zinc-600 text-white font-bold rounded-xl transition-all">
+            ↓ Descargar PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
 // PIPELINE KANBAN VIEW
 // ─────────────────────────────────────────────
 function KanbanCard({ empresa, onCambiarEtapa, onAbrirModal }) {
@@ -3957,6 +4216,7 @@ export default function App() {
           {vista==="pipeline" && <PipelineViewWrapper empresas={empresas} setEmpresas={setEmpresas} setEmpresasConSync={setEmpresasConSync}/>}
           {vista==="calendario" && <CalendarioView empresas={empresas}/>}
           {vista==="ia" && <IAView onGuardarEnCRM={agregarDesdeIA} defaultInput={iaInput}/>}
+          {vista==="reporte" && <ReporteView empresas={empresas}/>}
           {vista==="immex" && <IMMEXView immexData={immexData} setImmexData={setImmexData} immexMeta={immexMeta} setImmexMeta={setImmexMeta} empresas={empresas} onGuardarEnCRM={agregarDesdeIA} onAbrirIA={abrirIAconEmpresa} sugerenciasHistorial={sugerenciasHistorial} setSugerenciasHistorial={setSugerenciasHistorial}/>}
         </div>
       </div>
