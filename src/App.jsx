@@ -1158,6 +1158,168 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa }) {
 // ─────────────────────────────────────────────
 // VIEW: CRM (Módulo 1)
 // ─────────────────────────────────────────────
+// ─────────────────────────────────────────────
+// GENERADOR DE EMAIL IA
+// ─────────────────────────────────────────────
+function GeneradorEmailIA({ empresa }) {
+  const [abierto, setAbierto] = useState(false);
+  const [tono, setTono] = useState("profesional");
+  const [objetivo, setObjetivo] = useState("primer_contacto");
+  const [email, setEmail] = useState(null);
+  const [generando, setGenerando] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+
+  const TONOS = [
+    { key: "profesional", label: "Profesional" },
+    { key: "directo", label: "Directo y conciso" },
+    { key: "consultivo", label: "Consultivo" },
+  ];
+
+  const OBJETIVOS = [
+    { key: "primer_contacto", label: "Primer contacto" },
+    { key: "seguimiento", label: "Seguimiento" },
+    { key: "propuesta", label: "Presentar propuesta" },
+    { key: "reactivar", label: "Reactivar prospecto" },
+  ];
+
+  const generar = async () => {
+    setGenerando(true); setEmail(null);
+    try {
+      const perfil = empresa.analisis?.perfil_fx || "outbound";
+      const clase = empresa.analisis ? (empresa.score >= 72 ? "A" : empresa.score >= 45 ? "B" : "C") : "—";
+      const fx_vol = empresa.analisis?.fx_volumen_estimado || "";
+      const cargo = empresa.analisis?.cargo_objetivo || empresa.contacto || "Director de Finanzas";
+      const opener = empresa.analisis?.opener || "";
+      const sector = empresa.sector || "manufactura";
+
+      const prompt = `Genera un email de prospección B2B para la empresa "${empresa.nombre}" del sector ${sector}.
+
+Contexto de la empresa:
+- Perfil FX: ${perfil} (${perfil === "inbound" ? "recibe divisas, necesita vender USD" : perfil === "outbound" ? "paga en USD, necesita comprar divisas" : "flujo mixto de divisas"})
+- Volumen estimado: ${fx_vol || "no determinado"}
+- Score IA: ${empresa.score || "sin analizar"} / Clase ${clase}
+- Cargo objetivo: ${cargo}
+- Sector: ${sector}
+${opener ? `- Apertura sugerida: "${opener}"` : ""}
+${empresa.notas ? `- Contexto adicional: ${empresa.notas}` : ""}
+
+Tono del email: ${tono}
+Objetivo: ${OBJETIVOS.find(o=>o.key===objetivo)?.label}
+
+Somos Xending Global Payments — fintech mexicana especializada en cambio de divisas USD/MXN y EUR/MXN con tipos de cambio competitivos y operaciones rápidas.
+
+Genera el email en español. Responde SOLO con JSON:
+{
+  "asunto": "línea de asunto del email",
+  "cuerpo": "cuerpo completo del email con saludo, desarrollo y firma"
+}
+
+El email debe ser conciso (máx 150 palabras), personalizado al perfil FX de la empresa y con un CTA claro.`;
+
+      const res = await fetch(`${BACKEND_URL}/api/analyze`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD },
+        body: JSON.stringify({
+          model: "claude-haiku-4-5-20251001",
+          max_tokens: 600,
+          messages: [{ role: "user", content: prompt }],
+        }),
+      });
+      const data = await res.json();
+      const textBlock = (data.content || []).filter(b => b.type === "text").pop();
+      if (textBlock) {
+        const match = textBlock.text.replace(/```json|```/g,"").trim().match(/\{[\s\S]*\}/);
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          setEmail(parsed);
+        }
+      }
+    } catch(e) { console.warn(e); }
+    setGenerando(false);
+  };
+
+  const copiar = () => {
+    if (!email) return;
+    const texto = `Asunto: ${email.asunto}\n\n${email.cuerpo}`;
+    navigator.clipboard.writeText(texto);
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 2000);
+  };
+
+  if (!empresa.analisis && !empresa.score) return null;
+
+  return (
+    <div className="px-6 py-4 border-t border-zinc-800">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">✉️ Generador de email IA</span>
+          {empresa.analisis?.cargo_objetivo && (
+            <span className="text-xs text-zinc-600">→ {empresa.analisis.cargo_objetivo}</span>
+          )}
+        </div>
+        <button onClick={()=>setAbierto(!abierto)}
+          className="text-xs text-zinc-500 hover:text-amber-400 transition-colors">
+          {abierto ? "Ocultar ▲" : "Generar ▼"}
+        </button>
+      </div>
+
+      {abierto && (
+        <div className="space-y-3">
+          {/* Controles */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-zinc-600 block mb-1">Tono</label>
+              <select value={tono} onChange={e=>setTono(e.target.value)}
+                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500">
+                {TONOS.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-zinc-600 block mb-1">Objetivo</label>
+              <select value={objetivo} onChange={e=>setObjetivo(e.target.value)}
+                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500">
+                {OBJETIVOS.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <button onClick={generar} disabled={generando}
+            className="w-full px-4 py-2.5 text-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold rounded-xl transition-all">
+            {generando ? "⏳ Generando email..." : "✨ Generar email"}
+          </button>
+
+          {/* Resultado */}
+          {email && (
+            <div className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-zinc-700/40">
+                <div className="text-xs text-zinc-500 mb-0.5">Asunto</div>
+                <div className="text-sm font-semibold text-white">{email.asunto}</div>
+              </div>
+              <div className="px-4 py-3">
+                <div className="text-xs text-zinc-500 mb-1.5">Cuerpo</div>
+                <pre className="text-sm text-zinc-300 whitespace-pre-wrap font-sans leading-relaxed">{email.cuerpo}</pre>
+              </div>
+              <div className="px-4 py-3 border-t border-zinc-700/40 flex gap-2">
+                <button onClick={copiar}
+                  className={`flex-1 px-3 py-2 text-xs font-bold rounded-xl transition-all ${copiado ? "bg-green-500/20 text-green-400 border border-green-500/30" : "bg-zinc-700 hover:bg-zinc-600 text-white"}`}>
+                  {copiado ? "✅ Copiado" : "📋 Copiar todo"}
+                </button>
+                <button onClick={generar} disabled={generando}
+                  className="px-3 py-2 text-xs border border-zinc-600 hover:bg-zinc-700 text-zinc-400 hover:text-white rounded-xl transition-all">
+                  🔄 Regenerar
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// VIEW: CRM (Módulo 1)
+// ─────────────────────────────────────────────
 function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpresaInicial }) {
   const [busq, setBusq] = useState("");
   const [filtroE, setFiltroE] = useState("todos");
@@ -1800,6 +1962,9 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 </div>
               )}
             </div>
+
+            {/* Generador de email IA */}
+            <GeneradorEmailIA empresa={modalInforme} />
 
             {/* Botones */}
             <div className="px-6 py-4 border-t border-zinc-800 flex gap-2 flex-wrap">
@@ -2934,6 +3099,86 @@ const NAV = [
 
 
 // ─────────────────────────────────────────────
+// MODAL EVENTO CALENDARIO — editar/completar/eliminar
+// ─────────────────────────────────────────────
+function ModalEventoEditable({ evento, onClose, onUpdate, onDelete }) {
+  const [editando, setEditando] = useState(false);
+  const [nota, setNota] = useState(evento.nota || "");
+  const [guardando, setGuardando] = useState(false);
+
+  const guardar = async () => {
+    setGuardando(true);
+    try {
+      await apiFetch(`/api/interacciones/${evento.id}`, { method: "PUT", body: { nota: nota.trim() } });
+      onUpdate({ ...evento, nota: nota.trim() });
+    } catch(e) { console.warn(e); }
+    setGuardando(false);
+  };
+
+  const toggleCompletado = async () => {
+    const nuevo = !evento.completado;
+    try {
+      await apiFetch(`/api/interacciones/${evento.id}`, { method: "PUT", body: { completado: nuevo } });
+      onUpdate({ ...evento, completado: nuevo });
+    } catch(e) { console.warn(e); }
+  };
+
+  const eliminar = async () => {
+    if (!confirm("¿Eliminar este recordatorio?")) return;
+    try {
+      await apiFetch(`/api/interacciones/${evento.id}`, { method: "DELETE" });
+      onDelete(evento.id);
+    } catch(e) { console.warn(e); }
+  };
+
+  return (
+    <div className="px-5 py-4 space-y-3">
+      <div>
+        <div className="text-xs text-zinc-600 mb-0.5">Empresa</div>
+        <div className="text-white font-bold">{evento.empresaNombre}</div>
+      </div>
+      <div>
+        <div className="flex items-center justify-between mb-1">
+          <div className="text-xs text-zinc-600">Nota</div>
+          {!editando && <button onClick={()=>setEditando(true)} className="text-xs text-zinc-500 hover:text-amber-400 transition-colors">✎ Editar</button>}
+        </div>
+        {editando ? (
+          <div className="space-y-2">
+            <textarea value={nota} onChange={e=>setNota(e.target.value)} rows={3}
+              className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 resize-none"/>
+            <div className="flex gap-2 justify-end">
+              <button onClick={()=>{setEditando(false);setNota(evento.nota||"");}} className="px-3 py-1.5 text-xs text-zinc-400 hover:text-white">Cancelar</button>
+              <button onClick={guardar} disabled={guardando} className="px-4 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl disabled:opacity-50">
+                {guardando?"Guardando...":"Guardar"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="text-zinc-300 text-sm">{evento.nota}</div>
+        )}
+      </div>
+      <div>
+        <div className="text-xs text-zinc-600 mb-0.5">Fecha y hora</div>
+        <div className="text-zinc-300 text-sm">{new Date(evento.fecha_programada).toLocaleString("es-MX",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",hour12:true})}</div>
+      </div>
+      <div className="flex items-center justify-between pt-2 border-t border-zinc-800">
+        <button onClick={toggleCompletado}
+          className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
+            evento.completado
+              ? "bg-green-500/15 text-green-400 hover:bg-green-500/25"
+              : "bg-zinc-800 text-zinc-400 hover:text-green-400 hover:bg-green-500/10"
+          }`}>
+          {evento.completado ? "✅ Completado" : "○ Marcar completado"}
+        </button>
+        <button onClick={eliminar} className="px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/10 rounded-xl transition-all">
+          🗑 Eliminar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
 // VIEW: CALENDARIO
 // ─────────────────────────────────────────────
 function CalendarioView({ empresas }) {
@@ -3254,29 +3499,18 @@ function CalendarioView({ empresas }) {
               <div className="text-xs text-zinc-500 uppercase tracking-wider">⏰ Recordatorio</div>
               <button onClick={()=>setModalEvento(null)} className="text-zinc-500 hover:text-white text-xl">×</button>
             </div>
-            <div className="px-5 py-4 space-y-3">
-              <div>
-                <div className="text-xs text-zinc-600 mb-0.5">Empresa</div>
-                <div className="text-white font-bold">{modalEvento.empresaNombre}</div>
-              </div>
-              <div>
-                <div className="text-xs text-zinc-600 mb-0.5">Nota</div>
-                <div className="text-zinc-300 text-sm">{modalEvento.nota}</div>
-              </div>
-              <div>
-                <div className="text-xs text-zinc-600 mb-0.5">Fecha y hora</div>
-                <div className="text-zinc-300 text-sm">{new Date(modalEvento.fecha_programada).toLocaleString("es-MX",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",hour12:true})}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="text-xs text-zinc-600">Estado:</div>
-                {modalEvento.completado
-                  ? <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/15 text-green-400">✅ Completado</span>
-                  : new Date(modalEvento.fecha_programada) < new Date()
-                    ? <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/15 text-red-400">⚠️ Vencido</span>
-                    : <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">⏰ Pendiente</span>
-                }
-              </div>
-            </div>
+            <ModalEventoEditable
+              evento={modalEvento}
+              onClose={() => setModalEvento(null)}
+              onUpdate={(ev) => {
+                setInteracciones(prev => prev.map(i => i.id === ev.id ? { ...i, ...ev } : i));
+                setModalEvento(null);
+              }}
+              onDelete={(id) => {
+                setInteracciones(prev => prev.filter(i => i.id !== id));
+                setModalEvento(null);
+              }}
+            />
           </div>
         </div>
       )}
