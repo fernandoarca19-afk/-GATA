@@ -3676,28 +3676,37 @@ function ReporteView({ empresas }) {
     setGenerando(true); setError(""); setResumen(null);
     try {
       const top5txt = stats.top5.map((e, i) =>
-        `${i+1}. ${e.nombre.slice(0,35)} | Score:${e.score} Clase:${CLASIFICACION_ABC(e)?.clase||"—"} FX:${e.analisis?.perfil_fx||"—"} ${e.estatus}`
+        `${i+1}. ${e.nombre} — Score: ${e.score} | Clase: ${CLASIFICACION_ABC(e)?.clase || "—"} | FX: ${e.analisis?.perfil_fx || "sin análisis"} | Estatus: ${e.estatus}`
       ).join("\n");
 
-      const prompt = `Reporte pipeline ${periodo==="semana"?"semanal":"mensual"} — Xending Global Payments (divisas USD/MXN).
+      const prompt = `Eres analista de prospección para Xending Global Payments, fintech mexicana de divisas USD/MXN.
+Genera un reporte ejecutivo breve del pipeline comercial para el período: ${periodo === "semana" ? "última semana" : "mes actual"}.
 
-DATOS: Total:${stats.total} Calientes:${stats.calientes} Contactados:${stats.contactados} Fríos:${stats.frios} ScoreProm:${stats.avgScore??"-"} ClaseA:${stats.claseA} ClaseB:${stats.claseB} FXInbound:${stats.fxInbound} FXOutbound:${stats.fxOutbound} FXMixto:${stats.fxMixto}
+DATOS DEL PIPELINE:
+- Total empresas: ${stats.total}
+- Calientes: ${stats.calientes} | Contactados: ${stats.contactados} | Fríos: ${stats.frios} | Descartados: ${stats.descartados}
+- Score promedio IA: ${stats.avgScore ?? "N/A"}
+- Clase A: ${stats.claseA} | Clase B: ${stats.claseB} | Clase C: ${stats.claseC}
+- Perfil FX Inbound: ${stats.fxInbound} | Outbound: ${stats.fxOutbound} | Mixto: ${stats.fxMixto}
 
-TOP5:
+TOP 5 PROSPECTOS:
 ${top5txt}
 
-Genera reporte ejecutivo breve en español (máx 350 palabras):
-1. Resumen ejecutivo (2 oraciones)
-2. Highlights (3 puntos)
-3. Oportunidades FX prioritarias
-4. 3 acciones concretas para esta semana`;
+Genera un reporte ejecutivo en español con estas secciones:
+1. Resumen ejecutivo (2-3 oraciones)
+2. Highlights del pipeline (3-4 puntos clave)
+3. Oportunidades FX prioritarias (inbound vs outbound)
+4. Recomendaciones de acción (3 acciones concretas)
+5. Perspectiva para la próxima semana
+
+Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
 
       const res = await fetch(`${BACKEND_URL}/api/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD },
         body: JSON.stringify({
           model: "claude-haiku-4-5-20251001",
-          max_tokens: 450,
+          max_tokens: 700,
           messages: [{ role: "user", content: prompt }],
         }),
       });
@@ -3711,80 +3720,84 @@ Genera reporte ejecutivo breve en español (máx 350 palabras):
     setGenerando(false);
   };
 
-  const exportarPDF = async () => {
-    const { jsPDF } = await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js");
-    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-    const W = 210, margin = 18, lineH = 6;
-    let y = 20;
-
-    // Header
-    doc.setFillColor(15, 15, 15);
-    doc.rect(0, 0, W, 30, "F");
-    doc.setTextColor(245, 158, 11);
-    doc.setFontSize(18); doc.setFont("helvetica", "bold");
-    doc.text("ÁGATA ProspectorCRM", margin, 14);
-    doc.setFontSize(9); doc.setFont("helvetica", "normal");
-    doc.setTextColor(160, 160, 160);
-    doc.text(`Reporte ${periodo === "semana" ? "semanal" : "mensual"} · ${hoy.toLocaleDateString("es-MX", {day:"numeric",month:"long",year:"numeric"})}`, margin, 21);
-    doc.text("Xending Global Payments — Fernando Arroyo C.", margin, 27);
-    y = 40;
-
-    // Stats cards
-    doc.setTextColor(30,30,30);
-    doc.setFontSize(11); doc.setFont("helvetica","bold");
-    doc.text("Resumen del Pipeline", margin, y); y += 8;
-
-    const cards = [
-      ["Total empresas", stats.total],
-      ["Calientes 🔥", stats.calientes],
-      ["Clase A ⭐", stats.claseA],
-      ["Score promedio", stats.avgScore ?? "—"],
-      ["FX Inbound 📥", stats.fxInbound],
-      ["FX Outbound 📤", stats.fxOutbound],
-    ];
-    const cW = (W - margin*2 - 10) / 3;
-    cards.forEach(([label, val], i) => {
-      const col = i % 3, row = Math.floor(i / 3);
-      const cx = margin + col * (cW + 5);
-      const cy = y + row * 20;
-      doc.setFillColor(245,245,245);
-      doc.roundedRect(cx, cy, cW, 16, 2, 2, "F");
-      doc.setFontSize(16); doc.setFont("helvetica","bold"); doc.setTextColor(15,15,15);
-      doc.text(String(val), cx + cW/2, cy + 9, { align: "center" });
-      doc.setFontSize(7); doc.setFont("helvetica","normal"); doc.setTextColor(100,100,100);
-      doc.text(label, cx + cW/2, cy + 14, { align: "center" });
-    });
-    y += 50;
-
-    // Top 5
-    doc.setFontSize(11); doc.setFont("helvetica","bold"); doc.setTextColor(30,30,30);
-    doc.text("Top 5 Prospectos por Score IA", margin, y); y += 7;
-    stats.top5.forEach((e, i) => {
+  const exportarPDF = () => {
+    const fechaStr = hoy.toLocaleDateString("es-MX", { day:"numeric", month:"long", year:"numeric" });
+    const top5rows = stats.top5.map((e, i) => {
       const clase = CLASIFICACION_ABC(e)?.clase || "—";
-      doc.setFontSize(8); doc.setFont("helvetica","normal"); doc.setTextColor(30,30,30);
-      doc.text(`${i+1}. ${e.nombre.slice(0,40)}`, margin, y);
-      doc.text(`Score: ${e.score} | Clase ${clase} | ${e.estatus}`, margin + 100, y);
-      y += lineH;
-    });
-    y += 5;
+      const fx = e.analisis?.perfil_fx || "—";
+      return `<tr>
+        <td>${i+1}. ${e.nombre}</td>
+        <td style="text-align:center">${e.score}</td>
+        <td style="text-align:center">${clase}</td>
+        <td style="text-align:center">${fx}</td>
+        <td style="text-align:center">${e.estatus}</td>
+      </tr>`;
+    }).join("");
 
-    // Resumen IA
-    if (resumen) {
-      doc.setFontSize(11); doc.setFont("helvetica","bold"); doc.setTextColor(30,30,30);
-      doc.text("Análisis IA del Pipeline", margin, y); y += 7;
-      doc.setFontSize(8); doc.setFont("helvetica","normal"); doc.setTextColor(50,50,50);
-      const lines = doc.splitTextToSize(resumen, W - margin * 2);
-      lines.forEach(line => {
-        if (y > 270) { doc.addPage(); y = 20; }
-        doc.text(line, margin, y); y += 5;
-      });
-    }
+    const resumenHtml = resumen
+      ? resumen.split("\n").map(l => l.trim()
+          ? (l.match(/^\d\./) ? `<p style="font-weight:bold;margin:8px 0 4px">${l}</p>` : `<p style="margin:3px 0">${l}</p>`)
+          : "<br/>"
+        ).join("")
+      : "<p style='color:#888'>No se generó análisis IA en este reporte.</p>";
 
-    // Footer
-    doc.setFontSize(7); doc.setTextColor(150,150,150);
-    doc.text(`Generado por Ágata CRM · ${new Date().toLocaleString("es-MX")} · Xending Global Payments`, W/2, 290, { align: "center" });
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>Reporte Ágata — ${fechaStr}</title>
+<style>
+  @page { size: A4; margin: 18mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; font-size: 10px; color: #1a1a1a; margin: 0; }
+  .header { background: #0f0f0f; color: #f59e0b; padding: 14px 18px; margin-bottom: 20px; }
+  .header h1 { margin: 0; font-size: 20px; }
+  .header p { margin: 4px 0 0; color: #aaa; font-size: 9px; }
+  .section-title { font-size: 12px; font-weight: bold; color: #1a1a1a; border-bottom: 2px solid #f59e0b; padding-bottom: 4px; margin: 16px 0 10px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .stat-card { background: #f5f5f5; border-radius: 6px; padding: 10px; text-align: center; }
+  .stat-card .val { font-size: 22px; font-weight: bold; color: #0f0f0f; }
+  .stat-card .lbl { font-size: 8px; color: #666; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 9px; }
+  th { background: #f0f0f0; padding: 5px 8px; text-align: left; font-weight: bold; }
+  td { padding: 4px 8px; border-bottom: 1px solid #eee; }
+  .analisis { background: #fafafa; border: 1px solid #eee; border-radius: 6px; padding: 12px; font-size: 9.5px; line-height: 1.6; }
+  .footer { margin-top: 20px; text-align: center; font-size: 8px; color: #aaa; border-top: 1px solid #eee; padding-top: 8px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>ÁGATA ProspectorCRM</h1>
+  <p>Reporte ${periodo === "semana" ? "semanal" : "mensual"} · ${fechaStr} &nbsp;·&nbsp; Xending Global Payments — Fernando Arroyo C.</p>
+</div>
 
-    doc.save(`Reporte_Agata_${hoy.toISOString().split("T")[0]}.pdf`);
+<div class="section-title">Resumen del Pipeline</div>
+<div class="stats-grid">
+  <div class="stat-card"><div class="val">${stats.total}</div><div class="lbl">Total empresas</div></div>
+  <div class="stat-card"><div class="val" style="color:#ea580c">${stats.calientes}</div><div class="lbl">Calientes 🔥</div></div>
+  <div class="stat-card"><div class="val" style="color:#16a34a">${stats.claseA}</div><div class="lbl">Clase A ⭐</div></div>
+  <div class="stat-card"><div class="val" style="color:#d97706">${stats.avgScore ?? "—"}</div><div class="lbl">Score promedio</div></div>
+  <div class="stat-card"><div class="val" style="color:#0891b2">${stats.fxInbound}</div><div class="lbl">FX Inbound 📥</div></div>
+  <div class="stat-card"><div class="val" style="color:#7c3aed">${stats.fxOutbound}</div><div class="lbl">FX Outbound 📤</div></div>
+</div>
+
+<div class="section-title">Top 5 Prospectos por Score IA</div>
+<table>
+  <thead><tr><th>Empresa</th><th>Score</th><th>Clase</th><th>FX</th><th>Estatus</th></tr></thead>
+  <tbody>${top5rows}</tbody>
+</table>
+
+<div class="section-title">Análisis IA del Pipeline</div>
+<div class="analisis">${resumenHtml}</div>
+
+<div class="footer">Generado por Ágata CRM · ${new Date().toLocaleString("es-MX")} · Xending Global Payments</div>
+</body>
+</html>`;
+
+    const win = window.open("", "_blank");
+    win.document.write(html);
+    win.document.close();
+    win.onload = () => { win.focus(); win.print(); };
   };
 
   return (
@@ -3847,7 +3860,7 @@ Genera reporte ejecutivo breve en español (máx 350 palabras):
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold text-white">🤖 Análisis IA del pipeline</h2>
-            <p className="text-xs text-zinc-500 mt-0.5">~$0.01 USD por generación · solo cuando lo solicites</p>
+            <p className="text-xs text-zinc-500 mt-0.5">~$0.02 USD por generación · solo cuando lo solicites</p>
           </div>
           <button onClick={generarResumenIA} disabled={generando}
             className="px-5 py-2.5 text-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold rounded-xl transition-all">
