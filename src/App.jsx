@@ -3133,11 +3133,24 @@ function ModalEventoEditable({ evento, onClose, onUpdate, onDelete }) {
   const [nota, setNota] = useState(evento.nota || "");
   const [guardando, setGuardando] = useState(false);
 
+  // Fecha y hora editables
+  const fechaOrig = evento.fecha_programada ? new Date(evento.fecha_programada) : new Date();
+  const toInputDate = (d) => d.toISOString().split("T")[0];
+  const toInputTime = (d) => `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  const [fecha, setFecha] = useState(toInputDate(fechaOrig));
+  const [hora, setHora] = useState(toInputTime(fechaOrig));
+
   const guardar = async () => {
     setGuardando(true);
     try {
-      await apiFetch(`/api/interacciones/${evento.id}`, { method: "PUT", body: { nota: nota.trim() } });
-      onUpdate({ ...evento, nota: nota.trim() });
+      const [y,m,d] = fecha.split("-").map(Number);
+      const [hh,mm] = hora.split(":").map(Number);
+      const fechaProg = new Date(y, m-1, d, hh, mm, 0).toISOString();
+      await apiFetch(`/api/interacciones/${evento.id}`, {
+        method: "PUT",
+        body: { nota: nota.trim(), fecha_programada: fechaProg }
+      });
+      onUpdate({ ...evento, nota: nota.trim(), fecha_programada: fechaProg });
     } catch(e) { console.warn(e); }
     setGuardando(false);
   };
@@ -3164,30 +3177,34 @@ function ModalEventoEditable({ evento, onClose, onUpdate, onDelete }) {
         <div className="text-xs text-zinc-600 mb-0.5">Empresa</div>
         <div className="text-white font-bold">{evento.empresaNombre}</div>
       </div>
+      {/* Nota */}
       <div>
-        <div className="flex items-center justify-between mb-1">
-          <div className="text-xs text-zinc-600">Nota</div>
-          {!editando && <button onClick={()=>setEditando(true)} className="text-xs text-zinc-500 hover:text-amber-400 transition-colors">✎ Editar</button>}
+        <div className="text-xs text-zinc-600 mb-1">Nota</div>
+        <textarea value={nota} onChange={e=>setNota(e.target.value)} rows={3}
+          className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 resize-none"/>
+      </div>
+      {/* Fecha y hora */}
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <div className="text-xs text-zinc-600 mb-1">Fecha</div>
+          <input type="date" value={fecha} onChange={e=>setFecha(e.target.value)}
+            className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
         </div>
-        {editando ? (
-          <div className="space-y-2">
-            <textarea value={nota} onChange={e=>setNota(e.target.value)} rows={3}
-              className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 resize-none"/>
-            <div className="flex gap-2 justify-end">
-              <button onClick={()=>{setEditando(false);setNota(evento.nota||"");}} className="px-3 py-1.5 text-xs text-zinc-400 hover:text-white">Cancelar</button>
-              <button onClick={guardar} disabled={guardando} className="px-4 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl disabled:opacity-50">
-                {guardando?"Guardando...":"Guardar"}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="text-zinc-300 text-sm">{evento.nota}</div>
-        )}
+        <div>
+          <div className="text-xs text-zinc-600 mb-1">Hora</div>
+          <input type="time" value={hora} onChange={e=>setHora(e.target.value)}
+            className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+        </div>
       </div>
-      <div>
-        <div className="text-xs text-zinc-600 mb-0.5">Fecha y hora</div>
-        <div className="text-zinc-300 text-sm">{new Date(evento.fecha_programada).toLocaleString("es-MX",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",hour12:true})}</div>
+      {/* Guardar */}
+      <div className="flex gap-2 justify-end">
+        <button onClick={onClose} className="px-3 py-1.5 text-xs text-zinc-400 hover:text-white transition-colors">Cancelar</button>
+        <button onClick={guardar} disabled={guardando}
+          className="px-4 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl disabled:opacity-50 transition-all">
+          {guardando ? "Guardando..." : "Guardar cambios"}
+        </button>
       </div>
+      {/* Toggle completado + eliminar */}
       <div className="flex items-center justify-between pt-2 border-t border-zinc-800">
         <button onClick={toggleCompletado}
           className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
