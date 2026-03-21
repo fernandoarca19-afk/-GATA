@@ -3,7 +3,31 @@ const cors = require('cors');
 const https = require('https');
 
 const app = express();
-app.use(cors());
+
+// ── CORS explícito — acepta Vercel, preview deploys y localhost ──
+const ALLOWED_ORIGINS = [
+  'https://gata-psi.vercel.app',
+  'https://gata-psi.vercel.app/',
+  'http://localhost:5173',
+  'http://localhost:3000',
+];
+app.use(cors({
+  origin: (origin, callback) => {
+    // Permitir requests sin origin (Postman, Railway health checks)
+    if (!origin) return callback(null, true);
+    // Permitir cualquier subdominio de vercel.app para preview deploys
+    if (origin.endsWith('.vercel.app') || ALLOWED_ORIGINS.includes(origin)) {
+      return callback(null, true);
+    }
+    callback(new Error(`CORS bloqueado: ${origin}`));
+  },
+  credentials: true,
+  methods: ['GET','POST','PUT','DELETE','OPTIONS'],
+  allowedHeaders: ['Content-Type','x-app-password','Authorization'],
+}));
+// Responder preflight OPTIONS en todas las rutas
+app.options('*', cors());
+
 app.use(express.json({ limit: '10mb' }));
 
 // ── Variables de entorno ──
@@ -22,8 +46,9 @@ if (!API_KEY) {
 app.get('/',       (req, res) => res.json({ status: 'ok', app: 'Agata CRM' }));
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
-// ── Middleware: verificar password ──
+// ── Middleware: verificar password (excluye /api/fx que es público) ──
 app.use('/api', (req, res, next) => {
+  if (req.path === '/fx') return next(); // tipo de cambio es público
   if (APP_PASSWORD && req.headers['x-app-password'] !== APP_PASSWORD) {
     return res.status(401).json({ error: 'No autorizado' });
   }
