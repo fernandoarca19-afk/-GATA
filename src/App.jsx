@@ -3676,37 +3676,28 @@ function ReporteView({ empresas }) {
     setGenerando(true); setError(""); setResumen(null);
     try {
       const top5txt = stats.top5.map((e, i) =>
-        `${i+1}. ${e.nombre} — Score: ${e.score} | Clase: ${CLASIFICACION_ABC(e)?.clase || "—"} | FX: ${e.analisis?.perfil_fx || "sin análisis"} | Estatus: ${e.estatus}`
+        `${i+1}. ${e.nombre.slice(0,35)} | Score:${e.score} Clase:${CLASIFICACION_ABC(e)?.clase||"—"} FX:${e.analisis?.perfil_fx||"—"} ${e.estatus}`
       ).join("\n");
 
-      const prompt = `Eres analista de prospección para Xending Global Payments, fintech mexicana de divisas USD/MXN.
-Genera un reporte ejecutivo breve del pipeline comercial para el período: ${periodo === "semana" ? "última semana" : "mes actual"}.
+      const prompt = `Reporte pipeline ${periodo==="semana"?"semanal":"mensual"} — Xending Global Payments (divisas USD/MXN).
 
-DATOS DEL PIPELINE:
-- Total empresas: ${stats.total}
-- Calientes: ${stats.calientes} | Contactados: ${stats.contactados} | Fríos: ${stats.frios} | Descartados: ${stats.descartados}
-- Score promedio IA: ${stats.avgScore ?? "N/A"}
-- Clase A: ${stats.claseA} | Clase B: ${stats.claseB} | Clase C: ${stats.claseC}
-- Perfil FX Inbound: ${stats.fxInbound} | Outbound: ${stats.fxOutbound} | Mixto: ${stats.fxMixto}
+DATOS: Total:${stats.total} Calientes:${stats.calientes} Contactados:${stats.contactados} Fríos:${stats.frios} ScoreProm:${stats.avgScore??"-"} ClaseA:${stats.claseA} ClaseB:${stats.claseB} FXInbound:${stats.fxInbound} FXOutbound:${stats.fxOutbound} FXMixto:${stats.fxMixto}
 
-TOP 5 PROSPECTOS:
+TOP5:
 ${top5txt}
 
-Genera un reporte ejecutivo en español con estas secciones:
-1. Resumen ejecutivo (2-3 oraciones)
-2. Highlights del pipeline (3-4 puntos clave)
-3. Oportunidades FX prioritarias (inbound vs outbound)
-4. Recomendaciones de acción (3 acciones concretas)
-5. Perspectiva para la próxima semana
-
-Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
+Genera reporte ejecutivo breve en español (máx 350 palabras):
+1. Resumen ejecutivo (2 oraciones)
+2. Highlights (3 puntos)
+3. Oportunidades FX prioritarias
+4. 3 acciones concretas para esta semana`;
 
       const res = await fetch(`${BACKEND_URL}/api/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD },
         body: JSON.stringify({
           model: "claude-haiku-4-5-20251001",
-          max_tokens: 800,
+          max_tokens: 450,
           messages: [{ role: "user", content: prompt }],
         }),
       });
@@ -3856,7 +3847,7 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold text-white">🤖 Análisis IA del pipeline</h2>
-            <p className="text-xs text-zinc-500 mt-0.5">~$0.02 USD por generación · solo cuando lo solicites</p>
+            <p className="text-xs text-zinc-500 mt-0.5">~$0.01 USD por generación · solo cuando lo solicites</p>
           </div>
           <button onClick={generarResumenIA} disabled={generando}
             className="px-5 py-2.5 text-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold rounded-xl transition-all">
