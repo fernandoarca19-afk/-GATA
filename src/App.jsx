@@ -710,23 +710,29 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
 function PendientesHoy({ empresas, onAbrirEmpresa }) {
   const [pendientes, setPendientes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState("activos"); // activos | compactados
-  // Estados locales persistidos en localStorage
+  const [tab, setTab] = useState("activos");
   const [estados, setEstados] = useState(() => {
     try { return JSON.parse(localStorage.getItem("pendientes_estados") || "{}"); } catch { return {}; }
   });
+  const [modalPendiente, setModalPendiente] = useState(null); // para editar recordatorio inline
 
-  const getKey = (p) => p.tipo === "sin_contacto"
-    ? `sc_${p.empresa.id}`
-    : `rec_${p.interaccion?.id}`;
-
+  const getKey = (p) => p.tipo === "sin_contacto" ? `sc_${p.empresa.id}` : `rec_${p.interaccion?.id}`;
   const getEstado = (p) => estados[getKey(p)] || "activo";
-
   const setEstadoPendiente = (p, nuevoEstado) => {
     const key = getKey(p);
     const nuevo = { ...estados, [key]: nuevoEstado };
     setEstados(nuevo);
     try { localStorage.setItem("pendientes_estados", JSON.stringify(nuevo)); } catch {}
+  };
+
+  // Actualizar interacción en la lista local
+  const actualizarInteraccion = (id, cambios) => {
+    setPendientes(prev => prev.map(p =>
+      p.interaccion?.id === id ? { ...p, interaccion: { ...p.interaccion, ...cambios } } : p
+    ));
+  };
+  const eliminarInteraccion = (id) => {
+    setPendientes(prev => prev.filter(p => p.interaccion?.id !== id));
   };
 
   useEffect(() => {
@@ -858,7 +864,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
                 </span>
                 {/* Info */}
                 <div className="flex-1 min-w-0">
-                  <button onClick={() => onAbrirEmpresa(p.empresa)}
+                  <button onClick={() => p.interaccion ? setModalPendiente(p) : onAbrirEmpresa(p.empresa)}
                     className="text-sm font-medium text-amber-400 hover:text-amber-300 truncate block text-left transition-colors">
                     {p.empresa.nombre}
                   </button>
@@ -909,6 +915,27 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Modal inline editar recordatorio — sin cambiar de vista */}
+      {modalPendiente && modalPendiente.interaccion && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={()=>setModalPendiente(null)}>
+          <div className="bg-zinc-900 border border-zinc-700/60 rounded-2xl w-full max-w-sm shadow-2xl" onClick={e=>e.stopPropagation()}>
+            <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+              <div>
+                <div className="text-xs text-zinc-500 uppercase tracking-wider">⏰ Recordatorio</div>
+                <div className="text-white font-semibold text-sm mt-0.5">{modalPendiente.empresa.nombre}</div>
+              </div>
+              <button onClick={()=>setModalPendiente(null)} className="text-zinc-500 hover:text-white text-xl">×</button>
+            </div>
+            <ModalEventoEditable
+              evento={{ ...modalPendiente.interaccion, empresaNombre: modalPendiente.empresa.nombre }}
+              onClose={() => setModalPendiente(null)}
+              onUpdate={(ev) => { actualizarInteraccion(ev.id, ev); setModalPendiente(null); }}
+              onDelete={(id) => { eliminarInteraccion(id); setModalPendiente(null); }}
+            />
+          </div>
         </div>
       )}
     </div>
@@ -1072,8 +1099,8 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa }) {
           <p className="text-zinc-500 text-sm mt-1">{new Date().toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"})}</p>
         </div>
         <div className="text-right hidden sm:block">
-          <div className="text-xs text-zinc-600">Pipeline activo</div>
-          <div className="text-2xl font-black text-white">{empresas.filter(e=>e.estatus!=="descartado").length} <span className="text-sm font-normal text-zinc-500">prospectos</span></div>
+          <div className="text-xs text-zinc-600">Total empresas CRM</div>
+          <div className="text-2xl font-black text-white">{empresas.length} <span className="text-sm font-normal text-zinc-500">registradas</span></div>
         </div>
       </div>
 
