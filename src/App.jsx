@@ -735,45 +735,48 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
     setPendientes(prev => prev.filter(p => p.interaccion?.id !== id));
   };
 
+  const [recargando, setRecargando] = useState(false);
+
+  const cargar = useCallback(async () => {
+    setLoading(true);
+    try {
+      const muestra = empresas.slice(0, 50);
+      const resultados = await Promise.allSettled(
+        muestra.map(e => apiFetch(`/api/interacciones/${e.id}`).then(ints => ({ empresa: e, ints: Array.isArray(ints) ? ints : [] })))
+      );
+      const ahora = new Date();
+      const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+      const manana = new Date(hoy); manana.setDate(hoy.getDate() + 1);
+      const pasadoManana = new Date(hoy); pasadoManana.setDate(hoy.getDate() + 2);
+      const hace7 = new Date(hoy); hace7.setDate(hoy.getDate() - 7);
+      const items = [];
+      resultados.forEach(r => {
+        if (r.status !== "fulfilled") return;
+        const { empresa, ints } = r.value;
+        ints.filter(i => i.es_recordatorio && !i.completado && i.fecha_programada && new Date(i.fecha_programada) < hoy)
+          .forEach(i => items.push({ tipo: "vencido", empresa, interaccion: i, fecha: new Date(i.fecha_programada) }));
+        ints.filter(i => i.es_recordatorio && !i.completado && i.fecha_programada && new Date(i.fecha_programada) >= hoy && new Date(i.fecha_programada) < manana)
+          .forEach(i => items.push({ tipo: "hoy", empresa, interaccion: i, fecha: new Date(i.fecha_programada) }));
+        ints.filter(i => i.es_recordatorio && !i.completado && i.fecha_programada && new Date(i.fecha_programada) >= manana && new Date(i.fecha_programada) < pasadoManana)
+          .forEach(i => items.push({ tipo: "manana", empresa, interaccion: i, fecha: new Date(i.fecha_programada) }));
+        const ultActividad = ints.filter(i => !i.es_recordatorio).sort((a,b) => new Date(b.fecha) - new Date(a.fecha))[0];
+        const sinActividad = !ultActividad || new Date(ultActividad.fecha) < hace7;
+        if (sinActividad && empresa.estatus !== "descartado") {
+          const diasSin = ultActividad ? Math.floor((ahora - new Date(ultActividad.fecha)) / (1000*60*60*24)) : null;
+          items.push({ tipo: "sin_contacto", empresa, diasSin, fecha: ultActividad ? new Date(ultActividad.fecha) : null });
+        }
+      });
+      const orden = { vencido: 0, hoy: 1, manana: 2, sin_contacto: 3 };
+      items.sort((a, b) => orden[a.tipo] - orden[b.tipo] || (a.fecha && b.fecha ? a.fecha - b.fecha : 0));
+      setPendientes(items.slice(0, 40));
+    } catch(e) { console.warn(e); }
+    setLoading(false);
+  }, [empresas]);
+
   useEffect(() => {
-    const cargar = async () => {
-      setLoading(true);
-      try {
-        const muestra = empresas.slice(0, 50);
-        const resultados = await Promise.allSettled(
-          muestra.map(e => apiFetch(`/api/interacciones/${e.id}`).then(ints => ({ empresa: e, ints: Array.isArray(ints) ? ints : [] })))
-        );
-        const ahora = new Date();
-        const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
-        const manana = new Date(hoy); manana.setDate(hoy.getDate() + 1);
-        const pasadoManana = new Date(hoy); pasadoManana.setDate(hoy.getDate() + 2);
-        const hace7 = new Date(hoy); hace7.setDate(hoy.getDate() - 7);
-        const items = [];
-        resultados.forEach(r => {
-          if (r.status !== "fulfilled") return;
-          const { empresa, ints } = r.value;
-          ints.filter(i => i.es_recordatorio && !i.completado && i.fecha_programada && new Date(i.fecha_programada) < hoy)
-            .forEach(i => items.push({ tipo: "vencido", empresa, interaccion: i, fecha: new Date(i.fecha_programada) }));
-          ints.filter(i => i.es_recordatorio && !i.completado && i.fecha_programada && new Date(i.fecha_programada) >= hoy && new Date(i.fecha_programada) < manana)
-            .forEach(i => items.push({ tipo: "hoy", empresa, interaccion: i, fecha: new Date(i.fecha_programada) }));
-          ints.filter(i => i.es_recordatorio && !i.completado && i.fecha_programada && new Date(i.fecha_programada) >= manana && new Date(i.fecha_programada) < pasadoManana)
-            .forEach(i => items.push({ tipo: "manana", empresa, interaccion: i, fecha: new Date(i.fecha_programada) }));
-          const ultActividad = ints.filter(i => !i.es_recordatorio).sort((a,b) => new Date(b.fecha) - new Date(a.fecha))[0];
-          const sinActividad = !ultActividad || new Date(ultActividad.fecha) < hace7;
-          if (sinActividad && empresa.estatus !== "descartado") {
-            const diasSin = ultActividad ? Math.floor((ahora - new Date(ultActividad.fecha)) / (1000*60*60*24)) : null;
-            items.push({ tipo: "sin_contacto", empresa, diasSin, fecha: ultActividad ? new Date(ultActividad.fecha) : null });
-          }
-        });
-        const orden = { vencido: 0, hoy: 1, manana: 2, sin_contacto: 3 };
-        items.sort((a, b) => orden[a.tipo] - orden[b.tipo] || (a.fecha && b.fecha ? a.fecha - b.fecha : 0));
-        setPendientes(items.slice(0, 40));
-      } catch(e) { console.warn(e); }
-      setLoading(false);
-    };
     if (empresas.length > 0) cargar();
     else setLoading(false);
-  }, [empresas]);
+  }, [cargar]);
 
   const tipoCfg = {
     vencido:     { label: "Vencido",              color: "#E24B4A", bg: "rgba(226,75,74,0.1)",   border: "rgba(226,75,74,0.3)",   emoji: "⚠️" },
@@ -821,7 +824,11 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
       <div className="px-5 py-4 border-b border-zinc-800">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h2 className="text-sm font-semibold text-white">📋 Pendientes</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-white">📋 Pendientes</h2>
+              <button onClick={cargar} disabled={loading} title="Recargar pendientes"
+                className="text-zinc-600 hover:text-amber-400 transition-colors text-sm disabled:opacity-40">↻</button>
+            </div>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
               {contadores.vencidos > 0     && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(226,75,74,0.15)",color:"#E24B4A"}}>⚠️ {contadores.vencidos} vencido{contadores.vencidos>1?"s":""}</span>}
               {contadores.hoy_ > 0         && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(245,158,11,0.15)",color:"#f59e0b"}}>⏰ {contadores.hoy_} hoy</span>}
@@ -3243,6 +3250,7 @@ function CalendarioView({ empresas }) {
   const [interacciones, setInteracciones] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalEvento, setModalEvento] = useState(null);
+  const [modalDia, setModalDia] = useState(null); // { dia, eventos }
   // Modal nuevo recordatorio
   const [modalNuevo, setModalNuevo] = useState(null); // { fecha: Date }
   const [nuevoEmpresaId, setNuevoEmpresaId] = useState("");
@@ -3387,7 +3395,10 @@ function CalendarioView({ empresas }) {
                   );
                 })}
                 {eventos.length > 3 && (
-                  <span className="text-xs text-zinc-600 px-1">+{eventos.length - 3} más</span>
+                  <button onClick={e => { e.stopPropagation(); setModalDia({ dia, eventos }); }}
+                    className="text-xs text-amber-400/70 hover:text-amber-400 px-1 text-left transition-colors">
+                    +{eventos.length - 3} más →
+                  </button>
                 )}
               </div>
             );
@@ -3538,6 +3549,41 @@ function CalendarioView({ empresas }) {
         </div>
       ) : (
         vistaCalendario === "mes" ? renderMes() : renderSemana()
+      )}
+
+      {/* Modal día completo */}
+      {modalDia && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={()=>setModalDia(null)}>
+          <div className="bg-zinc-900 border border-zinc-700/60 rounded-2xl w-full max-w-sm shadow-2xl max-h-[80vh] flex flex-col" onClick={e=>e.stopPropagation()}>
+            <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+              <div>
+                <div className="text-white font-bold">{modalDia.dia.toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"})}</div>
+                <div className="text-xs text-zinc-500 mt-0.5">{modalDia.eventos.length} recordatorios</div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button onClick={()=>{setModalDia(null); abrirNuevo(modalDia.dia);}}
+                  className="text-xs text-amber-400 hover:text-amber-300 transition-colors">+ Agregar</button>
+                <button onClick={()=>setModalDia(null)} className="text-zinc-500 hover:text-white text-xl ml-2">×</button>
+              </div>
+            </div>
+            <div className="overflow-y-auto divide-y divide-zinc-800/50">
+              {modalDia.eventos.map((ev, i) => {
+                const c = colorEvento(ev);
+                return (
+                  <button key={i} onClick={()=>{ setModalDia(null); setModalEvento(ev); }}
+                    className="w-full text-left px-5 py-3 hover:bg-zinc-800/40 transition-colors">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <span className="text-xs font-medium" style={{color: c.text}}>{fmtHora(ev.fecha_programada)}</span>
+                      {ev.completado && <span className="text-xs text-green-400">✅</span>}
+                    </div>
+                    <div className="text-sm text-white font-medium truncate">{ev.empresaNombre}</div>
+                    <div className="text-xs text-zinc-500 truncate mt-0.5">{ev.nota}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Modal evento */}
