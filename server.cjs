@@ -161,6 +161,23 @@ app.delete('/api/interacciones/:id', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// GET /api/recordatorios-pendientes — todos los recordatorios no completados (join a empresas)
+app.get('/api/recordatorios-pendientes', async (req, res) => {
+  try {
+    const r = await supabaseRequest(
+      'GET',
+      '/interacciones?es_recordatorio=eq.true&completado=eq.false&fecha_programada=not.is.null&select=*,empresas(id,nombre,estatus)&order=fecha_programada.asc'
+    );
+    if (r.status !== 200) return res.status(r.status).json(r.data);
+    const result = (r.data || []).map(i => ({
+      ...i,
+      empresaNombre:  i.empresas?.nombre  || '',
+      empresaEstatus: i.empresas?.estatus || '',
+    }));
+    res.json(result);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // POST /api/empresas/bulk — insertar muchas a la vez (migración)
 app.post('/api/empresas/bulk', async (req, res) => {
   try {

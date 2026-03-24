@@ -768,25 +768,31 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
   const cargar = useCallback(async () => {
     setLoading(true);
     try {
-      const muestra = empresas.slice(0, 200);
-      const resultados = await Promise.allSettled(
-        muestra.map(e => apiFetch(`/api/interacciones/${e.id}`).then(ints => ({ empresa: e, ints: Array.isArray(ints) ? ints : [] })))
-      );
       const ahora = new Date();
       const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
       const manana = new Date(hoy); manana.setDate(hoy.getDate() + 1);
       const pasadoManana = new Date(hoy); pasadoManana.setDate(hoy.getDate() + 2);
       const hace7 = new Date(hoy); hace7.setDate(hoy.getDate() - 7);
       const items = [];
+
+      // ── Recordatorios: una sola llamada para TODAS las empresas ──
+      const recs = await apiFetch('/api/recordatorios-pendientes');
+      (Array.isArray(recs) ? recs : []).forEach(i => {
+        const empresa = { id: i.empresa_id, nombre: i.empresaNombre, estatus: i.empresaEstatus };
+        const f = new Date(i.fecha_programada);
+        if (f < hoy)       items.push({ tipo: "vencido", empresa, interaccion: i, fecha: f });
+        else if (f < manana) items.push({ tipo: "hoy",    empresa, interaccion: i, fecha: f });
+        else if (f < pasadoManana) items.push({ tipo: "manana", empresa, interaccion: i, fecha: f });
+      });
+
+      // ── Sin contacto: sigue usando las empresas cargadas (slice 200) ──
+      const muestra = empresas.slice(0, 200);
+      const resultados = await Promise.allSettled(
+        muestra.map(e => apiFetch(`/api/interacciones/${e.id}`).then(ints => ({ empresa: e, ints: Array.isArray(ints) ? ints : [] })))
+      );
       resultados.forEach(r => {
         if (r.status !== "fulfilled") return;
         const { empresa, ints } = r.value;
-        ints.filter(i => i.es_recordatorio && !i.completado && i.fecha_programada && new Date(i.fecha_programada) < hoy)
-          .forEach(i => items.push({ tipo: "vencido", empresa, interaccion: i, fecha: new Date(i.fecha_programada) }));
-        ints.filter(i => i.es_recordatorio && !i.completado && i.fecha_programada && new Date(i.fecha_programada) >= hoy && new Date(i.fecha_programada) < manana)
-          .forEach(i => items.push({ tipo: "hoy", empresa, interaccion: i, fecha: new Date(i.fecha_programada) }));
-        ints.filter(i => i.es_recordatorio && !i.completado && i.fecha_programada && new Date(i.fecha_programada) >= manana && new Date(i.fecha_programada) < pasadoManana)
-          .forEach(i => items.push({ tipo: "manana", empresa, interaccion: i, fecha: new Date(i.fecha_programada) }));
         const ultActividad = ints.filter(i => !i.es_recordatorio).sort((a,b) => new Date(b.fecha) - new Date(a.fecha))[0];
         const sinActividad = !ultActividad || new Date(ultActividad.fecha) < hace7;
         if (sinActividad && empresa.estatus !== "descartado") {
@@ -794,6 +800,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
           items.push({ tipo: "sin_contacto", empresa, diasSin, fecha: ultActividad ? new Date(ultActividad.fecha) : null });
         }
       });
+
       const orden = { vencido: 0, hoy: 1, manana: 2, sin_contacto: 3 };
       items.sort((a, b) => orden[a.tipo] - orden[b.tipo] || (a.fecha && b.fecha ? a.fecha - b.fecha : 0));
       setPendientes(items.slice(0, 40));
@@ -3341,17 +3348,9 @@ function CalendarioView({ empresas }) {
     const cargar = async () => {
       setLoading(true);
       try {
-        const muestra = empresas.slice(0, 200);
-        const resultados = await Promise.allSettled(
-          muestra.map(e => apiFetch(`/api/interacciones/${e.id}`)
-            .then(ints => (Array.isArray(ints) ? ints : [])
-              .filter(i => i.es_recordatorio && i.fecha_programada)
-              .map(i => ({ ...i, empresaNombre: e.nombre, empresaEstatus: e.estatus }))
-            )
-          )
-        );
-        const todos = resultados.flatMap(r => r.status === "fulfilled" ? r.value : []);
-        setInteracciones(todos);
+        // Una sola llamada para todos los recordatorios de todas las empresas
+        const data = await apiFetch('/api/recordatorios-pendientes');
+        setInteracciones(Array.isArray(data) ? data : []);
       } catch(e) { console.warn(e); }
       setLoading(false);
     };
