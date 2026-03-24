@@ -740,7 +740,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
   const cargar = useCallback(async () => {
     setLoading(true);
     try {
-      const muestra = empresas.slice(0, 50);
+      const muestra = empresas.slice(0, 200);
       const resultados = await Promise.allSettled(
         muestra.map(e => apiFetch(`/api/interacciones/${e.id}`).then(ints => ({ empresa: e, ints: Array.isArray(ints) ? ints : [] })))
       );
@@ -776,6 +776,13 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
   useEffect(() => {
     if (empresas.length > 0) cargar();
     else setLoading(false);
+  }, [cargar]);
+
+  // Recargar cuando se crea un recordatorio desde CalendarioView
+  useEffect(() => {
+    const handler = () => cargar();
+    window.addEventListener("agata:recordatorio_creado", handler);
+    return () => window.removeEventListener("agata:recordatorio_creado", handler);
   }, [cargar]);
 
   const tipoCfg = {
@@ -3145,9 +3152,9 @@ function ModalEventoEditable({ evento, onClose, onUpdate, onDelete }) {
   const [nota, setNota] = useState(evento.nota || "");
   const [guardando, setGuardando] = useState(false);
 
-  // Fecha y hora editables
+  // Fecha y hora editables — usar hora local (no ISO/UTC) para evitar desfase UTC-6
   const fechaOrig = evento.fecha_programada ? new Date(evento.fecha_programada) : new Date();
-  const toInputDate = (d) => d.toISOString().split("T")[0];
+  const toInputDate = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
   const toInputTime = (d) => `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
   const [fecha, setFecha] = useState(toInputDate(fechaOrig));
   const [hora, setHora] = useState(toInputTime(fechaOrig));
@@ -3289,6 +3296,8 @@ function CalendarioView({ empresas }) {
         setInteracciones(prev => [...prev, { ...nueva, empresaNombre: empresa?.nombre || "", empresaEstatus: empresa?.estatus || "" }]);
       }
       setModalNuevo(null);
+      // Notificar a PendientesHoy para que recargue
+      window.dispatchEvent(new CustomEvent("agata:recordatorio_creado"));
     } catch(e) { console.warn(e); }
     setGuardando(false);
   };
@@ -3305,7 +3314,7 @@ function CalendarioView({ empresas }) {
     const cargar = async () => {
       setLoading(true);
       try {
-        const muestra = empresas.slice(0, 80);
+        const muestra = empresas.slice(0, 200);
         const resultados = await Promise.allSettled(
           muestra.map(e => apiFetch(`/api/interacciones/${e.id}`)
             .then(ints => (Array.isArray(ints) ? ints : [])
