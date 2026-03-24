@@ -322,6 +322,8 @@ function ModalEmpresa({ empresa, onClose, onSave, defaultTab }) {
   const [guardandoInter, setGuardandoInter] = useState(false);
   const [editandoId, setEditandoId] = useState(null);
   const [editTexto, setEditTexto] = useState("");
+  const [editFecha, setEditFecha] = useState("");
+  const [editHora, setEditHora] = useState("09:00");
   const esRecordatorio = nuevaTipo === "recordatorio";
   const hoy = new Date().toISOString().split("T")[0];
 
@@ -349,6 +351,8 @@ function ModalEmpresa({ empresa, onClose, onSave, defaultTab }) {
       const nueva = Array.isArray(data) ? data[0] : data;
       if (nueva?.id) setInteracciones(p => [nueva, ...p]);
       setNuevaNota(""); setNuevaFecha(""); setNuevaHora("09:00");
+      // Notificar a PendientesHoy si fue un recordatorio
+      if (esRecordatorio) window.dispatchEvent(new CustomEvent("agata:recordatorio_creado"));
     } catch(e) { console.warn(e); }
     setGuardandoInter(false);
   };
@@ -361,9 +365,15 @@ function ModalEmpresa({ empresa, onClose, onSave, defaultTab }) {
 
   const guardarEdicion = async (id) => {
     if (!editTexto.trim()) return;
-    await apiFetch(`/api/interacciones/${id}`, { method: "PUT", body: { nota: editTexto.trim() } });
-    setInteracciones(p => p.map(i => i.id === id ? {...i, nota: editTexto.trim()} : i));
-    setEditandoId(null); setEditTexto("");
+    const body = { nota: editTexto.trim() };
+    if (editFecha) {
+      const [y,m,d] = editFecha.split("-").map(Number);
+      const [hh,mm] = editHora.split(":").map(Number);
+      body.fecha_programada = new Date(y, m-1, d, hh, mm, 0).toISOString();
+    }
+    await apiFetch(`/api/interacciones/${id}`, { method: "PUT", body });
+    setInteracciones(p => p.map(i => i.id === id ? {...i, nota: editTexto.trim(), ...(body.fecha_programada ? { fecha_programada: body.fecha_programada } : {})} : i));
+    setEditandoId(null); setEditTexto(""); setEditFecha(""); setEditHora("09:00");
   };
 
   const toggleCompletado = async (inter) => {
@@ -551,16 +561,34 @@ Xending Global Payments`
                         {!inter.es_recordatorio && <span className="text-xs text-zinc-600">{fmtFecha(inter.fecha)}</span>}
                       </div>
                       {editandoId === inter.id ? (
-                        <div className="flex gap-2 mt-1">
-                          <input value={editTexto} onChange={e=>setEditTexto(e.target.value)}
-                            onKeyDown={e=>e.key==="Enter"&&guardarEdicion(inter.id)}
-                            className="flex-1 bg-zinc-700 border border-amber-500 rounded-lg px-2 py-1 text-white text-sm focus:outline-none" autoFocus/>
-                          <button onClick={()=>guardarEdicion(inter.id)} className="text-xs text-amber-400 hover:text-amber-300 font-medium">✓</button>
-                          <button onClick={()=>{setEditandoId(null);setEditTexto("");}} className="text-xs text-zinc-500 hover:text-white">✕</button>
+                        <div className="space-y-1.5 mt-1">
+                          {inter.es_recordatorio && (
+                            <div className="flex gap-2">
+                              <input type="date" value={editFecha} onChange={e=>setEditFecha(e.target.value)}
+                                className="flex-1 bg-zinc-700 border border-amber-500/60 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-amber-500"/>
+                              <input type="time" value={editHora} onChange={e=>setEditHora(e.target.value)}
+                                className="w-24 bg-zinc-700 border border-amber-500/60 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-amber-500"/>
+                            </div>
+                          )}
+                          <div className="flex gap-2">
+                            <input value={editTexto} onChange={e=>setEditTexto(e.target.value)}
+                              onKeyDown={e=>e.key==="Enter"&&guardarEdicion(inter.id)}
+                              className="flex-1 bg-zinc-700 border border-amber-500 rounded-lg px-2 py-1 text-white text-sm focus:outline-none" autoFocus/>
+                            <button onClick={()=>guardarEdicion(inter.id)} className="text-xs text-amber-400 hover:text-amber-300 font-medium">✓</button>
+                            <button onClick={()=>{setEditandoId(null);setEditTexto("");setEditFecha("");setEditHora("09:00");}} className="text-xs text-zinc-500 hover:text-white">✕</button>
+                          </div>
                         </div>
                       ) : (
                         <p className={`text-sm leading-relaxed ${inter.completado?"line-through text-zinc-600":"text-zinc-300"}`}
-                          onDoubleClick={()=>{setEditandoId(inter.id);setEditTexto(inter.nota);}}>
+                          onDoubleClick={()=>{
+                            setEditandoId(inter.id);
+                            setEditTexto(inter.nota);
+                            if (inter.es_recordatorio && inter.fecha_programada) {
+                              const fd = new Date(inter.fecha_programada);
+                              setEditFecha(`${fd.getFullYear()}-${String(fd.getMonth()+1).padStart(2,"0")}-${String(fd.getDate()).padStart(2,"0")}`);
+                              setEditHora(`${String(fd.getHours()).padStart(2,"0")}:${String(fd.getMinutes()).padStart(2,"0")}`);
+                            } else { setEditFecha(""); setEditHora("09:00"); }
+                          }}>
                           {inter.nota}
                         </p>
                       )}
@@ -778,7 +806,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
     else setLoading(false);
   }, [cargar]);
 
-  // Recargar cuando se crea un recordatorio desde CalendarioView
+  // Recargar cuando se crea un recordatorio desde cualquier vista
   useEffect(() => {
     const handler = () => cargar();
     window.addEventListener("agata:recordatorio_creado", handler);
@@ -3296,7 +3324,6 @@ function CalendarioView({ empresas }) {
         setInteracciones(prev => [...prev, { ...nueva, empresaNombre: empresa?.nombre || "", empresaEstatus: empresa?.estatus || "" }]);
       }
       setModalNuevo(null);
-      // Notificar a PendientesHoy para que recargue
       window.dispatchEvent(new CustomEvent("agata:recordatorio_creado"));
     } catch(e) { console.warn(e); }
     setGuardando(false);
