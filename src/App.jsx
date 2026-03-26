@@ -1521,67 +1521,61 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
   const generar = async () => {
     setGenerando(true); setPropuesta(null);
     try {
-      const perfil    = empresa.analisis?.perfil_fx || "outbound";
-      const fx_vol    = empresa.analisis?.fx_volumen_estimado || "no determinado";
-      const fx_nivel  = empresa.analisis?.fx_nivel || "medio";
-      const cargo     = empresa.analisis?.cargo_objetivo || empresa.contacto || "Director de Finanzas";
-      const sector    = empresa.sector || "manufactura";
-      const etapa     = empresa.etapa || "sin_contactar";
-      const clase     = CLASIFICACION_ABC(empresa) || "C";
-      const opener    = empresa.analisis?.opener || "";
-      const notas     = empresa.notas || "";
-      const ciudad    = empresa.ciudad || "";
+      const perfil   = empresa.analisis?.perfil_fx || "outbound";
+      const fx_vol   = empresa.analisis?.fx_volumen_estimado || "no determinado";
+      const fx_nivel = empresa.analisis?.fx_nivel || "medio";
+      const cargo    = empresa.analisis?.cargo_objetivo || empresa.contacto || "Director de Finanzas";
+      const sector   = empresa.sector || "manufactura";
+      const etapa    = empresa.etapa || "sin_contactar";
+      const clase    = CLASIFICACION_ABC(empresa) || "C";
+      const opener   = empresa.analisis?.opener || "";
+      const notas    = empresa.notas || "";
+      const ciudad   = empresa.ciudad || "";
 
       const perfilDesc = perfil === "inbound"
-        ? "exportadora — recibe dólares y necesita venderlos al mejor tipo de cambio"
+        ? "exportadora — recibe dolares y necesita venderlos al mejor tipo de cambio"
         : perfil === "outbound"
-        ? "importadora — paga en dólares y necesita asegurar el tipo de cambio de sus compras"
-        : "con flujo mixto de divisas — compra y vende en dólares";
+        ? "importadora — paga en dolares y necesita asegurar el tipo de cambio de sus compras"
+        : "con flujo mixto de divisas";
 
-      // Forward estimado: spot + puntos (aprox +0.15 por mes a 90 días)
       const spotNum = usdMxn ? parseFloat(usdMxn) : null;
-      const fwd30  = spotNum ? (spotNum + 0.05).toFixed(4)  : null;
-      const fwd60  = spotNum ? (spotNum + 0.10).toFixed(4)  : null;
-      const fwd90  = spotNum ? (spotNum + 0.15).toFixed(4)  : null;
+      const fwd30   = spotNum ? (spotNum + 0.05).toFixed(4) : null;
+      const fwd60   = spotNum ? (spotNum + 0.10).toFixed(4) : null;
+      const fwd90   = spotNum ? (spotNum + 0.15).toFixed(4) : null;
 
-      const systemPrompt = `Eres Fernando Arroyo C., asesor financiero senior de Xending Global Payments.
-Escribes propuestas de cobertura FX para importadores y exportadores mexicanos.
-Tu tono es el de un asesor de confianza: directo, específico, sin jerga innecesaria.
+      const systemPrompt = "Eres Fernando Arroyo C., asesor financiero senior de Xending Global Payments. " +
+        "Escribes propuestas de cobertura FX para importadores y exportadores mexicanos. " +
+        "Tu tono: asesor de confianza, directo, sin jerga.\n\n" +
+        "REGLAS ABSOLUTAS:\n" +
+        "- Segunda persona (tu/tu empresa).\n" +
+        "- Asunto: curiosidad, sin palabras 'propuesta' ni 'cotizacion'.\n" +
+        "- Abrir con el problema del prospecto, no con quien eres.\n" +
+        "- Numeros concretos: tipo de cambio, plazo, ahorro estimado.\n" +
+        "- CTA unico: Agendamos 15 minutos esta semana?\n" +
+        "- Maximo 200 palabras en el cuerpo.\n" +
+        "- Firma: Fernando Arroyo C. | Xending Global Payments\n" +
+        "- Responde SOLO con JSON valido, sin markdown.";
 
-REGLAS:
-- Escribir en segunda persona (tú/tu empresa), nunca en tercera.
-- El asunto debe generar curiosidad inmediata — no mencionar "propuesta" ni "cotización".
-- Abrir con el problema del prospecto, no con quién eres.
-- Incluir números concretos cuando estén disponibles (tipo de cambio, plazo, ahorro estimado).
-- CTA único al final: "¿Agendamos 15 minutos esta semana?"
-- Máximo 200 palabras en el cuerpo.
-- Firma siempre: Fernando Arroyo C. | Xending Global Payments | Tel: (agenda directa)
-- Responde SOLO con JSON válido.`;
+      const fwdLinea = fwd90
+        ? "Forwards estimados: 30d=" + fwd30 + " | 60d=" + fwd60 + " | 90d=" + fwd90
+        : "";
 
-      const userPrompt = `Genera un email de propuesta de cobertura FX para:
+      const userPrompt = "Genera email de propuesta FX para:\n" +
+        "EMPRESA: " + empresa.nombre + (ciudad ? " (" + ciudad + ")" : "") + "\n" +
+        "Sector: " + sector + " | Perfil: " + perfilDesc + "\n" +
+        "Volumen: " + fx_vol + " | Nivel: " + fx_nivel + " | Clase " + clase + "\n" +
+        "Contacto: " + cargo + " | Etapa: " + etapa + "\n" +
+        (opener ? "Opener: " + opener + "\n" : "") +
+        (notas ? "Contexto: " + notas + "\n" : "") +
+        (usdMxn ? "Spot USD/MXN: " + usdMxn + "\n" : "") +
+        (fwdLinea ? fwdLinea + "\n" : "") +
+        "\nObjecion a anticipar segun perfil:\n" +
+        "- Importador: Y si el dolar baja despues de cubrir?\n" +
+        "- Exportador: Y si el peso se deprecia mas?\n" +
+        "- Mixto: Vale la pena el costo del forward?\n\n" +
+        "JSON esperado: {\"asunto\": \"...\", \"cuerpo\": \"...\"}";
 
-EMPRESA: ${empresa.nombre}${ciudad ? ` — ${ciudad}` : ""}
-Sector: ${sector} | Perfil: ${perfilDesc}
-Volumen estimado: ${fx_vol} | Nivel: ${fx_nivel} | Clase ${clase}
-Cargo del contacto: ${cargo}
-Etapa en pipeline: ${etapa}
-${opener ? `Apertura conocida: "${opener}"` : ""}
-${notas ? `Contexto adicional: ${notas}` : ""}
-${usdMxn ? `Tipo de cambio spot actual: USD/MXN ${usdMxn}` : ""}
-${fwd90 ? `Forwards estimados: 30d → ${fwd30} | 60d → ${fwd60} | 90d → ${fwd90}` : ""}
-
-Objeciones a anticipar en el cuerpo (máx una, la más relevante para su perfil):
-- Importador: "¿Y si el dólar baja después de que cubra?"
-- Exportador: "¿Y si el peso se deprecia más y pierdo ganancia?"
-- Mixto: "¿Vale la pena el costo del forward?"
-
-Responde con JSON:
-{
-  "asunto": "línea de asunto que genere curiosidad (sin 'propuesta' ni 'cotización')",
-  "cuerpo": "cuerpo completo del email, máx 200 palabras, con saludo, desarrollo, manejo de objeción sutil, CTA y firma"
-}`;
-
-      const res = await fetch(\`\${BACKEND_URL}/api/analyze\`, {
+      const res = await fetch(BACKEND_URL + "/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD },
         body: JSON.stringify({
@@ -1604,7 +1598,7 @@ Responde con JSON:
 
   const copiar = () => {
     if (!propuesta) return;
-    navigator.clipboard.writeText(\`Asunto: \${propuesta.asunto}\n\n\${propuesta.cuerpo}\`);
+    navigator.clipboard.writeText("Asunto: " + propuesta.asunto + "\n\n" + propuesta.cuerpo);
     setCopiado(true);
     setTimeout(() => setCopiado(false), 2500);
   };
@@ -1624,16 +1618,17 @@ Responde con JSON:
 
       {abierto && (
         <div className="space-y-3">
-          {/* Contexto resumen */}
           <div className="bg-zinc-800/40 rounded-xl px-4 py-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
             <div><span className="text-zinc-600">Perfil FX:</span> <span className="text-zinc-300">{empresa.analisis?.perfil_fx || "—"}</span></div>
             <div><span className="text-zinc-600">Volumen:</span> <span className="text-zinc-300">{empresa.analisis?.fx_volumen_estimado || "—"}</span></div>
             <div><span className="text-zinc-600">Clase:</span> <span className="text-amber-400 font-bold">{CLASIFICACION_ABC(empresa) || "—"}</span></div>
             <div><span className="text-zinc-600">Etapa:</span> <span className="text-zinc-300">{empresa.etapa || "—"}</span></div>
-            {usdMxn && <>
-              <div><span className="text-zinc-600">Spot:</span> <span className="text-white font-mono">{usdMxn}</span></div>
-              <div><span className="text-zinc-600">Fwd 90d est.:</span> <span className="text-white font-mono">{usdMxn ? (parseFloat(usdMxn)+0.15).toFixed(4) : "—"}</span></div>
-            </>}
+            {usdMxn && (
+              <>
+                <div><span className="text-zinc-600">Spot:</span> <span className="text-white font-mono">{usdMxn}</span></div>
+                <div><span className="text-zinc-600">Fwd 90d est.:</span> <span className="text-white font-mono">{(parseFloat(usdMxn)+0.15).toFixed(4)}</span></div>
+              </>
+            )}
           </div>
 
           <button onClick={generar} disabled={generando}
@@ -1653,8 +1648,8 @@ Responde con JSON:
               </div>
               <div className="px-4 py-3 border-t border-zinc-700/40 flex gap-2">
                 <button onClick={copiar}
-                  className={\`flex-1 px-3 py-2 text-xs font-bold rounded-xl transition-all \${copiado ? "bg-green-500/20 text-green-400 border border-green-500/30" : "bg-amber-500 hover:bg-amber-400 text-black"}\`}>
-                  {copiado ? "✅ ¡Copiado! Pégalo en tu correo" : "📋 Copiar asunto + cuerpo"}
+                  className={"flex-1 px-3 py-2 text-xs font-bold rounded-xl transition-all " + (copiado ? "bg-green-500/20 text-green-400 border border-green-500/30" : "bg-amber-500 hover:bg-amber-400 text-black")}>
+                  {copiado ? "✅ Copiado — pega en tu correo" : "📋 Copiar asunto + cuerpo"}
                 </button>
                 <button onClick={generar} disabled={generando}
                   className="px-3 py-2 text-xs border border-zinc-600 hover:bg-zinc-700 text-zinc-400 hover:text-white rounded-xl transition-all">
