@@ -735,6 +735,67 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
 // ─────────────────────────────────────────────
 // SUBCOMPONENTE: PENDIENTES DE HOY
 // ─────────────────────────────────────────────
+// ─────────────────────────────────────────────
+// SESIÓN N: SCORE DE URGENCIA DINÁMICO
+// ─────────────────────────────────────────────
+function calcularUrgencia(p) {
+  let pts = 0;
+
+  // Tipo base
+  if (p.tipo === "vencido")      pts += 50;
+  else if (p.tipo === "hoy")     pts += 30;
+  else if (p.tipo === "manana")  pts += 15;
+  else if (p.tipo === "sin_contacto") pts += 20;
+
+  // Días sin contacto (sin_contacto)
+  if (p.tipo === "sin_contacto" && p.diasSin !== null) {
+    pts += Math.min(p.diasSin * 1.5, 30);
+  }
+
+  // Estatus de la empresa
+  const estatus = p.empresa?.estatus || "";
+  if (estatus === "caliente")   pts += 20;
+  else if (estatus === "contactado") pts += 10;
+  else if (estatus === "frio")  pts -= 5;
+
+  // Clasificación A/B/C
+  const clase = CLASIFICACION_ABC(p.empresa);
+  if (clase === "A")      pts += 15;
+  else if (clase === "B") pts += 8;
+
+  // Etapa pipeline
+  const etapa = p.empresa?.etapa || "";
+  if (etapa === "negociando" || etapa === "propuesta") pts += 12;
+  else if (etapa === "cerrado") pts -= 20;
+
+  // Score IA
+  const score = p.empresa?.score ?? 0;
+  pts += Math.round(score * 0.1);
+
+  return Math.max(0, Math.min(100, Math.round(pts)));
+}
+
+function UrgenciaBadge({ score }) {
+  if (score >= 70) return (
+    <span className="text-xs font-bold px-1.5 py-0.5 rounded-lg shrink-0"
+      style={{background:"rgba(226,75,74,0.15)", color:"#f87171", border:"1px solid rgba(226,75,74,0.3)"}}>
+      🔴 {score}
+    </span>
+  );
+  if (score >= 40) return (
+    <span className="text-xs font-bold px-1.5 py-0.5 rounded-lg shrink-0"
+      style={{background:"rgba(245,158,11,0.15)", color:"#fbbf24", border:"1px solid rgba(245,158,11,0.3)"}}>
+      🟡 {score}
+    </span>
+  );
+  return (
+    <span className="text-xs font-bold px-1.5 py-0.5 rounded-lg shrink-0"
+      style={{background:"rgba(34,197,94,0.1)", color:"#4ade80", border:"1px solid rgba(34,197,94,0.25)"}}>
+      🟢 {score}
+    </span>
+  );
+}
+
 function PendientesHoy({ empresas, onAbrirEmpresa }) {
   const [pendientes, setPendientes] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -797,8 +858,10 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
         }
       });
 
-      const orden = { vencido: 0, hoy: 1, manana: 2, sin_contacto: 3 };
-      items.sort((a, b) => orden[a.tipo] - orden[b.tipo] || (a.fecha && b.fecha ? a.fecha - b.fecha : 0));
+      // Calcular urgencia para cada item
+      items.forEach(p => { p.urgencia = calcularUrgencia(p); });
+      // Ordenar por urgencia desc, luego por fecha asc como desempate
+      items.sort((a, b) => b.urgencia - a.urgencia || (a.fecha && b.fecha ? a.fecha - b.fecha : 0));
       setPendientes(items.slice(0, 40));
     } catch(e) { console.warn(e); }
     setLoading(false);
@@ -923,9 +986,12 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
                     </p>
                   )}
                 </div>
-                {/* Fecha */}
-                <div className="text-xs text-zinc-600 shrink-0 mt-0.5 text-right hidden sm:block">
-                  {p.tipo !== "sin_contacto" && p.interaccion?.fecha_programada && fmtHora(p.interaccion.fecha_programada)}
+                {/* Urgencia + Fecha */}
+                <div className="flex flex-col items-end gap-1 shrink-0">
+                  <UrgenciaBadge score={p.urgencia ?? 0} />
+                  <div className="text-xs text-zinc-600 hidden sm:block">
+                    {p.tipo !== "sin_contacto" && p.interaccion?.fecha_programada && fmtHora(p.interaccion.fecha_programada)}
+                  </div>
                 </div>
                 {/* Acciones */}
                 <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
