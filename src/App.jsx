@@ -1509,6 +1509,166 @@ ${mensaje.cuerpo}`
 // ─────────────────────────────────────────────
 // WRAPPER: GeneradorEmailIA con carga de interacciones y FX
 // ─────────────────────────────────────────────
+// ─────────────────────────────────────────────
+// GENERADOR DE PROPUESTA EMAIL (CRO Skill)
+// ─────────────────────────────────────────────
+function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
+  const [abierto, setAbierto] = useState(false);
+  const [propuesta, setPropuesta] = useState(null);
+  const [generando, setGenerando] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+
+  const generar = async () => {
+    setGenerando(true); setPropuesta(null);
+    try {
+      const perfil    = empresa.analisis?.perfil_fx || "outbound";
+      const fx_vol    = empresa.analisis?.fx_volumen_estimado || "no determinado";
+      const fx_nivel  = empresa.analisis?.fx_nivel || "medio";
+      const cargo     = empresa.analisis?.cargo_objetivo || empresa.contacto || "Director de Finanzas";
+      const sector    = empresa.sector || "manufactura";
+      const etapa     = empresa.etapa || "sin_contactar";
+      const clase     = CLASIFICACION_ABC(empresa) || "C";
+      const opener    = empresa.analisis?.opener || "";
+      const notas     = empresa.notas || "";
+      const ciudad    = empresa.ciudad || "";
+
+      const perfilDesc = perfil === "inbound"
+        ? "exportadora — recibe dólares y necesita venderlos al mejor tipo de cambio"
+        : perfil === "outbound"
+        ? "importadora — paga en dólares y necesita asegurar el tipo de cambio de sus compras"
+        : "con flujo mixto de divisas — compra y vende en dólares";
+
+      // Forward estimado: spot + puntos (aprox +0.15 por mes a 90 días)
+      const spotNum = usdMxn ? parseFloat(usdMxn) : null;
+      const fwd30  = spotNum ? (spotNum + 0.05).toFixed(4)  : null;
+      const fwd60  = spotNum ? (spotNum + 0.10).toFixed(4)  : null;
+      const fwd90  = spotNum ? (spotNum + 0.15).toFixed(4)  : null;
+
+      const systemPrompt = `Eres Fernando Arroyo C., asesor financiero senior de Xending Global Payments.
+Escribes propuestas de cobertura FX para importadores y exportadores mexicanos.
+Tu tono es el de un asesor de confianza: directo, específico, sin jerga innecesaria.
+
+REGLAS:
+- Escribir en segunda persona (tú/tu empresa), nunca en tercera.
+- El asunto debe generar curiosidad inmediata — no mencionar "propuesta" ni "cotización".
+- Abrir con el problema del prospecto, no con quién eres.
+- Incluir números concretos cuando estén disponibles (tipo de cambio, plazo, ahorro estimado).
+- CTA único al final: "¿Agendamos 15 minutos esta semana?"
+- Máximo 200 palabras en el cuerpo.
+- Firma siempre: Fernando Arroyo C. | Xending Global Payments | Tel: (agenda directa)
+- Responde SOLO con JSON válido.`;
+
+      const userPrompt = `Genera un email de propuesta de cobertura FX para:
+
+EMPRESA: ${empresa.nombre}${ciudad ? ` — ${ciudad}` : ""}
+Sector: ${sector} | Perfil: ${perfilDesc}
+Volumen estimado: ${fx_vol} | Nivel: ${fx_nivel} | Clase ${clase}
+Cargo del contacto: ${cargo}
+Etapa en pipeline: ${etapa}
+${opener ? `Apertura conocida: "${opener}"` : ""}
+${notas ? `Contexto adicional: ${notas}` : ""}
+${usdMxn ? `Tipo de cambio spot actual: USD/MXN ${usdMxn}` : ""}
+${fwd90 ? `Forwards estimados: 30d → ${fwd30} | 60d → ${fwd60} | 90d → ${fwd90}` : ""}
+
+Objeciones a anticipar en el cuerpo (máx una, la más relevante para su perfil):
+- Importador: "¿Y si el dólar baja después de que cubra?"
+- Exportador: "¿Y si el peso se deprecia más y pierdo ganancia?"
+- Mixto: "¿Vale la pena el costo del forward?"
+
+Responde con JSON:
+{
+  "asunto": "línea de asunto que genere curiosidad (sin 'propuesta' ni 'cotización')",
+  "cuerpo": "cuerpo completo del email, máx 200 palabras, con saludo, desarrollo, manejo de objeción sutil, CTA y firma"
+}`;
+
+      const res = await fetch(\`\${BACKEND_URL}/api/analyze\`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD },
+        body: JSON.stringify({
+          model: "claude-haiku-4-5-20251001",
+          max_tokens: 700,
+          system: systemPrompt,
+          messages: [{ role: "user", content: userPrompt }],
+        }),
+      });
+      const data = await res.json();
+      const textBlock = (data.content || []).filter(b => b.type === "text").pop();
+      if (textBlock) {
+        const raw = textBlock.text.replace(/```json|```/g, "").trim();
+        const match = raw.match(/\{[\s\S]*\}/);
+        if (match) setPropuesta(JSON.parse(match[0]));
+      }
+    } catch(e) { console.warn(e); }
+    setGenerando(false);
+  };
+
+  const copiar = () => {
+    if (!propuesta) return;
+    navigator.clipboard.writeText(\`Asunto: \${propuesta.asunto}\n\n\${propuesta.cuerpo}\`);
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 2500);
+  };
+
+  return (
+    <div className="px-6 py-4 border-t border-zinc-800">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">📩 Propuesta de cobertura</span>
+          {usdMxn && <span className="text-xs text-amber-400 font-medium">USD/MXN {usdMxn}</span>}
+        </div>
+        <button onClick={() => setAbierto(!abierto)}
+          className="text-xs text-zinc-500 hover:text-amber-400 transition-colors">
+          {abierto ? "Ocultar ▲" : "Generar ▼"}
+        </button>
+      </div>
+
+      {abierto && (
+        <div className="space-y-3">
+          {/* Contexto resumen */}
+          <div className="bg-zinc-800/40 rounded-xl px-4 py-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+            <div><span className="text-zinc-600">Perfil FX:</span> <span className="text-zinc-300">{empresa.analisis?.perfil_fx || "—"}</span></div>
+            <div><span className="text-zinc-600">Volumen:</span> <span className="text-zinc-300">{empresa.analisis?.fx_volumen_estimado || "—"}</span></div>
+            <div><span className="text-zinc-600">Clase:</span> <span className="text-amber-400 font-bold">{CLASIFICACION_ABC(empresa) || "—"}</span></div>
+            <div><span className="text-zinc-600">Etapa:</span> <span className="text-zinc-300">{empresa.etapa || "—"}</span></div>
+            {usdMxn && <>
+              <div><span className="text-zinc-600">Spot:</span> <span className="text-white font-mono">{usdMxn}</span></div>
+              <div><span className="text-zinc-600">Fwd 90d est.:</span> <span className="text-white font-mono">{usdMxn ? (parseFloat(usdMxn)+0.15).toFixed(4) : "—"}</span></div>
+            </>}
+          </div>
+
+          <button onClick={generar} disabled={generando}
+            className="w-full px-4 py-2.5 text-sm bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 disabled:opacity-50 text-black font-bold rounded-xl transition-all shadow-lg shadow-amber-500/20">
+            {generando ? "⏳ Generando propuesta..." : "📩 Generar propuesta de cobertura"}
+          </button>
+
+          {propuesta && (
+            <div className="bg-zinc-800/50 border border-amber-500/20 rounded-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-zinc-700/40 bg-amber-500/5">
+                <div className="text-xs text-zinc-500 mb-0.5">Asunto del correo</div>
+                <div className="text-sm font-bold text-white">{propuesta.asunto}</div>
+              </div>
+              <div className="px-4 py-4">
+                <div className="text-xs text-zinc-500 mb-2">Cuerpo</div>
+                <pre className="text-sm text-zinc-300 whitespace-pre-wrap font-sans leading-relaxed">{propuesta.cuerpo}</pre>
+              </div>
+              <div className="px-4 py-3 border-t border-zinc-700/40 flex gap-2">
+                <button onClick={copiar}
+                  className={\`flex-1 px-3 py-2 text-xs font-bold rounded-xl transition-all \${copiado ? "bg-green-500/20 text-green-400 border border-green-500/30" : "bg-amber-500 hover:bg-amber-400 text-black"}\`}>
+                  {copiado ? "✅ ¡Copiado! Pégalo en tu correo" : "📋 Copiar asunto + cuerpo"}
+                </button>
+                <button onClick={generar} disabled={generando}
+                  className="px-3 py-2 text-xs border border-zinc-600 hover:bg-zinc-700 text-zinc-400 hover:text-white rounded-xl transition-all">
+                  🔄
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function GeneradorEmailIAConContexto({ empresa }) {
   const [interacciones, setInteracciones] = useState([]);
   const [usdMxn, setUsdMxn] = useState(null);
@@ -1525,7 +1685,12 @@ function GeneradorEmailIAConContexto({ empresa }) {
       .catch(() => {});
   }, [empresa?.id]);
 
-  return <GeneradorEmailIA empresa={empresa} interacciones={interacciones} usdMxn={usdMxn} />;
+  return (
+    <>
+      <GeneradorEmailIA empresa={empresa} interacciones={interacciones} usdMxn={usdMxn} />
+      <GeneradorPropuesta empresa={empresa} interacciones={interacciones} usdMxn={usdMxn} />
+    </>
+  );
 }
 
 // ─────────────────────────────────────────────
