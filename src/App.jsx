@@ -1527,7 +1527,7 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
       const cargo    = empresa.analisis?.cargo_objetivo || empresa.contacto || "Director de Finanzas";
       const sector   = empresa.sector || "manufactura";
       const etapa    = empresa.etapa || "sin_contactar";
-      const clase    = CLASIFICACION_ABC(empresa) || "C";
+      const clase    = CLASIFICACION_ABC(empresa)?.clase || "C";
       const opener   = empresa.analisis?.opener || "";
       const notas    = empresa.notas || "";
       const ciudad   = empresa.ciudad || "";
@@ -1621,7 +1621,7 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
           <div className="bg-zinc-800/40 rounded-xl px-4 py-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
             <div><span className="text-zinc-600">Perfil FX:</span> <span className="text-zinc-300">{empresa.analisis?.perfil_fx || "—"}</span></div>
             <div><span className="text-zinc-600">Volumen:</span> <span className="text-zinc-300">{empresa.analisis?.fx_volumen_estimado || "—"}</span></div>
-            <div><span className="text-zinc-600">Clase:</span> <span className="text-amber-400 font-bold">{CLASIFICACION_ABC(empresa) || "—"}</span></div>
+            <div><span className="text-zinc-600">Clase:</span> <span className="text-amber-400 font-bold">{CLASIFICACION_ABC(empresa)?.clase || "—"}</span></div>
             <div><span className="text-zinc-600">Etapa:</span> <span className="text-zinc-300">{empresa.etapa || "—"}</span></div>
             {usdMxn && (
               <>
