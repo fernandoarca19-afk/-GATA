@@ -846,10 +846,16 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
         else if (f < pasadoManana) items.push({ tipo: "manana", empresa, interaccion: i, fecha: f });
       });
 
-      // ── Sin contacto: una sola llamada con última interacción por empresa ──
+      // ── Sin contacto: excluir empresas con recordatorio futuro pendiente ──
+      const empresasConRecFuturo = new Set(
+        (Array.isArray(recs) ? recs : [])
+          .filter(i => new Date(i.fecha_programada) >= hoy)
+          .map(i => i.empresa_id)
+      );
       const ultimaActividad = await apiFetch('/api/sin-contacto');
       empresas.forEach(empresa => {
         if (empresa.estatus === "descartado") return;
+        if (empresasConRecFuturo.has(empresa.id)) return; // ya tiene recordatorio futuro
         const ultimaFecha = ultimaActividad[empresa.id] ? new Date(ultimaActividad[empresa.id]) : null;
         const sinActividad = !ultimaFecha || ultimaFecha < hace7;
         if (sinActividad) {
