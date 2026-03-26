@@ -785,19 +785,15 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
         else if (f < pasadoManana) items.push({ tipo: "manana", empresa, interaccion: i, fecha: f });
       });
 
-      // ── Sin contacto: sigue usando las empresas cargadas (slice 200) ──
-      const muestra = empresas.slice(0, 200);
-      const resultados = await Promise.allSettled(
-        muestra.map(e => apiFetch(`/api/interacciones/${e.id}`).then(ints => ({ empresa: e, ints: Array.isArray(ints) ? ints : [] })))
-      );
-      resultados.forEach(r => {
-        if (r.status !== "fulfilled") return;
-        const { empresa, ints } = r.value;
-        const ultActividad = ints.filter(i => !i.es_recordatorio).sort((a,b) => new Date(b.fecha) - new Date(a.fecha))[0];
-        const sinActividad = !ultActividad || new Date(ultActividad.fecha) < hace7;
-        if (sinActividad && empresa.estatus !== "descartado") {
-          const diasSin = ultActividad ? Math.floor((ahora - new Date(ultActividad.fecha)) / (1000*60*60*24)) : null;
-          items.push({ tipo: "sin_contacto", empresa, diasSin, fecha: ultActividad ? new Date(ultActividad.fecha) : null });
+      // ── Sin contacto: una sola llamada con última interacción por empresa ──
+      const ultimaActividad = await apiFetch('/api/sin-contacto');
+      empresas.forEach(empresa => {
+        if (empresa.estatus === "descartado") return;
+        const ultimaFecha = ultimaActividad[empresa.id] ? new Date(ultimaActividad[empresa.id]) : null;
+        const sinActividad = !ultimaFecha || ultimaFecha < hace7;
+        if (sinActividad) {
+          const diasSin = ultimaFecha ? Math.floor((ahora - ultimaFecha) / (1000*60*60*24)) : null;
+          items.push({ tipo: "sin_contacto", empresa, diasSin, fecha: ultimaFecha });
         }
       });
 
@@ -4095,6 +4091,9 @@ export default function App() {
   const [dbCargado, setDbCargado] = useState(false);
   const [iaInput, setIaInput] = useState("");
   const [toast, setToast] = useState("");
+  const [busquedaGlobal, setBusquedaGlobal] = useState("");
+  const [busquedaAbierta, setBusquedaAbierta] = useState(false);
+  const busquedaRef = useRef(null);
   const [immexData, setImmexData] = useState(() => {
     try { const s = localStorage.getItem("immex_data"); return s ? JSON.parse(s) : []; } catch { return []; }
   });
@@ -4225,6 +4224,40 @@ export default function App() {
     setVista("crm");
   };
 
+  // ── Búsqueda global (Sesión K) ──
+  const resultadosBusqueda = useMemo(() => {
+    const q = busquedaGlobal.trim().toLowerCase();
+    if (!q || q.length < 2) return [];
+    return empresas.filter(e =>
+      e.nombre?.toLowerCase().includes(q) ||
+      e.contacto?.toLowerCase().includes(q) ||
+      e.sector?.toLowerCase().includes(q) ||
+      e.ciudad?.toLowerCase().includes(q) ||
+      e.correo?.toLowerCase().includes(q) ||
+      e.notas?.toLowerCase().includes(q)
+    ).slice(0, 8);
+  }, [busquedaGlobal, empresas]);
+
+  const abrirDesdeBusqueda = (empresa) => {
+    setEmpresaDesdeDB(empresa);
+    setVista("crm");
+    setBusquedaGlobal("");
+    setBusquedaAbierta(false);
+  };
+
+  useEffect(() => {
+    const handler = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+        e.preventDefault();
+        setBusquedaAbierta(true);
+        setTimeout(() => busquedaRef.current?.focus(), 50);
+      }
+      if (e.key === "Escape") { setBusquedaAbierta(false); setBusquedaGlobal(""); }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+
   // ── setEmpresas con sincronización a Supabase ──
   // Detecta qué empresas se agregaron/modificaron/eliminaron y sincroniza
   const setEmpresasConSync = useCallback((updater) => {
@@ -4247,7 +4280,8 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-zinc-950" style={{fontFamily:"'DM Sans',system-ui,sans-serif"}}>
+    <div className="min-h-screen bg-zinc-950" style={{fontFamily:"'DM Sans',system-ui,sans-serif"}}
+      onClick={(e) => { if (busquedaAbierta && !e.target.closest('[data-busqueda]')) { setBusquedaAbierta(false); } }}>
       {/* Sidebar */}
       <div className="fixed left-0 top-0 h-full w-56 bg-zinc-900 border-r border-zinc-800/60 z-20 flex flex-col hidden lg:flex">
         <div className="px-5 py-5 border-b border-zinc-800/60">
@@ -4258,6 +4292,41 @@ export default function App() {
               <div className="text-zinc-500 text-xs mt-0.5">by Xending</div>
             </div>
           </div>
+        </div>
+        {/* Búsqueda global — Sesión K */}
+        <div className="px-3 py-2 border-b border-zinc-800/60 relative" data-busqueda>
+          <div className="relative">
+            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 text-xs">🔍</span>
+            <input
+              ref={busquedaRef}
+              value={busquedaGlobal}
+              onChange={e => { setBusquedaGlobal(e.target.value); setBusquedaAbierta(true); }}
+              onFocus={() => setBusquedaAbierta(true)}
+              placeholder="Buscar... (Ctrl+K)"
+              className="w-full bg-zinc-800/80 border border-zinc-700/60 rounded-xl pl-7 pr-3 py-1.5 text-white text-xs focus:outline-none focus:border-amber-500/60 placeholder-zinc-600 transition-colors"/>
+            {busquedaGlobal && (
+              <button onClick={()=>{setBusquedaGlobal("");setBusquedaAbierta(false);}} className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white text-xs">✕</button>
+            )}
+          </div>
+          {busquedaAbierta && resultadosBusqueda.length > 0 && (
+            <div className="absolute left-3 right-3 top-full mt-1 bg-zinc-900 border border-zinc-700/60 rounded-xl shadow-2xl z-50 overflow-hidden">
+              {resultadosBusqueda.map(e => (
+                <button key={e.id} onClick={() => abrirDesdeBusqueda(e)}
+                  className="w-full text-left px-3 py-2 hover:bg-zinc-800 transition-colors border-b border-zinc-800/50 last:border-0">
+                  <div className="text-white text-xs font-medium truncate">{e.nombre}</div>
+                  <div className="text-zinc-500 text-xs truncate">{[e.sector, e.ciudad, e.contacto].filter(Boolean).join(" · ")}</div>
+                </button>
+              ))}
+              <div className="px-3 py-1.5 text-zinc-600 text-xs border-t border-zinc-800">
+                {resultadosBusqueda.length} resultado{resultadosBusqueda.length !== 1 ? "s" : ""}
+              </div>
+            </div>
+          )}
+          {busquedaAbierta && busquedaGlobal.trim().length >= 2 && resultadosBusqueda.length === 0 && (
+            <div className="absolute left-3 right-3 top-full mt-1 bg-zinc-900 border border-zinc-700/60 rounded-xl shadow-2xl z-50 px-3 py-3 text-zinc-500 text-xs">
+              Sin resultados para "{busquedaGlobal}"
+            </div>
+          )}
         </div>
         <nav className="p-3 flex-1 space-y-0.5">
           {NAV.map(n=>(

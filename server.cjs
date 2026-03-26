@@ -178,6 +178,33 @@ app.get('/api/recordatorios-pendientes', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// GET /api/sin-contacto — empresas con más de 7 días sin interacción (excluye recordatorios)
+// Trae la última interacción de cada empresa en una sola query, filtra en Node
+app.get('/api/sin-contacto', async (req, res) => {
+  try {
+    const hace7dias = new Date();
+    hace7dias.setDate(hace7dias.getDate() - 7);
+    const fechaCorte = hace7dias.toISOString();
+
+    // Traer todas las interacciones NO recordatorio ordenadas desc, limitadas a las más recientes
+    const r = await supabaseRequest(
+      'GET',
+      `/interacciones?es_recordatorio=eq.false&select=empresa_id,fecha&order=fecha.desc&limit=5000`
+    );
+    if (r.status !== 200) return res.status(r.status).json(r.data);
+
+    // Agrupar: quedarse con la última interacción por empresa
+    const ultimaPorEmpresa = {};
+    (r.data || []).forEach(i => {
+      if (!ultimaPorEmpresa[i.empresa_id]) {
+        ultimaPorEmpresa[i.empresa_id] = i.fecha;
+      }
+    });
+
+    res.json(ultimaPorEmpresa); // { empresa_id: "fecha_ultima", ... }
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // POST /api/empresas/bulk — insertar muchas a la vez (migración)
 app.post('/api/empresas/bulk', async (req, res) => {
   try {
