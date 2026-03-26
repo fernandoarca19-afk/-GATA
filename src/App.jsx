@@ -1309,86 +1309,110 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa }) {
 // ─────────────────────────────────────────────
 // GENERADOR DE EMAIL IA
 // ─────────────────────────────────────────────
-function GeneradorEmailIA({ empresa }) {
+function GeneradorEmailIA({ empresa, interacciones = [], usdMxn = null }) {
   const [abierto, setAbierto] = useState(false);
-  const [tono, setTono] = useState("profesional");
+  const [canal, setCanal] = useState("whatsapp");
   const [objetivo, setObjetivo] = useState("primer_contacto");
-  const [email, setEmail] = useState(null);
+  const [mensaje, setMensaje] = useState(null);
   const [generando, setGenerando] = useState(false);
   const [copiado, setCopiado] = useState(false);
 
-  const TONOS = [
-    { key: "profesional", label: "Profesional" },
-    { key: "directo", label: "Directo y conciso" },
-    { key: "consultivo", label: "Consultivo" },
+  const CANALES = [
+    { key: "whatsapp", label: "💬 WhatsApp", emoji: "💬" },
+    { key: "email",    label: "✉️ Email",    emoji: "✉️" },
   ];
 
   const OBJETIVOS = [
     { key: "primer_contacto", label: "Primer contacto" },
-    { key: "seguimiento", label: "Seguimiento" },
-    { key: "propuesta", label: "Presentar propuesta" },
-    { key: "reactivar", label: "Reactivar prospecto" },
+    { key: "seguimiento",     label: "Seguimiento" },
+    { key: "propuesta",       label: "Presentar propuesta" },
+    { key: "reactivar",       label: "Reactivar prospecto" },
   ];
 
   const generar = async () => {
-    setGenerando(true); setEmail(null);
+    setGenerando(true); setMensaje(null);
     try {
-      const perfil = empresa.analisis?.perfil_fx || "outbound";
-      const clase = empresa.analisis ? (empresa.score >= 72 ? "A" : empresa.score >= 45 ? "B" : "C") : "—";
-      const fx_vol = empresa.analisis?.fx_volumen_estimado || "";
-      const cargo = empresa.analisis?.cargo_objetivo || empresa.contacto || "Director de Finanzas";
-      const opener = empresa.analisis?.opener || "";
-      const sector = empresa.sector || "manufactura";
+      const perfil    = empresa.analisis?.perfil_fx || "outbound";
+      const fx_vol    = empresa.analisis?.fx_volumen_estimado || "";
+      const cargo     = empresa.analisis?.cargo_objetivo || empresa.contacto || "Director de Finanzas";
+      const opener    = empresa.analisis?.opener || "";
+      const sector    = empresa.sector || "manufactura";
+      const etapa     = empresa.etapa || "sin_contactar";
+      const clase     = CLASIFICACION_ABC(empresa) || "C";
+      const urgencia  = empresa._urgencia ?? null;
 
-      const prompt = `Genera un email de prospección B2B para la empresa "${empresa.nombre}" del sector ${sector}.
+      // Última interacción no-recordatorio
+      const ultInter  = [...interacciones]
+        .filter(i => !i.es_recordatorio)
+        .sort((a,b) => new Date(b.fecha) - new Date(a.fecha))[0];
+      const diasSinContacto = ultInter
+        ? Math.floor((Date.now() - new Date(ultInter.fecha)) / (1000*60*60*24))
+        : null;
 
-Contexto de la empresa:
-- Perfil FX: ${perfil} (${perfil === "inbound" ? "recibe divisas, necesita vender USD" : perfil === "outbound" ? "paga en USD, necesita comprar divisas" : "flujo mixto de divisas"})
-- Volumen estimado: ${fx_vol || "no determinado"}
-- Score IA: ${empresa.score || "sin analizar"} / Clase ${clase}
-- Cargo objetivo: ${cargo}
-- Sector: ${sector}
-${opener ? `- Apertura sugerida: "${opener}"` : ""}
-${empresa.notas ? `- Contexto adicional: ${empresa.notas}` : ""}
+      const perfilDesc = perfil === "inbound"
+        ? "exportadora/recibe divisas, necesita vender USD"
+        : perfil === "outbound"
+        ? "importadora/paga en USD, necesita comprar divisas"
+        : "flujo mixto de divisas";
 
-Tono del email: ${tono}
-Objetivo: ${OBJETIVOS.find(o=>o.key===objetivo)?.label}
+      const systemPrompt = `Eres Fernando Arroyo C., asesor financiero experto en FX (USD/MXN, EUR/MXN) de Xending Global Payments.
+Escribes mensajes como un colega inteligente que notó algo relevante — nunca como una máquina de ventas.
 
-Somos Xending Global Payments — fintech mexicana especializada en cambio de divisas USD/MXN y EUR/MXN con tipos de cambio competitivos y operaciones rápidas.
+REGLAS ABSOLUTAS:
+- WhatsApp: MÁXIMO 4 líneas. Sin excepciones.
+- Email: MÁXIMO 6 oraciones.
+- Nunca abrir con tu nombre ni el de la empresa.
+- "Tú/tu empresa" debe dominar sobre "yo/nosotros".
+- Un solo CTA de baja fricción: "¿Vale la pena revisarlo?" / "¿Es buen momento?"
+- En seguimientos: siempre agregar un ángulo nuevo (dato de mercado, contexto de riesgo). Nunca "solo paso a checar".
+- Responde SOLO con JSON válido, sin markdown ni texto adicional.`;
 
-Genera el email en español. Responde SOLO con JSON:
-{
-  "asunto": "línea de asunto del email",
-  "cuerpo": "cuerpo completo del email con saludo, desarrollo y firma"
-}
+      const userPrompt = `Genera un mensaje de ${canal === "whatsapp" ? "WhatsApp" : "email"} para:
 
-El email debe ser conciso (máx 150 palabras), personalizado al perfil FX de la empresa y con un CTA claro.`;
+EMPRESA: ${empresa.nombre}
+Sector: ${sector} | Perfil FX: ${perfilDesc}
+Volumen estimado: ${fx_vol || "no determinado"}
+Etapa pipeline: ${etapa} | Clase: ${clase}${urgencia !== null ? ` | Urgencia: ${urgencia}/100` : ""}
+Cargo objetivo: ${cargo}
+${opener ? `Apertura sugerida: "${opener}"` : ""}
+${empresa.notas ? `Contexto: ${empresa.notas}` : ""}
+${ultInter ? `Última interacción: hace ${diasSinContacto} días — "${ultInter.nota}" (${ultInter.tipo})` : "Sin interacciones previas registradas"}
+${usdMxn ? `Tipo de cambio actual: USD/MXN ${usdMxn}` : ""}
+
+Objetivo del mensaje: ${OBJETIVOS.find(o=>o.key===objetivo)?.label}
+
+${canal === "whatsapp" ? `Responde con JSON:
+{"cuerpo": "mensaje WhatsApp máx 4 líneas"}` : `Responde con JSON:
+{"asunto": "línea de asunto", "cuerpo": "cuerpo del email máx 6 oraciones con firma: Fernando Arroyo C. | Xending Global Payments"}`}`;
 
       const res = await fetch(`${BACKEND_URL}/api/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD },
         body: JSON.stringify({
           model: "claude-haiku-4-5-20251001",
-          max_tokens: 600,
-          messages: [{ role: "user", content: prompt }],
+          max_tokens: 500,
+          system: systemPrompt,
+          messages: [{ role: "user", content: userPrompt }],
         }),
       });
       const data = await res.json();
       const textBlock = (data.content || []).filter(b => b.type === "text").pop();
       if (textBlock) {
-        const match = textBlock.text.replace(/```json|```/g,"").trim().match(/\{[\s\S]*\}/);
-        if (match) {
-          const parsed = JSON.parse(match[0]);
-          setEmail(parsed);
-        }
+        const raw = textBlock.text.replace(/```json|```/g,"").trim();
+        const match = raw.match(/\{[\s\S]*\}/);
+        if (match) setMensaje(JSON.parse(match[0]));
       }
     } catch(e) { console.warn(e); }
     setGenerando(false);
   };
 
   const copiar = () => {
-    if (!email) return;
-    const texto = `Asunto: ${email.asunto}\n\n${email.cuerpo}`;
+    if (!mensaje) return;
+    const texto = canal === "email" && mensaje.asunto
+      ? `Asunto: ${mensaje.asunto}
+
+${mensaje.cuerpo}`
+      : mensaje.cuerpo;
     navigator.clipboard.writeText(texto);
     setCopiado(true);
     setTimeout(() => setCopiado(false), 2000);
@@ -1400,7 +1424,7 @@ El email debe ser conciso (máx 150 palabras), personalizado al perfil FX de la 
     <div className="px-6 py-4 border-t border-zinc-800">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">✉️ Generador de email IA</span>
+          <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">✨ Generador de mensaje IA</span>
           {empresa.analisis?.cargo_objetivo && (
             <span className="text-xs text-zinc-600">→ {empresa.analisis.cargo_objetivo}</span>
           )}
@@ -1413,14 +1437,18 @@ El email debe ser conciso (máx 150 palabras), personalizado al perfil FX de la 
 
       {abierto && (
         <div className="space-y-3">
-          {/* Controles */}
+          {/* Canal + Objetivo */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-zinc-600 block mb-1">Tono</label>
-              <select value={tono} onChange={e=>setTono(e.target.value)}
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500">
-                {TONOS.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
-              </select>
+              <label className="text-xs text-zinc-600 block mb-1">Canal</label>
+              <div className="flex rounded-xl overflow-hidden border border-zinc-700">
+                {CANALES.map(c => (
+                  <button key={c.key} onClick={()=>setCanal(c.key)}
+                    className={`flex-1 py-2 text-xs font-medium transition-all ${canal===c.key?"bg-amber-500 text-black":"bg-zinc-800 text-zinc-400 hover:text-zinc-200"}`}>
+                    {c.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <div>
               <label className="text-xs text-zinc-600 block mb-1">Objetivo</label>
@@ -1431,26 +1459,39 @@ El email debe ser conciso (máx 150 palabras), personalizado al perfil FX de la 
             </div>
           </div>
 
+          {/* Contexto que se va a usar */}
+          <div className="bg-zinc-800/40 rounded-xl px-3 py-2 text-xs text-zinc-500 space-y-0.5">
+            {usdMxn && <div>💱 USD/MXN: <span className="text-amber-400 font-medium">{usdMxn}</span></div>}
+            {empresa.etapa && <div>📍 Etapa: <span className="text-zinc-300">{empresa.etapa}</span></div>}
+            {interacciones.filter(i=>!i.es_recordatorio).length > 0 && (
+              <div>🕐 Última interacción: <span className="text-zinc-300">
+                {Math.floor((Date.now() - new Date([...interacciones].filter(i=>!i.es_recordatorio).sort((a,b)=>new Date(b.fecha)-new Date(a.fecha))[0]?.fecha)) / (1000*60*60*24))} días
+              </span></div>
+            )}
+          </div>
+
           <button onClick={generar} disabled={generando}
             className="w-full px-4 py-2.5 text-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold rounded-xl transition-all">
-            {generando ? "⏳ Generando email..." : "✨ Generar email"}
+            {generando ? "⏳ Generando..." : `✨ Generar ${canal === "whatsapp" ? "WhatsApp" : "email"}`}
           </button>
 
           {/* Resultado */}
-          {email && (
+          {mensaje && (
             <div className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl overflow-hidden">
-              <div className="px-4 py-3 border-b border-zinc-700/40">
-                <div className="text-xs text-zinc-500 mb-0.5">Asunto</div>
-                <div className="text-sm font-semibold text-white">{email.asunto}</div>
-              </div>
+              {canal === "email" && mensaje.asunto && (
+                <div className="px-4 py-3 border-b border-zinc-700/40">
+                  <div className="text-xs text-zinc-500 mb-0.5">Asunto</div>
+                  <div className="text-sm font-semibold text-white">{mensaje.asunto}</div>
+                </div>
+              )}
               <div className="px-4 py-3">
-                <div className="text-xs text-zinc-500 mb-1.5">Cuerpo</div>
-                <pre className="text-sm text-zinc-300 whitespace-pre-wrap font-sans leading-relaxed">{email.cuerpo}</pre>
+                <div className="text-xs text-zinc-500 mb-1.5">{canal === "whatsapp" ? "Mensaje" : "Cuerpo"}</div>
+                <pre className="text-sm text-zinc-300 whitespace-pre-wrap font-sans leading-relaxed">{mensaje.cuerpo}</pre>
               </div>
               <div className="px-4 py-3 border-t border-zinc-700/40 flex gap-2">
                 <button onClick={copiar}
-                  className={`flex-1 px-3 py-2 text-xs font-bold rounded-xl transition-all ${copiado ? "bg-green-500/20 text-green-400 border border-green-500/30" : "bg-zinc-700 hover:bg-zinc-600 text-white"}`}>
-                  {copiado ? "✅ Copiado" : "📋 Copiar todo"}
+                  className={`flex-1 px-3 py-2 text-xs font-bold rounded-xl transition-all ${copiado?"bg-green-500/20 text-green-400 border border-green-500/30":"bg-zinc-700 hover:bg-zinc-600 text-white"}`}>
+                  {copiado ? "✅ Copiado" : "📋 Copiar"}
                 </button>
                 <button onClick={generar} disabled={generando}
                   className="px-3 py-2 text-xs border border-zinc-600 hover:bg-zinc-700 text-zinc-400 hover:text-white rounded-xl transition-all">
@@ -1463,6 +1504,28 @@ El email debe ser conciso (máx 150 palabras), personalizado al perfil FX de la 
       )}
     </div>
   );
+}
+
+// ─────────────────────────────────────────────
+// WRAPPER: GeneradorEmailIA con carga de interacciones y FX
+// ─────────────────────────────────────────────
+function GeneradorEmailIAConContexto({ empresa }) {
+  const [interacciones, setInteracciones] = useState([]);
+  const [usdMxn, setUsdMxn] = useState(null);
+
+  useEffect(() => {
+    if (!empresa?.id) return;
+    apiFetch(`/api/interacciones/${empresa.id}`)
+      .then(d => setInteracciones(Array.isArray(d) ? d : []))
+      .catch(() => {});
+    // Intentar obtener tipo de cambio
+    fetch("https://open.er-api.com/v6/latest/USD")
+      .then(r => r.json())
+      .then(d => { if (d.rates?.MXN) setUsdMxn(d.rates.MXN.toFixed(4)); })
+      .catch(() => {});
+  }, [empresa?.id]);
+
+  return <GeneradorEmailIA empresa={empresa} interacciones={interacciones} usdMxn={usdMxn} />;
 }
 
 // ─────────────────────────────────────────────
@@ -2111,8 +2174,8 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
               )}
             </div>
 
-            {/* Generador de email IA */}
-            <GeneradorEmailIA empresa={modalInforme} />
+            {/* Generador de mensaje IA — con contexto completo */}
+            <GeneradorEmailIAConContexto empresa={modalInforme} />
 
             {/* Botones */}
             <div className="px-6 py-4 border-t border-zinc-800 flex gap-2 flex-wrap">
