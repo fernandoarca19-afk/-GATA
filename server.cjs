@@ -317,6 +317,27 @@ app.get('/api/fx', async (req, res) => {
   }
 });
 
+// ── Tracking: eventos de mensajes generados (Sesión 2) ──
+// POST /api/tracking/mensaje — registra cuando se genera o copia un mensaje IA
+app.post('/api/tracking/mensaje', async (req, res) => {
+  try {
+    const { empresa_id, tipo, canal, etapa, objetivo, accion } = req.body;
+    // accion: "generado" | "copiado"
+    if (!empresa_id || !accion) return res.status(400).json({ error: 'empresa_id y accion requeridos' });
+    const registro = {
+      empresa_id: parseInt(empresa_id),
+      tipo:       tipo    || 'mensaje',
+      canal:      canal   || 'whatsapp',
+      etapa:      etapa   || 'sin_contactar',
+      objetivo:   objetivo || 'primer_contacto',
+      accion,
+      timestamp:  new Date().toISOString(),
+    };
+    const r = await supabaseRequest('POST', '/mensajes_ia', registro);
+    res.status(r.status >= 400 ? r.status : 201).json(r.data || { ok: true });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
 // ── Proxy hacia Anthropic ──
 app.post('/api/analyze', (req, res) => {
   const body = JSON.stringify(req.body);

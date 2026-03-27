@@ -1312,22 +1312,50 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa }) {
 function GeneradorEmailIA({ empresa, interacciones = [], usdMxn = null }) {
   const [abierto, setAbierto] = useState(false);
   const [canal, setCanal] = useState("whatsapp");
-  const [objetivo, setObjetivo] = useState("primer_contacto");
   const [mensaje, setMensaje] = useState(null);
   const [generando, setGenerando] = useState(false);
   const [copiado, setCopiado] = useState(false);
+  const [override, setOverride] = useState(null); // null = auto desde etapa
 
   const CANALES = [
-    { key: "whatsapp", label: "💬 WhatsApp", emoji: "💬" },
-    { key: "email",    label: "✉️ Email",    emoji: "✉️" },
+    { key: "whatsapp", label: "💬 WhatsApp" },
+    { key: "email",    label: "✉️ Email" },
   ];
 
   const OBJETIVOS = [
     { key: "primer_contacto", label: "Primer contacto" },
     { key: "seguimiento",     label: "Seguimiento" },
-    { key: "propuesta",       label: "Presentar propuesta" },
-    { key: "reactivar",       label: "Reactivar prospecto" },
+    { key: "propuesta",       label: "Propuesta" },
+    { key: "reactivar",       label: "Reactivar" },
   ];
+
+  // Auto-detectar objetivo desde etapa del pipeline
+  const ETAPA_OBJETIVO = {
+    "sin_contactar": "primer_contacto",
+    "contactado":    "seguimiento",
+    "propuesta":     "propuesta",
+    "negociando":    "seguimiento",
+    "cerrado":       "seguimiento",
+    "perdido":       "reactivar",
+  };
+  const objetivoAuto = ETAPA_OBJETIVO[empresa.etapa || "sin_contactar"] || "primer_contacto";
+  const objetivo = override || objetivoAuto;
+
+  // Plantillas FAC por etapa (base para el prompt)
+  const PLANTILLAS = {
+    "primer_contacto": canal === "whatsapp"
+      ? "[Nombre], vi que [empresa] importa [producto]. Con el USD/MXN en [nivel], hay una ventana para asegurar tipo de cambio. ¿Vale la pena explorarlo? — Fernando | Xending"
+      : "Asunto sin 'propuesta'. Apertura: dato de mercado + impacto en su sector. CTA: ¿Agendamos 15 min?",
+    "seguimiento": canal === "whatsapp"
+      ? "[Nombre], el USD/MXN tocó [nivel] tras [evento]. Para [empresa] esto representa aprox. [impacto] en su próxima compra. ¿Agendamos 15 min?"
+      : "Ángulo nuevo: dato de mercado reciente + escenario de impacto para esta empresa específica.",
+    "propuesta": canal === "whatsapp"
+      ? "[Nombre], ¿pudiste revisar la propuesta? El peso [subió/bajó] X% esta semana — el timing empieza a importar. ¿Alguna duda rápida?"
+      : "Recordar la propuesta enviada + dato de volatilidad reciente como urgencia. CTA directo.",
+    "reactivar": canal === "whatsapp"
+      ? "[Nombre], el contexto FX cambió desde que hablamos. [Dato concreto]. ¿Vale la pena retomarlo?"
+      : "Ángulo completamente nuevo. Reconocer el tiempo transcurrido con dato concreto que lo justifica.",
+  };
 
   const generar = async () => {
     setGenerando(true); setMensaje(null);
@@ -1373,23 +1401,27 @@ FORMATO:
 - Segunda persona (tú/tu empresa) domina sobre primera persona.
 - Responde SOLO con JSON válido, sin markdown ni texto adicional.`;
 
+      const plantillaBase = PLANTILLAS[objetivo] || "";
+      const objetivoLabel = OBJETIVOS.find(o=>o.key===objetivo)?.label || objetivo;
+
       const userPrompt = `Genera un mensaje de ${canal === "whatsapp" ? "WhatsApp" : "email"} para:
 
 EMPRESA: ${empresa.nombre}
 Sector: ${sector} | Perfil FX: ${perfilDesc}
 Volumen estimado: ${fx_vol || "no determinado"}
-Etapa pipeline: ${etapa} | Clase: ${clase}${urgencia !== null ? ` | Urgencia: ${urgencia}/100` : ""}
+Etapa pipeline: ${etapa} | Clase: ${clase?.clase || clase}${urgencia !== null ? ` | Urgencia: ${urgencia}/100` : ""}
 Cargo objetivo: ${cargo}
-${opener ? `Apertura sugerida: "${opener}"` : ""}
-${empresa.notas ? `Contexto: ${empresa.notas}` : ""}
-${ultInter ? `Última interacción: hace ${diasSinContacto} días — "${ultInter.nota}" (${ultInter.tipo})` : "Sin interacciones previas registradas"}
-${usdMxn ? `Tipo de cambio actual: USD/MXN ${usdMxn}` : ""}
+${opener ? `Apertura sugerida por IA: "${opener}"` : ""}
+${empresa.notas ? `Contexto CRM: ${empresa.notas}` : ""}
+${ultInter ? `Última interacción: hace ${diasSinContacto} días — "${ultInter.nota}" (${ultInter.tipo})` : "Sin interacciones previas"}
+${usdMxn ? `Tipo de cambio spot: USD/MXN ${usdMxn}` : ""}
 
-Objetivo del mensaje: ${OBJETIVOS.find(o=>o.key===objetivo)?.label}
+Objetivo detectado desde etapa del pipeline: ${objetivoLabel}
+Estructura base FAC para esta etapa: "${plantillaBase}"
 
 ${canal === "whatsapp" ? `Responde con JSON:
-{"cuerpo": "mensaje WhatsApp máx 4 líneas"}` : `Responde con JSON:
-{"asunto": "línea de asunto", "cuerpo": "cuerpo del email máx 6 oraciones con firma: Fernando Arroyo C. | Xending Global Payments"}`}`;
+{"cuerpo": "mensaje WhatsApp máx 4 líneas — adaptado al contexto real de la empresa, no copiar la plantilla literalmente"}` : `Responde con JSON:
+{"asunto": "línea de asunto específica (dato concreto, sin propuesta ni cotización)", "cuerpo": "email máx 6 oraciones — apertura con señal real, CTA baja fricción, firma: Fernando Arroyo C. | Xending Global Payments"}`}`;
 
       const res = await fetch(`${BACKEND_URL}/api/analyze`, {
         method: "POST",
@@ -1406,7 +1438,13 @@ ${canal === "whatsapp" ? `Responde con JSON:
       if (textBlock) {
         const raw = textBlock.text.replace(/```json|```/g,"").trim();
         const match = raw.match(/\{[\s\S]*\}/);
-        if (match) setMensaje(JSON.parse(match[0]));
+        if (match) {
+          setMensaje(JSON.parse(match[0]));
+          // Tracking: mensaje generado
+          apiFetch('/api/tracking/mensaje', { method: 'POST', body: {
+            empresa_id: empresa.id, tipo: 'mensaje', canal, etapa, objetivo, accion: 'generado'
+          }}).catch(()=>{});
+        }
       }
     } catch(e) { console.warn(e); }
     setGenerando(false);
@@ -1422,6 +1460,10 @@ ${mensaje.cuerpo}`
     navigator.clipboard.writeText(texto);
     setCopiado(true);
     setTimeout(() => setCopiado(false), 2000);
+    // Tracking: mensaje copiado (intención de envío)
+    apiFetch('/api/tracking/mensaje', { method: 'POST', body: {
+      empresa_id: empresa.id, tipo: 'mensaje', canal, etapa, objetivo, accion: 'copiado'
+    }}).catch(()=>{});
   };
 
   if (!empresa.analisis && !empresa.score) return null;
@@ -1457,10 +1499,16 @@ ${mensaje.cuerpo}`
               </div>
             </div>
             <div>
-              <label className="text-xs text-zinc-600 block mb-1">Objetivo</label>
-              <select value={objetivo} onChange={e=>setObjetivo(e.target.value)}
+              <label className="text-xs text-zinc-600 block mb-1">
+                Objetivo <span className="text-amber-500/60">{override ? "" : "· auto"}</span>
+              </label>
+              <select value={objetivo} onChange={e=>setOverride(e.target.value === objetivoAuto ? null : e.target.value)}
                 className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500">
-                {OBJETIVOS.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
+                {OBJETIVOS.map(o => (
+                  <option key={o.key} value={o.key}>
+                    {o.label}{o.key === objetivoAuto ? " ✦" : ""}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -1611,6 +1659,11 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
     navigator.clipboard.writeText("Asunto: " + propuesta.asunto + "\n\n" + propuesta.cuerpo);
     setCopiado(true);
     setTimeout(() => setCopiado(false), 2500);
+    // Tracking: propuesta copiada
+    apiFetch('/api/tracking/mensaje', { method: 'POST', body: {
+      empresa_id: empresa.id, tipo: 'propuesta', canal: 'email',
+      etapa: empresa.etapa || 'sin_contactar', objetivo: 'propuesta', accion: 'copiado'
+    }}).catch(()=>{});
   };
 
   return (
