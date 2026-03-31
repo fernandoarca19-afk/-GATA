@@ -4553,8 +4553,9 @@ export default function App() {
     return () => window.removeEventListener("agata:session_expired", handler);
   }, []);
 
-  // ── Cargar empresas desde Supabase (con migración automática desde localStorage) ──
+  // ── Cargar empresas desde Supabase — solo cuando autenticado=true y hay token ──
   useEffect(() => {
+    if (!autenticado) return; // esperar a que el login complete y el token esté en memoria
     async function cargarEmpresas() {
       try {
         const data = await apiFetch("/api/empresas");
@@ -4584,7 +4585,7 @@ export default function App() {
       }
     }
     cargarEmpresas();
-  }, []);
+  }, [autenticado]);
 
   // Recordatorio IMMEX: semana 2 de cada mes (días 8-15)
   useEffect(() => {
