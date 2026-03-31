@@ -51,8 +51,12 @@ app.get('/health', (req, res) => res.json({ status: 'ok' }));
 // ── Login: devuelve JWT firmado (el password nunca sale al cliente) ──
 app.post('/api/login', (req, res) => {
   const { password } = req.body || {};
+  // LOG TEMPORAL DE DIAGNÓSTICO
+  console.log('LOGIN ATTEMPT - received:', JSON.stringify(password));
+  console.log('LOGIN ATTEMPT - expected length:', APP_PASSWORD ? APP_PASSWORD.length : 'undefined');
+  console.log('LOGIN ATTEMPT - match:', password === APP_PASSWORD);
   if (!password || password !== APP_PASSWORD) {
-    return res.status(401).json({ error: 'Contraseña incorrecta' });
+    return res.status(401).json({ error: 'Contraseña incorrecta', debug_expected_length: APP_PASSWORD?.length });
   }
   const token = jwt.sign({ app: 'agata', v: 1 }, JWT_SECRET, { expiresIn: '8h' });
   res.json({ token });
