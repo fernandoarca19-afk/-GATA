@@ -4461,6 +4461,7 @@ function LoginScreen({ onLogin }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
+  const [verPass, setVerPass] = useState(false);
 
   const intentarLogin = async () => {
     if (!password.trim()) return;
@@ -4492,14 +4493,20 @@ function LoginScreen({ onLogin }) {
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-4">
           <div>
             <label className="text-xs text-zinc-500 block mb-1.5">Contraseña de acceso</label>
+            <div className="relative">
             <input
-              type="password"
+              type={verPass ? "text" : "password"}
               value={password}
               onChange={e => setPassword(e.target.value)}
               onKeyDown={e => e.key === "Enter" && intentarLogin()}
               placeholder="••••••••••••"
               autoFocus
-              className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-amber-500 transition-colors"/>
+              className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 pr-12 text-white text-sm focus:outline-none focus:border-amber-500 transition-colors"/>
+            <button type="button" onClick={() => setVerPass(!verPass)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-amber-400 transition-colors text-sm select-none">
+              {verPass ? "🙈" : "👁"}
+            </button>
+            </div>
           </div>
           {error && (
             <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">
