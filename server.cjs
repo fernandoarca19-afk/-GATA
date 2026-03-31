@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const https = require('https');
+const jwt = require('jsonwebtoken');
 
 const app = express();
 
@@ -33,6 +34,7 @@ app.use(express.json({ limit: '10mb' }));
 // ── Variables de entorno ──
 const API_KEY        = process.env.ANTHROPIC_API_KEY;
 const APP_PASSWORD   = process.env.APP_PASSWORD;
+const JWT_SECRET     = process.env.JWT_SECRET || 'agata-secret-fallback-dev';
 const SUPABASE_URL   = process.env.SUPABASE_URL;
 const SUPABASE_KEY   = process.env.SUPABASE_KEY;
 const PORT           = process.env.PORT || 3001;
@@ -46,13 +48,30 @@ if (!API_KEY) {
 app.get('/',       (req, res) => res.json({ status: 'ok', app: 'Agata CRM' }));
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
+// ── Login: devuelve JWT firmado (el password nunca sale al cliente) ──
+app.post('/api/login', (req, res) => {
+  const { password } = req.body || {};
+  if (!password || password !== APP_PASSWORD) {
+    return res.status(401).json({ error: 'Contraseña incorrecta' });
+  }
+  const token = jwt.sign({ app: 'agata', v: 1 }, JWT_SECRET, { expiresIn: '8h' });
+  res.json({ token });
+});
+
 // ── Middleware: verificar password (excluye /api/fx que es público) ──
 app.use('/api', (req, res, next) => {
-  if (req.path === '/fx') return next(); // tipo de cambio es público
-  if (APP_PASSWORD && req.headers['x-app-password'] !== APP_PASSWORD) {
-    return res.status(401).json({ error: 'No autorizado' });
+  // Rutas públicas (sin auth)
+  if (req.path === '/fx' || req.path === '/login') return next();
+  // Validar JWT
+  const auth = req.headers['authorization'] || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
+  if (!token) return res.status(401).json({ error: 'Token requerido' });
+  try {
+    jwt.verify(token, JWT_SECRET);
+    next();
+  } catch(e) {
+    return res.status(401).json({ error: 'Token inválido o expirado' });
   }
-  next();
 });
 
 // ── Helper: llamada a Supabase REST API ──

@@ -3,16 +3,31 @@ import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 // ─────────────────────────────────────────────
 // CONSTANTS & CONFIG
 // ─────────────────────────────────────────────
-const BACKEND_URL  = "https://gata-production.up.railway.app";
-const APP_PASSWORD = "AgataXending2026";
+const BACKEND_URL = "https://gata-production.up.railway.app";
 
-// ── Helper para llamadas al backend con auth ──
+// ── Token JWT en memoria (nunca en localStorage) ──
+let _sessionToken = null;
+const getToken = () => _sessionToken;
+const setToken = (t) => { _sessionToken = t; };
+const clearToken = () => { _sessionToken = null; };
+
+// ── Helper para llamadas al backend con auth JWT ──
 async function apiFetch(path, options = {}) {
+  const token = getToken();
   const res = await fetch(`${BACKEND_URL}${path}`, {
     ...options,
-    headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD, ...(options.headers || {}) },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+      ...(options.headers || {}),
+    },
     body: options.body ? JSON.stringify(options.body) : undefined,
   });
+  if (res.status === 401) {
+    clearToken();
+    window.dispatchEvent(new CustomEvent("agata:session_expired"));
+    throw new Error("Sesión expirada");
+  }
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || `HTTP ${res.status}`);
@@ -137,11 +152,9 @@ PERFIL FX — clasifica por FUENTE DE INGRESOS, no solo por pagos:
 - fx_nivel: alto si volumen mayor a 1M USD/mes, medio si 200K-1M, bajo si menos de 200K
 - CRÍTICO: exportadora/maquiladora/ingeniería con clientes internacionales = inbound aunque también importe`;
 
-  const BACKEND_URL = "https://gata-production.up.railway.app";
-  const APP_PASSWORD = "AgataXending2026";
   const res = await fetch(`${BACKEND_URL}/api/analyze`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD },
+    headers: { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) },
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
       max_tokens: 700,
@@ -1425,7 +1438,7 @@ ${canal === "whatsapp" ? `Responde con JSON:
 
       const res = await fetch(`${BACKEND_URL}/api/analyze`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD },
+        headers: { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) },
         body: JSON.stringify({
           model: "claude-haiku-4-5-20251001",
           max_tokens: 500,
@@ -1635,7 +1648,7 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
 
       const res = await fetch(BACKEND_URL + "/api/analyze", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD },
+        headers: { "Content-Type": "application/json", ...(getToken() ? { "Authorization": "Bearer " + getToken() } : {}) },
         body: JSON.stringify({
           model: "claude-haiku-4-5-20251001",
           max_tokens: 700,
@@ -2900,10 +2913,8 @@ Responde SOLO con JSON válido sin explicaciones:
   ]
 }`;
 
-      const BACKEND_URL = "https://gata-production.up.railway.app";
-      const APP_PASSWORD = "AgataXending2026";
       const res = await fetch(`${BACKEND_URL}/api/analyze`, {
-        method: "POST", headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD },
+        method: "POST", headers: { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) },
         body: JSON.stringify({ model: "claude-haiku-4-5-20251001", max_tokens: 800, messages: [{ role: "user", content: prompt }] })
       });
       const data = await res.json();
@@ -4142,7 +4153,7 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
 
       const res = await fetch(`${BACKEND_URL}/api/analyze`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-app-password": APP_PASSWORD },
+        headers: { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) },
         body: JSON.stringify({
           model: "claude-haiku-4-5-20251001",
           max_tokens: 700,
@@ -4443,7 +4454,73 @@ function PipelineViewWrapper({ empresas, setEmpresas, setEmpresasConSync }) {
   );
 }
 
+// ─────────────────────────────────────────────
+// SESIÓN P: PANTALLA DE LOGIN
+// ─────────────────────────────────────────────
+function LoginScreen({ onLogin }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [cargando, setCargando] = useState(false);
+
+  const intentarLogin = async () => {
+    if (!password.trim()) return;
+    setCargando(true); setError("");
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Error de autenticación");
+      setToken(data.token);
+      onLogin();
+    } catch(e) {
+      setError(e.message || "Contraseña incorrecta");
+    }
+    setCargando(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-zinc-950 flex items-center justify-center p-4" style={{fontFamily:"'DM Sans',system-ui,sans-serif"}}>
+      <div className="w-full max-w-sm">
+        <div className="text-center mb-8">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-black font-black text-2xl shadow-2xl shadow-amber-500/30 mx-auto mb-4">Á</div>
+          <h1 className="text-2xl font-black text-white tracking-tight">Ágata CRM</h1>
+          <p className="text-zinc-500 text-sm mt-1">Xending Global Payments</p>
+        </div>
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-4">
+          <div>
+            <label className="text-xs text-zinc-500 block mb-1.5">Contraseña de acceso</label>
+            <input
+              type="password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && intentarLogin()}
+              placeholder="••••••••••••"
+              autoFocus
+              className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-amber-500 transition-colors"/>
+          </div>
+          {error && (
+            <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">
+              ⚠️ {error}
+            </div>
+          )}
+          <button
+            onClick={intentarLogin}
+            disabled={cargando || !password.trim()}
+            className="w-full py-3 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black font-bold rounded-xl transition-all text-sm">
+            {cargando ? "Verificando..." : "Entrar"}
+          </button>
+        </div>
+        <p className="text-center text-zinc-700 text-xs mt-4">Acceso privado · Ágata v2.0</p>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
+  const [autenticado, setAutenticado] = useState(false);
   const [vista, setVista] = useState("dashboard");
   const [empresas, setEmpresas] = useState([]);
   const [dbCargado, setDbCargado] = useState(false);
@@ -4461,6 +4538,13 @@ export default function App() {
   const [sugerenciasHistorial, setSugerenciasHistorial] = useState(() => {
     try { const s = localStorage.getItem("immex_sugerencias"); return s ? JSON.parse(s) : []; } catch { return []; }
   });
+
+  // ── Listener sesión expirada ──
+  useEffect(() => {
+    const handler = () => { clearToken(); setAutenticado(false); };
+    window.addEventListener("agata:session_expired", handler);
+    return () => window.removeEventListener("agata:session_expired", handler);
+  }, []);
 
   // ── Cargar empresas desde Supabase (con migración automática desde localStorage) ──
   useEffect(() => {
@@ -4636,6 +4720,8 @@ export default function App() {
       return next;
     });
   }, []);
+
+  if (!autenticado) return <LoginScreen onLogin={() => setAutenticado(true)} />;
 
   return (
     <div className="min-h-screen bg-zinc-950" style={{fontFamily:"'DM Sans',system-ui,sans-serif"}}
