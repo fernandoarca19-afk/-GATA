@@ -354,7 +354,10 @@ app.post('/api/cambios-empresa', async (req, res) => {
 
 app.get('/api/cambios-empresa/:empresa_id', async (req, res) => {
   try {
-    const r = await supabaseRequest('GET', `/cambios_empresa?empresa_id=eq.${req.params.empresa_id}&order=fecha.desc&limit=50`);
+    const id = req.params.empresa_id;
+    const r = await supabaseRequest('GET', `/cambios_empresa?empresa_id=eq.${id}&order=fecha.desc&limit=50`);
+    console.log('cambios-empresa query for id:', id, 'status:', r.status, 'count:', r.data?.length);
+    if (r.status !== 200) return res.status(r.status).json(r.data);
     res.json(r.data || []);
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
