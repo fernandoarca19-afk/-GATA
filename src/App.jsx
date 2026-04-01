@@ -98,20 +98,45 @@ const SAMPLE = [
 // ─────────────────────────────────────────────
 // UTILITIES
 // ─────────────────────────────────────────────
+// Parsear CSV respetando campos entre comillas con comas internas
+function parseCsvLine(line) {
+  const cols = [];
+  let cur = "", inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') { inQ = !inQ; }
+    else if (c === "," && !inQ) { cols.push(cur.trim()); cur = ""; }
+    else cur += c;
+  }
+  cols.push(cur.trim());
+  return cols.map(v => v.replace(/^"|"$/g, "").trim());
+}
+
 function parseCsv(text) {
-  const lines = text.trim().split("\n");
+  const lines = text.trim().split("\n").filter(l => l.trim());
   if (lines.length < 2) return [];
-  const headers = lines[0].split(",").map(h => h.trim().toLowerCase().replace(/"/g,""));
-  return lines.slice(1).map((line, i) => {
-    const cols = line.split(",");
-    const obj = { id: Date.now() + i, estatus: "frio", veritrade: false, notas: "", sector: "Otro", fecha: "", score: null, correo: "", contacto: "", telefono: "" };
+  const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+  const hoy = new Date().toISOString().split("T")[0];
+  return lines.slice(1).map(line => {
+    const cols = parseCsvLine(line);
+    const obj = {
+      estatus: "frio", veritrade: false, notas: "", sector: "Otro",
+      fecha: hoy, score: null, correo: "", contacto: "",
+      telefono: "", ciudad: "", estado: "", website: "", etapa: "sin_contactar"
+    };
     headers.forEach((h, idx) => {
-      const val = (cols[idx] || "").trim().replace(/^"|"$/g, "");
-      if (h.includes("nombre") || h.includes("empresa")) obj.nombre = val;
-      else if (h.includes("tel")) obj.telefono = val;
+      const val = cols[idx] || "";
+      if (!val) return;
+      if (h.includes("nombre") || h.includes("empresa") || h === "razon_social") obj.nombre = val;
+      else if (h.includes("tel") || h.includes("phone")) obj.telefono = val;
       else if (h.includes("correo") || h.includes("email") || h.includes("mail")) obj.correo = val;
-      else if (h.includes("contacto")) obj.contacto = val;
-      else if (h.includes("sector")) obj.sector = val;
+      else if (h.includes("contacto") || h.includes("contact")) obj.contacto = val;
+      else if (h.includes("sector") || h.includes("giro") || h.includes("industria")) obj.sector = val;
+      else if (h.includes("ciudad") || h.includes("city")) obj.ciudad = val;
+      else if (h.includes("estado") || h.includes("state") || h.includes("entidad")) obj.estado = val;
+      else if (h.includes("nota") || h.includes("comment") || h.includes("observa")) obj.notas = val;
+      else if (h.includes("web") || h.includes("url") || h.includes("sitio")) obj.website = val;
+      else if (h.includes("estatus") || h.includes("status")) obj.estatus = val;
     });
     return obj;
   }).filter(e => e.nombre);
@@ -1858,10 +1883,44 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
 
   const eliminar = ids => { setEmpresas(p=>p.filter(e=>!ids.has(e.id))); setSel(new Set()); };
 
+  // Estado para modal de preview CSV
+  const [csvPreview, setCsvPreview] = useState(null);
+  // { nuevas: [], duplicadas: [], seleccion: Set<idx> }
+
   const importar = e => {
     const file = e.target.files[0]; if (!file) return;
-    const r = new FileReader(); r.onload = ev => setEmpresas(p=>[...p,...parseCsv(ev.target.result)]); r.readAsText(file);
+    const r = new FileReader();
+    r.onload = ev => {
+      const parsed = parseCsv(ev.target.result);
+      if (!parsed.length) { alert("No se encontraron empresas válidas en el CSV"); return; }
+      // Detectar duplicados por nombre normalizado
+      const normalizar = n => n?.toLowerCase().replace(/[^a-z0-9]/g, "") || "";
+      const existentes = new Set(empresas.map(e => normalizar(e.nombre)));
+      const nuevas = [], duplicadas = [];
+      parsed.forEach((emp, idx) => {
+        if (existentes.has(normalizar(emp.nombre))) duplicadas.push({ ...emp, _idx: idx });
+        else nuevas.push({ ...emp, _idx: idx });
+      });
+      // Preseleccionar solo las nuevas
+      const seleccion = new Set(nuevas.map(e => e._idx));
+      setCsvPreview({ todas: parsed, nuevas, duplicadas, seleccion });
+    };
+    r.readAsText(file);
     e.target.value = "";
+  };
+
+  const confirmarImportCSV = async () => {
+    if (!csvPreview) return;
+    const seleccionadas = csvPreview.todas.filter(e => csvPreview.seleccion.has(e._idx))
+      .map(({ _idx, ...emp }) => emp); // quitar _idx antes de enviar
+    if (!seleccionadas.length) { setCsvPreview(null); return; }
+    try {
+      const r = await apiFetch("/api/empresas/bulk", { method: "POST", body: { empresas: seleccionadas } });
+      const importadas = Array.isArray(r) ? r : [];
+      setEmpresas(p => [...p, ...importadas]);
+      showToast("✅ " + importadas.length + " empresas importadas correctamente");
+    } catch(e) { alert("Error al importar: " + e.message); }
+    setCsvPreview(null);
   };
 
   const exportar = async () => {
@@ -2159,6 +2218,74 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
       {modal&&<ModalEmpresa empresa={modal==="nueva"?null:modal} onClose={()=>setModal(null)} onSave={guardar} defaultTab={modal?._defaultTab||undefined}/>}
 
       {/* Modal Duplicados */}
+      {/* ── Modal Preview CSV Import ── */}
+      {csvPreview && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={()=>setCsvPreview(null)}>
+          <div className="bg-zinc-900 border border-zinc-700/60 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl" onClick={e=>e.stopPropagation()}>
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+              <div>
+                <div className="text-white font-bold text-lg">Importar CSV</div>
+                <div className="text-zinc-500 text-xs mt-0.5">
+                  {csvPreview.nuevas.length} nuevas · {csvPreview.duplicadas.length} duplicadas · {csvPreview.seleccion.size} seleccionadas
+                </div>
+              </div>
+              <button onClick={()=>setCsvPreview(null)} className="text-zinc-500 hover:text-white text-xl">×</button>
+            </div>
+
+            {/* Tabs resumen */}
+            <div className="px-6 py-3 border-b border-zinc-800 flex gap-4 text-xs">
+              <span className="text-green-400 font-medium">✅ {csvPreview.nuevas.length} nuevas</span>
+              {csvPreview.duplicadas.length > 0 && (
+                <span className="text-amber-400 font-medium">⚠️ {csvPreview.duplicadas.length} ya existen en CRM</span>
+              )}
+              <button onClick={() => setCsvPreview(p => ({ ...p, seleccion: new Set(p.todas.map(e => e._idx)) }))}
+                className="ml-auto text-zinc-500 hover:text-amber-400 transition-colors">Seleccionar todo</button>
+              <button onClick={() => setCsvPreview(p => ({ ...p, seleccion: new Set(p.nuevas.map(e => e._idx)) }))}
+                className="text-zinc-500 hover:text-amber-400 transition-colors">Solo nuevas</button>
+              <button onClick={() => setCsvPreview(p => ({ ...p, seleccion: new Set() }))}
+                className="text-zinc-500 hover:text-red-400 transition-colors">Deseleccionar todo</button>
+            </div>
+
+            {/* Lista */}
+            <div className="overflow-y-auto flex-1 px-6 py-3 space-y-1.5">
+              {csvPreview.todas.map((emp, i) => {
+                const isDup = csvPreview.duplicadas.some(d => d._idx === emp._idx);
+                const checked = csvPreview.seleccion.has(emp._idx);
+                return (
+                  <div key={i} onClick={() => setCsvPreview(p => {
+                    const s = new Set(p.seleccion);
+                    checked ? s.delete(emp._idx) : s.add(emp._idx);
+                    return { ...p, seleccion: s };
+                  })} className={"flex items-center gap-3 px-3 py-2 rounded-xl cursor-pointer transition-colors " + (checked ? "bg-zinc-800/80" : "hover:bg-zinc-800/40 opacity-50")}>
+                    <div className={"w-4 h-4 rounded border flex items-center justify-center shrink-0 " + (checked ? "bg-amber-500 border-amber-500" : "border-zinc-600")}>
+                      {checked && <span className="text-black text-xs font-bold">✓</span>}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-white text-sm font-medium truncate">{emp.nombre}</div>
+                      <div className="text-zinc-500 text-xs truncate">{[emp.sector, emp.ciudad, emp.estado].filter(Boolean).join(" · ")}</div>
+                    </div>
+                    {isDup && <span className="text-xs text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-lg shrink-0">duplicada</span>}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-4 border-t border-zinc-800 flex items-center justify-between gap-3">
+              <div className="text-xs text-zinc-500">{csvPreview.seleccion.size} empresas serán importadas</div>
+              <div className="flex gap-2">
+                <button onClick={()=>setCsvPreview(null)} className="px-4 py-2 text-sm text-zinc-400 hover:text-white transition-colors">Cancelar</button>
+                <button onClick={confirmarImportCSV} disabled={!csvPreview.seleccion.size}
+                  className="px-5 py-2 text-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black font-bold rounded-xl transition-all">
+                  Importar {csvPreview.seleccion.size} empresas
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {modalDuplicados && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={()=>setModalDuplicados(false)}>
           <div className="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col" onClick={e=>e.stopPropagation()}>
