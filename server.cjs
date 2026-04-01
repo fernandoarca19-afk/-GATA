@@ -51,12 +51,8 @@ app.get('/health', (req, res) => res.json({ status: 'ok' }));
 // ── Login: devuelve JWT firmado (el password nunca sale al cliente) ──
 app.post('/api/login', (req, res) => {
   const { password } = req.body || {};
-  // LOG TEMPORAL DE DIAGNÓSTICO
-  console.log('LOGIN ATTEMPT - received:', JSON.stringify(password));
-  console.log('LOGIN ATTEMPT - expected length:', APP_PASSWORD ? APP_PASSWORD.length : 'undefined');
-  console.log('LOGIN ATTEMPT - match:', password === APP_PASSWORD);
   if (!password || password !== APP_PASSWORD) {
-    return res.status(401).json({ error: 'Contraseña incorrecta', debug_expected_length: APP_PASSWORD?.length });
+    return res.status(401).json({ error: 'Contraseña incorrecta' });
   }
   const token = jwt.sign({ app: 'agata', v: 1 }, JWT_SECRET, { expiresIn: '8h' });
   res.json({ token });
@@ -356,7 +352,6 @@ app.get('/api/cambios-empresa/:empresa_id', async (req, res) => {
   try {
     const id = req.params.empresa_id;
     const r = await supabaseRequest('GET', `/cambios_empresa?empresa_id=eq.${id}&order=fecha.desc&limit=50`);
-    console.log('cambios-empresa query for id:', id, 'status:', r.status, 'count:', r.data?.length);
     if (r.status !== 200) return res.status(r.status).json(r.data);
     res.json(r.data || []);
   } catch(e) { res.status(500).json({ error: e.message }); }
