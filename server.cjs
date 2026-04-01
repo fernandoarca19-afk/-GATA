@@ -340,6 +340,25 @@ app.get('/api/fx', async (req, res) => {
   }
 });
 
+// ── Sesión M: Historial de cambios por empresa ──
+app.post('/api/cambios-empresa', async (req, res) => {
+  try {
+    const { empresa_id, campo, valor_anterior, valor_nuevo } = req.body;
+    if (!empresa_id || !campo || !valor_nuevo) return res.status(400).json({ error: 'Campos requeridos' });
+    const r = await supabaseRequest('POST', '/cambios_empresa', {
+      empresa_id: parseInt(empresa_id), campo, valor_anterior: valor_anterior || null, valor_nuevo
+    });
+    res.status(201).json(r.data || { ok: true });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/cambios-empresa/:empresa_id', async (req, res) => {
+  try {
+    const r = await supabaseRequest('GET', `/cambios_empresa?empresa_id=eq.${req.params.empresa_id}&order=fecha.desc&limit=50`);
+    res.json(r.data || []);
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
 // ── Tracking: eventos de mensajes generados (Sesión 2) ──
 // POST /api/tracking/mensaje — registra cuando se genera o copia un mensaje IA
 app.post('/api/tracking/mensaje', async (req, res) => {

@@ -35,6 +35,19 @@ async function apiFetch(path, options = {}) {
   return res.json();
 }
 
+// ── Registrar cambio en historial de empresa ──
+async function registrarCambio(empresa_id, campo, valor_anterior, valor_nuevo) {
+  if (valor_anterior === valor_nuevo) return; // sin cambio real
+  if (!empresa_id) return;
+  try {
+    await apiFetch('/api/cambios-empresa', { method: 'POST', body: {
+      empresa_id, campo,
+      valor_anterior: valor_anterior != null ? String(valor_anterior) : null,
+      valor_nuevo: String(valor_nuevo)
+    }});
+  } catch(e) { console.warn('No se pudo registrar cambio:', e.message); }
+}
+
 const ESTATUS_CFG = {
   caliente:   { label: "Caliente",   emoji: "🔥", bg: "rgba(249,115,22,0.12)", border: "rgba(249,115,22,0.35)", text: "#fb923c" },
   frio:       { label: "Frío",       emoji: "🧊", bg: "rgba(59,130,246,0.12)",  border: "rgba(59,130,246,0.35)",  text: "#60a5fa" },
@@ -351,6 +364,8 @@ function ModalEmpresa({ empresa, onClose, onSave, defaultTab }) {
   const [f, setF] = useState(empresa || { nombre:"", telefono:"", correo:"", contacto:"", sector:"Manufactura", estatus:"frio", veritrade:false, notas:"", fecha:"", hora:"09:00", score:null });
   const set = (k,v) => setF(p => ({...p,[k]:v}));
   const [tab, setTab] = useState(defaultTab || (empresa ? "historial" : "datos"));
+  const [cambios, setCambios] = useState([]);
+  const [loadingCambios, setLoadingCambios] = useState(false);
   const [interacciones, setInteracciones] = useState([]);
   const [loadingInter, setLoadingInter] = useState(false);
   const [nuevaTipo, setNuevaTipo] = useState("llamada");
@@ -371,6 +386,11 @@ function ModalEmpresa({ empresa, onClose, onSave, defaultTab }) {
       apiFetch(`/api/interacciones/${empresa.id}`)
         .then(data => { setInteracciones(Array.isArray(data) ? data : []); setLoadingInter(false); })
         .catch(() => setLoadingInter(false));
+      // Cargar historial de cambios
+      setLoadingCambios(true);
+      apiFetch(`/api/cambios-empresa/${empresa.id}`)
+        .then(data => { setCambios(Array.isArray(data) ? data : []); setLoadingCambios(false); })
+        .catch(() => setLoadingCambios(false));
     }
   }, [empresa?.id]);
 
@@ -646,6 +666,27 @@ Xending Global Payments`
                 );
               })}
             </div>
+            {/* Historial de cambios */}
+            {cambios.length > 0 && (
+              <div className="px-6 py-3 border-t border-zinc-800/60">
+                <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2">📋 Cambios registrados</div>
+                <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                  {cambios.map((c, i) => {
+                    const LABELS = { estatus: 'Estatus', etapa: 'Etapa', score: 'Score IA' };
+                    const fmtFecha = iso => new Date(iso).toLocaleDateString('es-MX', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit', hour12:true });
+                    return (
+                      <div key={i} className="flex items-center gap-2 text-xs">
+                        <span className="text-zinc-600 shrink-0">{fmtFecha(c.fecha)}</span>
+                        <span className="text-zinc-500">{LABELS[c.campo] || c.campo}:</span>
+                        {c.valor_anterior && <span className="text-zinc-600 line-through">{c.valor_anterior}</span>}
+                        {c.valor_anterior && <span className="text-zinc-600">→</span>}
+                        <span className="text-amber-400 font-medium">{c.valor_nuevo}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <div className="px-6 py-3 border-t border-zinc-800 flex items-center justify-between">
               <button onClick={()=>setTab("datos")} className="px-3 py-1.5 text-xs text-zinc-500 hover:text-amber-400 transition-colors">📋 Ver datos</button>
               <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-400 hover:text-white">Cerrar</button>
@@ -1876,8 +1917,19 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
   }), [empresas, busq, filtroE, filtroV, filtroSector, filtroEstado, filtroClase]);
 
   const guardar = f => {
-    if (f.id && empresas.find(e=>e.id===f.id)) setEmpresas(p=>p.map(e=>e.id===f.id?f:e));
-    else setEmpresas(p=>[...p, {...f, id:Date.now()}]);
+    if (f.id && empresas.find(e=>e.id===f.id)) {
+      const original = empresas.find(e=>e.id===f.id);
+      // Registrar cambios en campos clave
+      const camposClave = ['estatus', 'etapa', 'score'];
+      camposClave.forEach(campo => {
+        if (original[campo] !== f[campo] && f[campo] != null) {
+          registrarCambio(f.id, campo, original[campo], f[campo]);
+        }
+      });
+      setEmpresas(p=>p.map(e=>e.id===f.id?f:e));
+    } else {
+      setEmpresas(p=>[...p, {...f, id:Date.now()}]);
+    }
     setModal(null);
   };
 
@@ -4522,6 +4574,7 @@ function PipelineView({ empresas, setEmpresas, onAbrirModal }) {
   const cambiarEtapa = async (empresa, nuevaEtapa) => {
     try {
       await apiFetch(`/api/empresas/${empresa.id}`, { method: "PUT", body: { etapa: nuevaEtapa } });
+      registrarCambio(empresa.id, 'etapa', empresa.etapa || 'sin_contactar', nuevaEtapa);
       setEmpresas(prev => prev.map(e => e.id===empresa.id ? {...e, etapa:nuevaEtapa} : e));
     } catch(e) { console.warn(e); }
   };
