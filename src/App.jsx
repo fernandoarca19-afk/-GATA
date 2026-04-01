@@ -389,8 +389,12 @@ function ModalEmpresa({ empresa, onClose, onSave, defaultTab }) {
       // Cargar historial de cambios
       setLoadingCambios(true);
       apiFetch(`/api/cambios-empresa/${empresa.id}`)
-        .then(data => { setCambios(Array.isArray(data) ? data : []); setLoadingCambios(false); })
-        .catch(() => setLoadingCambios(false));
+        .then(data => { 
+          console.log('cambios recibidos:', data);
+          setCambios(Array.isArray(data) ? data : []); 
+          setLoadingCambios(false); 
+        })
+        .catch(e => { console.warn('error cambios:', e); setLoadingCambios(false); });
     }
   }, [empresa?.id]);
 
