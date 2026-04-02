@@ -1720,10 +1720,7 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
       const userPrompt = "Genera email de propuesta FX para:\n" +
         "EMPRESA: " + empresa.nombre + (ciudad ? " (" + ciudad + ")" : "") + "\n" +
         "Sector: " + sector + " | Perfil: " + perfilDesc + "\n" +
-        (fx_vol && fx_vol !== "no determinado"
-          ? "Volumen estimado (dato del CRM, puedes usarlo): " + fx_vol + "\n"
-          : "Volumen: no disponible — NO inventes monto. Usa el movimiento del tipo de cambio como gancho.\n") +
-        "Nivel exposición: " + fx_nivel + " | Clase " + clase + "\n" +
+        (fx_vol && fx_vol !== "no determinado" ? "Volumen (dato confirmado por el cliente): " + fx_vol + "\n" : "") +
         "Contacto: " + cargo + " | Etapa: " + etapa + "\n" +
         (opener ? "Opener: " + opener + "\n" : "") +
         (notas ? "Contexto: " + notas + "\n" : "") +
