@@ -192,7 +192,7 @@ PERFIL FX — clasifica por FUENTE DE INGRESOS, no solo por pagos:
 
 REGLA ABSOLUTA DE VOLUMEN:
 - fx_volumen_estimado: SOLO llenar si encontraste una cifra EXPLÍCITA y VERIFICABLE en web (reporte anual, nota de prensa, declaración oficial). Si no hay cifra verificable, devuelve null. NUNCA estimes ni inferyas montos por sector, tamaño o empleados.
-- indicios_positivos: NUNCA incluyas montos de importación, volúmenes de compra ni cifras de operación que no hayas encontrado literalmente en una fuente verificable. Si el volumen no está verificado, descríbelo cualitativamente ("importa materias primas plásticas en USD") sin cifras.
+- indicios_positivos: NUNCA incluyas montos de importación, volúmenes de compra ni cifras de operación que no hayas encontrado literalmente en una fuente verificable. Si el volumen no está verificado, descríbelo cualitativamente ("importa materias primas plásticas en USD") sin cifras.`;
 
   const res = await fetch(`${BACKEND_URL}/api/analyze`, {
     method: "POST",
