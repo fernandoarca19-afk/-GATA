@@ -2427,6 +2427,38 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
         </div>
       )}
 
+function VolumenEditable({ valor, empresaId, analisis, onGuardado }) {
+  const [editando, setEditando] = useState(false);
+  const [val, setVal] = useState(valor || "");
+  const guardar = async () => {
+    const nuevoVol = val.trim() || null;
+    await apiFetch(`/api/empresas/${empresaId}`, { method: "PUT", body: { analisis: { ...analisis, fx_volumen_estimado: nuevoVol } } });
+    onGuardado(nuevoVol);
+    setEditando(false);
+  };
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-xs text-zinc-500">Volumen estimado:</span>
+      {editando ? (
+        <>
+          <input autoFocus value={val} onChange={e=>setVal(e.target.value)}
+            className="text-xs bg-zinc-700 text-white rounded px-2 py-1 border border-zinc-600 outline-none w-40"
+            placeholder="ej. 500K-1M USD/mes"
+            onKeyDown={e=>{ if(e.key==="Enter") guardar(); if(e.key==="Escape") setEditando(false); }}
+          />
+          <button onClick={guardar} className="text-xs text-green-400 hover:text-green-300 font-bold">✓</button>
+          <button onClick={()=>setEditando(false)} className="text-xs text-zinc-500 hover:text-white">✕</button>
+        </>
+      ) : (
+        <>
+          <span className="text-xs text-white font-semibold">{valor || <span className="text-zinc-600 italic">sin dato</span>}</span>
+          <button onClick={()=>{ setVal(valor||""); setEditando(true); }} className="text-xs text-zinc-600 hover:text-amber-400 ml-1">✏️</button>
+        </>
+      )}
+    </div>
+  );
+}
+
       {modalInforme && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={()=>setModalInforme(null)}>
           <div className="bg-zinc-900 border border-zinc-700/60 rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto shadow-2xl shadow-black/60" onClick={e=>e.stopPropagation()}>
@@ -2513,37 +2545,12 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                           Volumen {nc.label}
                         </span>
                       </div>
-                      {(() => {
-                        const [editandoVol, setEditandoVol] = React.useState(false);
-                        const [volVal, setVolVal] = React.useState(fx.fx_volumen_estimado || "");
-                        const guardarVol = async () => {
-                          const actualizado = { ...modalInforme, analisis: { ...modalInforme.analisis, fx_volumen_estimado: volVal || null } };
-                          await apiFetch(`/api/empresas/${modalInforme.id}`, { method: "PUT", body: { analisis: actualizado.analisis } });
-                          setModalInforme(actualizado);
-                          setEditandoVol(false);
-                        };
-                        return (
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs text-zinc-500">Volumen estimado:</span>
-                            {editandoVol ? (
-                              <>
-                                <input autoFocus value={volVal} onChange={e=>setVolVal(e.target.value)}
-                                  className="text-xs bg-zinc-700 text-white rounded px-2 py-1 border border-zinc-600 outline-none w-40"
-                                  placeholder="ej. 500K-1M USD/mes"
-                                  onKeyDown={e=>{ if(e.key==="Enter") guardarVol(); if(e.key==="Escape") setEditandoVol(false); }}
-                                />
-                                <button onClick={guardarVol} className="text-xs text-green-400 hover:text-green-300 font-bold">✓</button>
-                                <button onClick={()=>setEditandoVol(false)} className="text-xs text-zinc-500 hover:text-white">✕</button>
-                              </>
-                            ) : (
-                              <>
-                                <span className="text-xs text-white font-semibold">{fx.fx_volumen_estimado || <span className="text-zinc-600 italic">sin dato</span>}</span>
-                                <button onClick={()=>setEditandoVol(true)} className="text-xs text-zinc-600 hover:text-amber-400 ml-1">✏️</button>
-                              </>
-                            )}
-                          </div>
-                        );
-                      })()}
+                      <VolumenEditable
+                        valor={fx.fx_volumen_estimado}
+                        empresaId={modalInforme.id}
+                        analisis={modalInforme.analisis}
+                        onGuardado={(nuevoVol) => setModalInforme(prev => ({ ...prev, analisis: { ...prev.analisis, fx_volumen_estimado: nuevoVol } }))}
+                      />
                       <div>
                         <div className="flex justify-between text-xs mb-1">
                           <span className="text-zinc-500">Probabilidad de operar con divisas</span>
