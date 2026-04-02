@@ -1703,6 +1703,7 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
         "ESTRUCTURA DEL EMAIL:\n" +
         "- Asunto: tensión o dato concreto. Sin 'propuesta' ni 'cotización'.\n" +
         "- Apertura: problema del prospecto con número real. No empieces con tu nombre ni con Xending.\n" +
+        "- NUNCA inventes montos de importación, volúmenes de compra ni cifras de operación que no vengan del CRM. Si no tienes ese dato, usa el movimiento del tipo de cambio como gancho concreto.\n" +
         "- Cuerpo: una sola idea. Dato de mercado + impacto en su operación + lo que puede hacer.\n" +
         "- Objeción: una sola, la más relevante para su perfil. Respóndela con lógica, no con garantías.\n" +
         "- CTA único: '¿Agendamos 15 minutos esta semana?'\n" +
@@ -1718,16 +1719,19 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
       const userPrompt = "Genera email de propuesta FX para:\n" +
         "EMPRESA: " + empresa.nombre + (ciudad ? " (" + ciudad + ")" : "") + "\n" +
         "Sector: " + sector + " | Perfil: " + perfilDesc + "\n" +
-        "Volumen: " + fx_vol + " | Nivel: " + fx_nivel + " | Clase " + clase + "\n" +
+        (fx_vol && fx_vol !== "no determinado"
+          ? "Volumen estimado (dato del CRM, puedes usarlo): " + fx_vol + "\n"
+          : "Volumen: no disponible — NO inventes monto. Usa el movimiento del tipo de cambio como gancho.\n") +
+        "Nivel exposición: " + fx_nivel + " | Clase " + clase + "\n" +
         "Contacto: " + cargo + " | Etapa: " + etapa + "\n" +
         (opener ? "Opener: " + opener + "\n" : "") +
         (notas ? "Contexto: " + notas + "\n" : "") +
         (usdMxn ? "Spot USD/MXN: " + usdMxn + "\n" : "") +
         (fwdLinea ? fwdLinea + "\n" : "") +
         "\nObjecion a anticipar segun perfil:\n" +
-        "- Importador: Y si el dolar baja despues de cubrir?\n" +
-        "- Exportador: Y si el peso se deprecia mas?\n" +
-        "- Mixto: Vale la pena el costo del forward?\n\n" +
+        "- Importador: ¿Y si el dólar baja después de cubrir?\n" +
+        "- Exportador: ¿Y si el peso se deprecia más?\n" +
+        "- Mixto: ¿Vale la pena el costo del forward?\n\n" +
         "JSON esperado: {\"asunto\": \"...\", \"cuerpo\": \"...\"}";
 
       const res = await fetch(BACKEND_URL + "/api/analyze", {
