@@ -1886,7 +1886,10 @@ function VolumenEditable({ valor, empresaId, analisis, onGuardado }) {
         </>
       ) : (
         <>
-          <span className="text-xs text-white font-semibold">{valor || <span className="text-zinc-600 italic">sin dato</span>}</span>
+          {valor
+            ? <span className="text-xs font-semibold" style={{color:"#C9A337"}}>{valor}</span>
+            : <span className="text-xs text-zinc-600 italic">sin dato</span>
+          }
           <button onClick={()=>{ setVal(valor||""); setEditando(true); }} className="text-xs text-zinc-600 hover:text-amber-400 ml-1">✏️</button>
         </>
       )}
@@ -2549,7 +2552,11 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                         valor={fx.fx_volumen_estimado}
                         empresaId={modalInforme.id}
                         analisis={modalInforme.analisis}
-                        onGuardado={(nuevoVol) => setModalInforme(prev => ({ ...prev, analisis: { ...prev.analisis, fx_volumen_estimado: nuevoVol } }))}
+                        onGuardado={(nuevoVol) => {
+                          const analisisActualizado = { ...modalInforme.analisis, fx_volumen_estimado: nuevoVol };
+                          setModalInforme(prev => ({ ...prev, analisis: analisisActualizado }));
+                          setEmpresas(prev => prev.map(e => e.id === modalInforme.id ? { ...e, analisis: analisisActualizado } : e));
+                        }}
                       />
                       <div>
                         <div className="flex justify-between text-xs mb-1">
