@@ -211,6 +211,10 @@ Extrae: volumen, países, IMMEX, si cobra en USD, si exporta.
 B3 — Ingresos divisas (condicional): solo si B2 no aclaró el perfil FX.
 Busca: "[empresa] ingresos USD exportación clientes internacionales"
 
+B4 — Veritrade (condicional): solo si B2/B3 no encontraron volumen verificable.
+Busca: "site:veritradecorp.com [empresa]" o "[empresa] veritrade importaciones exportaciones México"
+Si encuentras datos de volumen, países o frecuencia de operaciones, úsalos en fx_volumen_estimado. Si no hay datos públicos accesibles, deja fx_volumen_estimado en null.
+
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
       messages: [{ role: "user", content: prompt }],
@@ -2509,12 +2513,37 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                           Volumen {nc.label}
                         </span>
                       </div>
-                      {fx.fx_volumen_estimado && (
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs text-zinc-500">Volumen estimado:</span>
-                          <span className="text-xs text-white font-semibold">{fx.fx_volumen_estimado}</span>
-                        </div>
-                      )}
+                      {(() => {
+                        const [editandoVol, setEditandoVol] = React.useState(false);
+                        const [volVal, setVolVal] = React.useState(fx.fx_volumen_estimado || "");
+                        const guardarVol = async () => {
+                          const actualizado = { ...modalInforme, analisis: { ...modalInforme.analisis, fx_volumen_estimado: volVal || null } };
+                          await apiFetch(`/api/empresas/${modalInforme.id}`, { method: "PUT", body: { analisis: actualizado.analisis } });
+                          setModalInforme(actualizado);
+                          setEditandoVol(false);
+                        };
+                        return (
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-zinc-500">Volumen estimado:</span>
+                            {editandoVol ? (
+                              <>
+                                <input autoFocus value={volVal} onChange={e=>setVolVal(e.target.value)}
+                                  className="text-xs bg-zinc-700 text-white rounded px-2 py-1 border border-zinc-600 outline-none w-40"
+                                  placeholder="ej. 500K-1M USD/mes"
+                                  onKeyDown={e=>{ if(e.key==="Enter") guardarVol(); if(e.key==="Escape") setEditandoVol(false); }}
+                                />
+                                <button onClick={guardarVol} className="text-xs text-green-400 hover:text-green-300 font-bold">✓</button>
+                                <button onClick={()=>setEditandoVol(false)} className="text-xs text-zinc-500 hover:text-white">✕</button>
+                              </>
+                            ) : (
+                              <>
+                                <span className="text-xs text-white font-semibold">{fx.fx_volumen_estimado || <span className="text-zinc-600 italic">sin dato</span>}</span>
+                                <button onClick={()=>setEditandoVol(true)} className="text-xs text-zinc-600 hover:text-amber-400 ml-1">✏️</button>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })()}
                       <div>
                         <div className="flex justify-between text-xs mb-1">
                           <span className="text-zinc-500">Probabilidad de operar con divisas</span>
