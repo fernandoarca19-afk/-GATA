@@ -1703,10 +1703,10 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
         "ESTRUCTURA DEL EMAIL:\n" +
         "- Asunto: tensión o dato concreto. Sin 'propuesta' ni 'cotización'.\n" +
         "- Apertura: problema del prospecto con número real. No empieces con tu nombre ni con Xending.\n" +
-        "- NUNCA inventes montos de importación, volúmenes de compra ni cifras de operación que no vengan del CRM. Si no tienes ese dato, usa el movimiento del tipo de cambio como gancho concreto.\n" +
+        "- REGLA ABSOLUTA DE VOLUMEN: NUNCA menciones montos, rangos, estimaciones ni aproximaciones de volumen de importación ('ronda los 40-50K USD', 'unos 200K mensuales', 'para un volumen como el tuyo') a menos que el dato venga EXPLÍCITAMENTE del campo 'Volumen estimado (dato del CRM)' en el contexto. Si ese campo no aparece, el volumen no existe — no lo inferas del sector, del tamaño de empresa ni de ninguna otra señal. El gancho en ese caso es el movimiento del tipo de cambio, no el tamaño de su operación.\n" +
         "- Cuerpo: una sola idea. Dato de mercado + impacto en su operación + lo que puede hacer.\n" +
         "- Objeción: una sola, la más relevante para su perfil. Respóndela con lógica, no con garantías.\n" +
-        "- CTA único: conversacional y específico. No genérico. Ej: '¿Te parece que revisemos una simulación con los volúmenes de la empresa?' / '¿Agendamos 15 minutos para correrla con tus números?'. Nunca '¿Agendamos una llamada?' a secas.\n" +
+        "- CTA único: tono consultivo y relacional, no de demo ni de pitch. Invita a platicar las necesidades específicas de la empresa para armar algo a la medida. Ej: '¿Crees que podamos agendar una reunión para platicar tus necesidades y hacerte una propuesta a la medida?' / '¿Te parece si nos reunimos para entender mejor tu operación y armar algo específico para ustedes?'. Evitar frases como '¿Vale la pena que te muestre...?' o '¿Te enseño cómo funciona?'.\n" +
         "- Referencias a terceros: usar tratamiento formal — 'la Srta. Edith', 'el Ing. Martínez', nunca solo el nombre de pila.\n" +
         "- Firma: Fernando Arroyo C. | Xending Global Payments\n" +
         "- Máximo 200 palabras.\n\n" +
