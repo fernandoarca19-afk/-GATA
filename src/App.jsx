@@ -180,7 +180,7 @@ Responde SOLO con este JSON válido (sin markdown, sin texto extra, reemplaza lo
   "fx_nivel": "medio",
   "fx_probabilidad": 70,
   "fx_justificacion": "justificación del perfil FX en 1-2 oraciones",
-  "fx_volumen_estimado": "500K-1M USD mensual"
+  "fx_volumen_estimado": null
 }
 
 PERFIL FX — clasifica por FUENTE DE INGRESOS, no solo por pagos:
@@ -188,7 +188,11 @@ PERFIL FX — clasifica por FUENTE DE INGRESOS, no solo por pagos:
 - outbound: solo paga en USD (importa insumos/maquinaria), ingresos 100% en MXN
 - mixto: tiene AMBOS flujos significativos
 - fx_nivel: alto si volumen mayor a 1M USD/mes, medio si 200K-1M, bajo si menos de 200K
-- CRÍTICO: exportadora/maquiladora/ingeniería con clientes internacionales = inbound aunque también importe`;
+- CRÍTICO: exportadora/maquiladora/ingeniería con clientes internacionales = inbound aunque también importe
+
+REGLA ABSOLUTA DE VOLUMEN:
+- fx_volumen_estimado: SOLO llenar si encontraste una cifra EXPLÍCITA y VERIFICABLE en web (reporte anual, nota de prensa, declaración oficial). Si no hay cifra verificable, devuelve null. NUNCA estimes ni inferyas montos por sector, tamaño o empleados.
+- indicios_positivos: NUNCA incluyas montos de importación, volúmenes de compra ni cifras de operación que no hayas encontrado literalmente en una fuente verificable. Si el volumen no está verificado, descríbelo cualitativamente ("importa materias primas plásticas en USD") sin cifras.
 
   const res = await fetch(`${BACKEND_URL}/api/analyze`, {
     method: "POST",
@@ -1723,7 +1727,7 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
         "Sector: " + sector + " | Perfil: " + perfilDesc + "\n" +
         (fx_vol && fx_vol !== "no determinado" ? "Volumen (dato confirmado por el cliente): " + fx_vol + "\n" : "") +
         "Contacto: " + cargo + " | Etapa: " + etapa + "\n" +
-        (opener ? "Opener: " + opener + "\n" : "") +
+        (opener && !/\d+[\.,]?\d*\s*(M|K|USD|MXN|millones|mil)/i.test(opener) ? "Opener sugerido: " + opener + "\n" : "") +
         (notas ? "Contexto: " + notas + "\n" : "") +
         (usdMxn ? "Spot USD/MXN: " + usdMxn + "\n" : "") +
         (fwdLinea ? fwdLinea + "\n" : "") +
