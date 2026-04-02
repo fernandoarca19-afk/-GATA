@@ -1706,7 +1706,8 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
         "- NUNCA inventes montos de importación, volúmenes de compra ni cifras de operación que no vengan del CRM. Si no tienes ese dato, usa el movimiento del tipo de cambio como gancho concreto.\n" +
         "- Cuerpo: una sola idea. Dato de mercado + impacto en su operación + lo que puede hacer.\n" +
         "- Objeción: una sola, la más relevante para su perfil. Respóndela con lógica, no con garantías.\n" +
-        "- CTA único: '¿Agendamos 15 minutos esta semana?'\n" +
+        "- CTA único: conversacional y específico. No genérico. Ej: '¿Te parece que revisemos una simulación con los volúmenes de la empresa?' / '¿Agendamos 15 minutos para correrla con tus números?'. Nunca '¿Agendamos una llamada?' a secas.\n" +
+        "- Referencias a terceros: usar tratamiento formal — 'la Srta. Edith', 'el Ing. Martínez', nunca solo el nombre de pila.\n" +
         "- Firma: Fernando Arroyo C. | Xending Global Payments\n" +
         "- Máximo 200 palabras.\n\n" +
         "FILTRO ANTI-IA (aplicar antes de entregar):\n" +
