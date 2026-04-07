@@ -895,6 +895,16 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
     try { return JSON.parse(localStorage.getItem("pendientes_estados") || "{}"); } catch { return {}; }
   });
   const [modalPendiente, setModalPendiente] = useState(null); // para editar recordatorio inline
+  const [prioridades, setPrioridades] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("pendientes_prioridades") || "{}"); } catch { return {}; }
+  });
+  const getPrioridad = (p) => prioridades[getKey(p)] ?? 0;
+  const ajustarPrioridad = (p, delta) => {
+    const key = getKey(p);
+    const nuevo = { ...prioridades, [key]: (prioridades[key] ?? 0) + delta };
+    setPrioridades(nuevo);
+    try { localStorage.setItem("pendientes_prioridades", JSON.stringify(nuevo)); } catch {};
+  };
 
   const getKey = (p) => p.tipo === "sin_contacto" ? `sc_${p.empresa.id}` : `rec_${p.interaccion?.id}`;
   const getEstado = (p) => estados[getKey(p)] || "activo";
@@ -957,8 +967,13 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
 
       // Calcular urgencia para cada item
       items.forEach(p => { p.urgencia = calcularUrgencia(p); });
-      // Ordenar por urgencia desc, luego por fecha asc como desempate
-      items.sort((a, b) => b.urgencia - a.urgencia || (a.fecha && b.fecha ? a.fecha - b.fecha : 0));
+      // Ordenar: tipo primero (vencido→hoy→mañana→sin_contacto), urgencia como desempate dentro del mismo tipo
+      const tipoPeso = { vencido: 0, hoy: 1, manana: 2, sin_contacto: 3 };
+      items.sort((a, b) => {
+        const tp = (tipoPeso[a.tipo] ?? 9) - (tipoPeso[b.tipo] ?? 9);
+        if (tp !== 0) return tp;
+        return b.urgencia - a.urgencia || (a.fecha && b.fecha ? a.fecha - b.fecha : 0);
+      });
       setPendientes(items.slice(0, 40));
     } catch(e) { console.warn(e); }
     setLoading(false);
@@ -1014,7 +1029,9 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
     </div>
   );
 
-  const listaActual = tab === "activos" ? activos : compactados;
+  const listaActual = (tab === "activos" ? activos : compactados)
+    .slice()
+    .sort((a, b) => getPrioridad(b) - getPrioridad(a));
 
   return (
     <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
@@ -1092,6 +1109,14 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
                 </div>
                 {/* Acciones */}
                 <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                  {tab === "activos" && (
+                    <div className="flex flex-col gap-0.5 mr-1">
+                      <button onClick={() => ajustarPrioridad(p, 1)} title="Subir prioridad"
+                        className="text-xs px-1.5 py-0.5 rounded bg-zinc-700/50 hover:bg-amber-500/20 text-zinc-500 hover:text-amber-400 transition-all leading-none">▲</button>
+                      <button onClick={() => ajustarPrioridad(p, -1)} title="Bajar prioridad"
+                        className="text-xs px-1.5 py-0.5 rounded bg-zinc-700/50 hover:bg-zinc-600 text-zinc-500 hover:text-zinc-300 transition-all leading-none">▼</button>
+                    </div>
+                  )}
                   {tab === "activos" ? (
                     <>
                       <button onClick={() => setEstadoPendiente(p, "compactado")}
