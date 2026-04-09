@@ -297,11 +297,9 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   const rawText = textBlock.text.replace(/```json|```/g,"").trim();
   const match = rawText.match(/\{[\s\S]*\}/);
   if (!match) throw new Error("JSON inválido — intenta de nuevo");
-  let jsonStr = match[0]
-    .replace(/([^\])"([^":
-,{}\[\]]*)
-([^"]*)"(?=\s*[,}])/g, '$1"$2 $3"')
-    .replace(//g, " ").replace(/	/g, " ");
+  let jsonStr = match[0].replace(/\r/g, " ").replace(/\t/g, " ");
+    .replace(/
+/g, " ").replace(/	/g, " ");
   let parsed;
   try {
     parsed = JSON.parse(jsonStr);
