@@ -163,57 +163,86 @@ function limpiarCites(texto) {
 async function analizarEmpresaIA(nombre) {
   const prompt = `Evalúa si "${nombre}" es buen prospecto B2B para fintech de divisas USD/MXN.
 
-Responde SOLO con este JSON válido (sin markdown, sin texto extra, reemplaza los valores de ejemplo):
+SCORE (0-100) — suma EXACTAMENTE estas dimensiones:
+- operaciones_internacionales (0-35): 35=IMMEX/exportadora clara, 20=indicios fuertes, 10=posible, 0=ninguno
+- volumen_estimado (0-25): 25=verificado >1M USD/mes, 15=indicios alto, 8=medio, 3=bajo, 0=sin dato
+- sector_favorable (0-20): 20=automotriz/aeroespacial/farmacéutico/energía/químicos, 15=manufactura/agroexport/logística internacional, 10=tecnología/retail importador/e-commerce cross-border, 5=servicios B2B internacional, 0=retail local/servicios domésticos
+- tamaño_empresa (0-20): 20=grande +500emp o >500M MXN, 15=mediana 100-500emp o 50-500M MXN, 8=pequeña 20-100emp, 3=micro, 0=sin dato
+
+FILTRO BASE: si facturación <50M MXN o empresa puramente local sin señales FX → score máximo 30, estatus_sugerido="descartado"
+
+PERFIL FX — clasifica por FUENTE DE INGRESOS:
+- inbound: cobra en USD (exporta, clientes internacionales, maquiladora, EPC)
+- outbound: solo paga en USD (importa insumos/maquinaria), ingresos 100% MXN
+- mixto: AMBOS flujos significativos
+- CRÍTICO: exportadora/maquiladora con clientes internacionales = inbound aunque también importe
+
+PRODUCTO SUGERIDO según perfil:
+- inbound → "forwards de venta / opciones de tipo de cambio"
+- outbound → "cobertura de importación / compra estratégica de divisas"
+- mixto → "gestión FX bilateral / derivados cambiarios"
+
+SEÑAL DE CRECIMIENTO (B6): si encontraste expansión, nueva planta, inversión o internacionalización reciente → señal_crecimiento=true, +5 score, menciónalo en tactica_contacto.
+DOLOR ACTIVO (B7): si encontraste vacante de comercio exterior, tesorería o pagos internacionales → dolor_activo=true, +5 score, menciónalo en tactica_contacto.
+
+REGLA ABSOLUTA DE VOLUMEN: fx_volumen_estimado SOLO si cifra EXPLÍCITA y VERIFICABLE. Sin fuente → null.
+indicios_positivos: NUNCA montos sin fuente verificable. Describe cualitativamente.
+
+TOMADOR DE DECISIÓN (B5): si encontraste nombre real úsalo en cargo_objetivo: "Nombre Apellido — Cargo". Si no → cargo genérico más probable por sector.
+
+Responde SOLO con este JSON válido (sin markdown, sin texto extra):
 {
   "score": 75,
-  "resumen": "texto ejecutivo 2-3 oraciones",
+  "resumen": "2-3 oraciones ejecutivas",
   "señales": {"operaciones_internacionales": 20, "volumen_estimado": 15, "sector_favorable": 15, "tamaño_empresa": 10},
-  "indicios_positivos": ["indicio 1", "indicio 2"],
-  "indicios_negativos": ["indicio negativo 1"],
+  "indicios_positivos": ["indicio cualitativo verificado"],
+  "indicios_negativos": ["indicio negativo"],
   "sectores": ["sector"],
   "paises": ["país"],
-  "recomendacion": "Calificar como prospecto",
+  "recomendacion": "texto accionable",
   "estatus_sugerido": "caliente",
-  "cargo_objetivo": "Director de Finanzas",
-  "opener": "frase de apertura para el área financiera",
+  "cargo_objetivo": "Nombre Apellido — Director de Finanzas",
+  "opener": "frase específica al giro y perfil FX",
   "perfil_fx": "outbound",
   "fx_nivel": "medio",
   "fx_probabilidad": 70,
-  "fx_justificacion": "justificación del perfil FX en 1-2 oraciones",
-  "fx_volumen_estimado": null
-}
-
-PERFIL FX — clasifica por FUENTE DE INGRESOS, no solo por pagos:
-- inbound: cobra en USD (exporta, clientes internacionales, contratos USD, maquiladora, ingeniería EPC)
-- outbound: solo paga en USD (importa insumos/maquinaria), ingresos 100% en MXN
-- mixto: tiene AMBOS flujos significativos
-- fx_nivel: alto si volumen mayor a 1M USD/mes, medio si 200K-1M, bajo si menos de 200K
-- CRÍTICO: exportadora/maquiladora/ingeniería con clientes internacionales = inbound aunque también importe
-
-REGLA ABSOLUTA DE VOLUMEN:
-- fx_volumen_estimado: SOLO llenar si encontraste una cifra EXPLÍCITA y VERIFICABLE en web (reporte anual, nota de prensa, declaración oficial). Si no hay cifra verificable, devuelve null. NUNCA estimes ni inferyas montos por sector, tamaño o empleados.
-- indicios_positivos: NUNCA incluyas montos de importación, volúmenes de compra ni cifras de operación que no hayas encontrado literalmente en una fuente verificable. Si el volumen no está verificado, descríbelo cualitativamente ("importa materias primas plásticas en USD") sin cifras.`;
+  "fx_justificacion": "1-2 oraciones",
+  "fx_volumen_estimado": null,
+  "facturacion_estimada": "50-200M MXN anuales",
+  "producto_sugerido": "cobertura de importación / compra estratégica de divisas",
+  "tactica_contacto": "frase táctica corta y accionable para el primer contacto",
+  "señal_crecimiento": false,
+  "dolor_activo": false
+}`;
 
   const res = await fetch(`${BACKEND_URL}/api/analyze`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) },
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 700,
-      system: `Analista B2B fintech mexicana de divisas (Xending Global Payments). Ejecuta estas búsquedas en orden:
+      max_tokens: 900,
+      system: `Eres "Ágata", analista B2B de fintech mexicana de divisas (Xending Global Payments). Piensas como alguien de mesa de tesorería y comercio exterior. Ejecuta estas búsquedas en orden:
 
-B1 — Web oficial (hasta 3 intentos): "[empresa] sitio oficial" → "[empresa] pagina web México" → "[empresa] empresa".
+B1 — Web oficial: "[empresa] sitio oficial" → "[empresa] pagina web México" → "[empresa] empresa"
 website = URL completa sin linkedin/facebook/directorios, o null si no existe.
 
 B2 — Operaciones FX (obligatoria): "[empresa] importaciones exportaciones clientes internacionales México"
 Extrae: volumen, países, IMMEX, si cobra en USD, si exporta.
 
-B3 — Ingresos divisas (condicional): solo si B2 no aclaró el perfil FX.
+B3 — Ingresos divisas (condicional): solo si B2 no aclaró perfil FX.
 Busca: "[empresa] ingresos USD exportación clientes internacionales"
 
-B4 — Veritrade (condicional): solo si B2/B3 no encontraron volumen verificable.
+B4 — Veritrade (condicional): solo si B2/B3 sin volumen verificable.
 Busca: "site:veritradecorp.com [empresa]" o "[empresa] veritrade importaciones exportaciones México"
-Si encuentras datos de volumen, países o frecuencia de operaciones, úsalos en fx_volumen_estimado. Si no hay datos públicos accesibles, deja fx_volumen_estimado en null.
+
+B5 — Tomador de decisión: "[empresa] director finanzas OR tesorero OR CFO México"
+Si encuentras nombre real, úsalo en cargo_objetivo.
+
+B6 — Señal de crecimiento (condicional): "[empresa] expansión OR nueva planta OR inversión OR internacionalización"
+Si hay señal reciente → señal_crecimiento=true.
+
+B7 — Dolor activo (condicional): "[empresa] vacante comercio exterior OR tesorería OR pagos internacionales"
+Si hay vacante activa → dolor_activo=true.
 
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
@@ -278,6 +307,11 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
       fx_probabilidad: extractNum('fx_probabilidad', 30),
       fx_justificacion: extract('fx_justificacion', ''),
       fx_volumen_estimado: extract('fx_volumen_estimado', ''),
+      facturacion_estimada: extract('facturacion_estimada', null),
+      producto_sugerido: extract('producto_sugerido', ''),
+      tactica_contacto: extract('tactica_contacto', ''),
+      señal_crecimiento: parsed?.señal_crecimiento === true || parsed?.señal_crecimiento === 'true',
+      dolor_activo: parsed?.dolor_activo === true || parsed?.dolor_activo === 'true',
     };
   }
   if (parsed.indicios_positivos) parsed.indicios_positivos = parsed.indicios_positivos.map(limpiarCites);
@@ -296,6 +330,28 @@ function EstatusBadge({ estatus }) {
     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium border"
       style={{ background: c.bg, borderColor: c.border, color: c.text }}>
       {c.emoji} {c.label}
+    </span>
+  );
+}
+
+function SenalesBadges({ empresa }) {
+  const crecimiento = empresa?.analisis?.señal_crecimiento;
+  const dolor = empresa?.analisis?.dolor_activo;
+  if (!crecimiento && !dolor) return null;
+  return (
+    <span className="inline-flex items-center gap-1">
+      {crecimiento && (
+        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-xs font-medium"
+          style={{background:"rgba(34,197,94,0.12)", color:"#22c55e", border:"1px solid rgba(34,197,94,0.3)"}}>
+          📈 Crecimiento
+        </span>
+      )}
+      {dolor && (
+        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-xs font-medium"
+          style={{background:"rgba(239,68,68,0.12)", color:"#f87171", border:"1px solid rgba(239,68,68,0.3)"}}>
+          🔥 Dolor activo
+        </span>
+      )}
     </span>
   );
 }
@@ -1395,6 +1451,7 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa }) {
                   <ClasificacionBadge empresa={e} />
                   <ScorePill score={e.score} />
                   <EstatusBadge estatus={e.estatus} />
+                  <SenalesBadges empresa={e} />
                 </div>
               );
             })}
@@ -2261,6 +2318,11 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
               fx_probabilidad: data.fx_probabilidad,
               fx_justificacion: data.fx_justificacion,
               fx_volumen_estimado: data.fx_volumen_estimado,
+              facturacion_estimada: data.facturacion_estimada || null,
+              producto_sugerido: data.producto_sugerido || '',
+              tactica_contacto: data.tactica_contacto || '',
+              señal_crecimiento: data.señal_crecimiento || false,
+              dolor_activo: data.dolor_activo || false,
             }
           } : e));
           setLote(p => ({ ...p, completados: p.completados + 1,
@@ -2557,6 +2619,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                         <div className="flex items-center gap-2 shrink-0">
                           <EstatusBadge estatus={e.estatus}/>
                           {e.score !== null && <ScorePill score={e.score}/>}
+                          <SenalesBadges empresa={e} />
                           <button
                             onClick={()=>{ if(confirm(`¿Eliminar "${e.nombre}" del CRM?`)) { setEmpresas(p=>p.filter(em=>em.id!==e.id)); setGruposDuplicados(prev=>prev.map(g=>g.filter(em=>em.id!==e.id)).filter(g=>g.length>1)); } }}
                             className="px-2 py-1 text-xs border border-red-500/30 text-red-400 hover:bg-red-500/10 rounded-lg transition-all">
@@ -2593,11 +2656,38 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 <ScorePill score={modalInforme.score}/>
                 <EstatusBadge estatus={modalInforme.estatus}/>
                 <ClasificacionBadge empresa={modalInforme} showDesc={true}/>
+                <SenalesBadges empresa={modalInforme} />
                 <span className="text-xs text-zinc-500">{modalInforme.sector}</span>
                 {modalInforme.analisis?.recomendacion && (
                   <span className="text-xs text-amber-400 font-medium">🎯 {modalInforme.analisis.recomendacion}</span>
                 )}
               </div>
+
+              {/* Táctica de contacto */}
+              {modalInforme.analisis?.tactica_contacto && (
+                <div className="rounded-xl p-4" style={{background:"rgba(201,163,55,0.08)", border:"1px solid rgba(201,163,55,0.25)"}}>
+                  <div className="text-xs uppercase tracking-wider mb-1" style={{color:"#C9A337"}}>Táctica de contacto</div>
+                  <p className="text-sm text-zinc-300 leading-relaxed">{modalInforme.analisis.tactica_contacto}</p>
+                </div>
+              )}
+
+              {/* Producto sugerido + Facturación */}
+              {(modalInforme.analisis?.producto_sugerido || modalInforme.analisis?.facturacion_estimada) && (
+                <div className="grid grid-cols-2 gap-3">
+                  {modalInforme.analisis?.producto_sugerido && (
+                    <div className="bg-zinc-800/40 rounded-xl p-3">
+                      <div className="text-xs text-zinc-500 mb-1">Producto sugerido</div>
+                      <div className="text-sm text-white font-medium">{modalInforme.analisis.producto_sugerido}</div>
+                    </div>
+                  )}
+                  {modalInforme.analisis?.facturacion_estimada && (
+                    <div className="bg-zinc-800/40 rounded-xl p-3">
+                      <div className="text-xs text-zinc-500 mb-1">Facturación estimada</div>
+                      <div className="text-sm font-semibold" style={{color:"#C9A337"}}>{modalInforme.analisis.facturacion_estimada}</div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Resumen */}
               {modalInforme.notas && (
@@ -2938,6 +3028,11 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
         fx_probabilidad: r.fx_probabilidad,
         fx_justificacion: r.fx_justificacion,
         fx_volumen_estimado: r.fx_volumen_estimado,
+        facturacion_estimada: r.facturacion_estimada || null,
+        producto_sugerido: r.producto_sugerido || '',
+        tactica_contacto: r.tactica_contacto || '',
+        señal_crecimiento: r.señal_crecimiento || false,
+        dolor_activo: r.dolor_activo || false,
       }
     });
     setModalResultado(null);
@@ -3165,6 +3260,11 @@ function IMMEXView({ immexData, setImmexData, immexMeta, setImmexMeta, empresas,
               perfil_fx: data.perfil_fx, fx_nivel: data.fx_nivel,
               fx_probabilidad: data.fx_probabilidad, fx_justificacion: data.fx_justificacion,
               fx_volumen_estimado: data.fx_volumen_estimado,
+              facturacion_estimada: data.facturacion_estimada || null,
+              producto_sugerido: data.producto_sugerido || '',
+              tactica_contacto: data.tactica_contacto || '',
+              señal_crecimiento: data.señal_crecimiento || false,
+              dolor_activo: data.dolor_activo || false,
             }
           });
           setLoteImmex(p => ({ ...p, completados: p.completados + 1,
