@@ -302,9 +302,9 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   try {
     parsed = JSON.parse(jsonStr);
   } catch(parseErr) {
-    const extract = (key, def) => { const m = rawText.match(new RegExp('"' + key + '"\s*:\s*"([^"]*)"')); return m ? m[1] : def; };
-    const extractNum = (key, def) => { const m = rawText.match(new RegExp('"' + key + '"\s*:\s*(\d+)')); return m ? parseInt(m[1]) : def; };
-    const extractArr = (key) => { const m = rawText.match(new RegExp('"' + key + '"\s*:\s*\[([^\]]*)\]')); if (!m) return []; return m[1].split('","').map(s => s.replace(/^"|"$/g,'').trim()).filter(Boolean); };
+    const extract = (key, def) => { const m = rawText.match(new RegExp('"' + key + '"\\s*:\\s*"([^"]*)"')); return m ? m[1] : def; };
+    const extractNum = (key, def) => { const m = rawText.match(new RegExp('"' + key + '"\\s*:\\s*(\\d+)')); return m ? parseInt(m[1]) : def; };
+    const extractArr = (key) => { const m = rawText.match(new RegExp('"' + key + '"\\s*:\\s*\\[([^\\]]*)\\]')); if (!m) return []; return m[1].split('","').map(s => s.replace(/^"|"$/g,'').trim()).filter(Boolean); };
     parsed = {
       score: extractNum('score', 50), resumen: extract('resumen', ''),
       señales: { operaciones_internacionales: extractNum('operaciones_internacionales', 10), volumen_estimado: extractNum('volumen_estimado', 10), sector_favorable: extractNum('sector_favorable', 10), tamaño_empresa: extractNum('tamaño_empresa', 10) },
