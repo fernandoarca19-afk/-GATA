@@ -378,6 +378,47 @@ app.post('/api/tracking/mensaje', async (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
+// ── Sesiones de análisis ──
+app.post('/api/sesiones-analisis', async (req, res) => {
+  try {
+    const { empresa_id, empresa_nombre, score, perfil_fx, fx_nivel, origen, guardado_crm } = req.body;
+    if (!empresa_nombre || !origen) return res.status(400).json({ error: 'empresa_nombre y origen requeridos' });
+    const registro = {
+      empresa_nombre,
+      score:        score        ?? null,
+      perfil_fx:    perfil_fx    || null,
+      fx_nivel:     fx_nivel     || null,
+      origen,
+      guardado_crm: guardado_crm ?? false,
+    };
+    if (empresa_id) registro.empresa_id = parseInt(empresa_id);
+    const r = await supabaseRequest('POST', '/sesiones_analisis', registro);
+    res.status(r.status >= 400 ? r.status : 201).json(r.data || { ok: true });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/sesiones-analisis', async (req, res) => {
+  try {
+    const { fecha, origen } = req.query;
+    let path = '/sesiones_analisis?order=created_at.desc&limit=200';
+    if (fecha) {
+      const inicio = `${fecha}T00:00:00`;
+      const fin    = `${fecha}T23:59:59`;
+      path += `&created_at=gte.${inicio}&created_at=lte.${fin}`;
+    }
+    if (origen && origen !== 'todos') path += `&origen=eq.${origen}`;
+    const r = await supabaseRequest('GET', path);
+    res.status(r.status).json(r.data || []);
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+app.patch('/api/sesiones-analisis/:id/guardado', async (req, res) => {
+  try {
+    const r = await supabaseRequest('PATCH', `/sesiones_analisis?id=eq.${req.params.id}`, { guardado_crm: true });
+    res.status(r.status).json(r.data || { ok: true });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
 // ── Proxy hacia Anthropic ──
 app.post('/api/analyze', (req, res) => {
   const body = JSON.stringify(req.body);

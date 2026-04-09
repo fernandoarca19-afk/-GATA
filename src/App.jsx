@@ -895,6 +895,10 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
     try { return JSON.parse(localStorage.getItem("pendientes_estados") || "{}"); } catch { return {}; }
   });
   const [modalPendiente, setModalPendiente] = useState(null); // para editar recordatorio inline
+
+  const getKey = (p) => p.tipo === "sin_contacto" ? `sc_${p.empresa.id}` : `rec_${p.interaccion?.id}`;
+  const getEstado = (p) => estados[getKey(p)] || "activo";
+
   const [prioridades, setPrioridades] = useState(() => {
     try { return JSON.parse(localStorage.getItem("pendientes_prioridades") || "{}"); } catch { return {}; }
   });
@@ -903,11 +907,8 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
     const key = getKey(p);
     const nuevo = { ...prioridades, [key]: (prioridades[key] ?? 0) + delta };
     setPrioridades(nuevo);
-    try { localStorage.setItem("pendientes_prioridades", JSON.stringify(nuevo)); } catch {};
+    try { localStorage.setItem("pendientes_prioridades", JSON.stringify(nuevo)); } catch {}
   };
-
-  const getKey = (p) => p.tipo === "sin_contacto" ? `sc_${p.empresa.id}` : `rec_${p.interaccion?.id}`;
-  const getEstado = (p) => estados[getKey(p)] || "activo";
   const setEstadoPendiente = (p, nuevoEstado) => {
     const key = getKey(p);
     const nuevo = { ...estados, [key]: nuevoEstado };
@@ -1346,6 +1347,9 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa }) {
 
       {/* Tipo de cambio en tiempo real */}
       <WidgetFX />
+
+      {/* Sesión de análisis */}
+      <SesionAnalisis />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard icon="🏢" label="Total empresas" value={stats.total} />
@@ -1917,6 +1921,92 @@ function VolumenEditable({ valor, empresaId, analisis, onGuardado }) {
           }
           <button onClick={()=>{ setVal(valor||""); setEditando(true); }} className="text-xs text-zinc-600 hover:text-amber-400 ml-1">✏️</button>
         </>
+      )}
+    </div>
+  );
+}
+
+function SesionAnalisis() {
+  const hoy = new Date().toISOString().split("T")[0];
+  const [fecha, setFecha] = useState(hoy);
+  const [origen, setOrigen] = useState("todos");
+  const [sesiones, setSesiones] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  const cargar = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({ fecha });
+      if (origen !== "todos") params.append("origen", origen);
+      const data = await apiFetch(`/api/sesiones-analisis?${params}`);
+      setSesiones(Array.isArray(data) ? data : []);
+    } catch(e) { console.warn(e); }
+    setLoading(false);
+  }, [fecha, origen]);
+
+  useEffect(() => { cargar(); }, [cargar]);
+
+  const fmtHora = (iso) => new Date(iso).toLocaleString("es-MX", {
+    hour: "2-digit", minute: "2-digit", hour12: true
+  });
+
+  const nivelColor = { alto: "#22c55e", medio: "#f59e0b", bajo: "#ef4444" };
+  const origenCfg = {
+    crm:   { label: "CRM",   color: "#378ADD", bg: "rgba(55,138,221,0.12)"  },
+    immex: { label: "IMMEX", color: "#7F77DD", bg: "rgba(127,119,221,0.12)" },
+  };
+
+  return (
+    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+      <div className="px-5 py-4 border-b border-zinc-800">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <h2 className="text-sm font-semibold text-white">🔬 Sesión de análisis</h2>
+            <p className="text-xs text-zinc-500 mt-0.5">{sesiones.length} empresa{sesiones.length !== 1 ? "s" : ""} analizadas</p>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <input type="date" value={fecha} onChange={e => setFecha(e.target.value)}
+              className="text-xs bg-zinc-800 border border-zinc-700 text-zinc-300 rounded-lg px-2 py-1.5 outline-none focus:border-amber-500 transition-colors" />
+            <select value={origen} onChange={e => setOrigen(e.target.value)}
+              className="text-xs bg-zinc-800 border border-zinc-700 text-zinc-300 rounded-lg px-2 py-1.5 outline-none focus:border-amber-500 transition-colors">
+              <option value="todos">Todos</option>
+              <option value="crm">CRM</option>
+              <option value="immex">IMMEX</option>
+            </select>
+            <button onClick={cargar} className="text-zinc-500 hover:text-amber-400 transition-colors text-sm">↻</button>
+          </div>
+        </div>
+      </div>
+      {loading ? (
+        <div className="px-5 py-6 text-center text-zinc-600 text-sm">Cargando...</div>
+      ) : sesiones.length === 0 ? (
+        <div className="px-5 py-8 text-center">
+          <div className="text-2xl mb-2">🔍</div>
+          <div className="text-zinc-500 text-sm">Sin análisis registrados para esta fecha</div>
+        </div>
+      ) : (
+        <div className="divide-y divide-zinc-800/50 max-h-96 overflow-y-auto">
+          {sesiones.map((s, i) => {
+            const oc = origenCfg[s.origen] || origenCfg.crm;
+            return (
+              <div key={i} className="flex items-center gap-3 px-5 py-3 hover:bg-zinc-800/30 transition-colors">
+                <span className="text-xs text-zinc-600 w-16 shrink-0">{fmtHora(s.created_at)}</span>
+                <span className="text-xs font-medium px-2 py-0.5 rounded-md shrink-0"
+                  style={{background: oc.bg, color: oc.color}}>{oc.label}</span>
+                <span className="text-sm text-zinc-200 flex-1 truncate">{s.empresa_nombre}</span>
+                {s.perfil_fx && <span className="text-xs text-zinc-500 shrink-0 hidden sm:block">{s.perfil_fx}</span>}
+                {s.fx_nivel && <span className="text-xs font-medium shrink-0" style={{color: nivelColor[s.fx_nivel] || "#888"}}>{s.fx_nivel}</span>}
+                {s.score !== null && (
+                  <span className="text-xs font-bold w-8 text-right shrink-0"
+                    style={{color: s.score>=65?"#22c55e":s.score>=35?"#f59e0b":"#ef4444"}}>{s.score}</span>
+                )}
+                <span className={`text-xs px-2 py-0.5 rounded-md shrink-0 ${s.guardado_crm?"text-green-400 bg-green-500/10":"text-zinc-600 bg-zinc-800"}`}>
+                  {s.guardado_crm ? "✓ CRM" : "sin guardar"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       )}
     </div>
   );
@@ -2808,6 +2898,10 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
       const r = {...data, empresa: n, ts: Date.now()};
       setResultado(r);
       setHistorial(p=>[r,...p.slice(0,19)]);
+      apiFetch('/api/sesiones-analisis', { method: 'POST', body: {
+        empresa_nombre: n, score: data.score, perfil_fx: data.perfil_fx,
+        fx_nivel: data.fx_nivel, origen: 'crm', guardado_crm: false
+      }}).catch(()=>{});
     } catch(e) {
       setError(e.message || "No se pudo analizar. Intenta de nuevo.");
     } finally { setLoading(false); }
@@ -3039,6 +3133,10 @@ function IMMEXView({ immexData, setImmexData, immexMeta, setImmexMeta, empresas,
         try {
           if (intentos > 0) await new Promise(r => setTimeout(r, 6000));
           const data = await analizarEmpresaIA(emp.nombre);
+          apiFetch('/api/sesiones-analisis', { method: 'POST', body: {
+            empresa_nombre: emp.nombre, score: data.score, perfil_fx: data.perfil_fx,
+            fx_nivel: data.fx_nivel, origen: 'immex', guardado_crm: true
+          }}).catch(()=>{});
           // Guardar análisis en immexData para poder ver informe al tocar el nombre
           setImmexData(prev => prev.map(e => e.nombre === emp.nombre ? { ...e, _analisis: data } : e));
           // Guardar en CRM automáticamente
@@ -3801,6 +3899,9 @@ Responde SOLO con JSON válido sin explicaciones:
           </div>
         </div>
       )}
+
+      {/* Sesión de análisis */}
+      <SesionAnalisis />
     </div>
   );
 }
