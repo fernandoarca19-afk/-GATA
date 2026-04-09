@@ -161,89 +161,121 @@ function limpiarCites(texto) {
 }
 
 async function analizarEmpresaIA(nombre) {
-  const prompt = `Evalúa si "${nombre}" es buen prospecto B2B para fintech de divisas USD/MXN.
+  const headers = { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) };
 
-SCORE (0-100) — suma EXACTAMENTE estas dimensiones:
+  // ── FASE 1: análisis rápido (B1 + B2) — score preliminar ──
+  const promptF1 = `Evalúa rápido si "${nombre}" tiene potencial FX para fintech de divisas USD/MXN.
+Solo ejecuta B1 (web oficial) y B2 (importaciones/exportaciones). Nada más.
+
+Responde SOLO con JSON:
+{
+  "score_preliminar": 55,
+  "perfil_fx": "outbound",
+  "sector": "manufactura",
+  "señales_rapidas": {"operaciones_internacionales": 20, "sector_favorable": 15, "tamaño_empresa": 10},
+  "continuar": true
+}
+continuar=true si score_preliminar>=45 y hay indicios FX claros. continuar=false si empresa local/micro/sin FX.`;
+
+  const resF1 = await fetch(`${BACKEND_URL}/api/analyze`, {
+    method: "POST", headers,
+    body: JSON.stringify({
+      model: "claude-haiku-4-5-20251001",
+      max_tokens: 300,
+      system: `Analista B2B fintech divisas. Ejecuta SOLO estas 2 búsquedas:
+B1 — Web oficial: "[empresa] sitio oficial" → "[empresa] Mexico empresa"
+B2 — Operaciones FX: "[empresa] importaciones exportaciones clientes internacionales Mexico"
+Responde ÚNICAMENTE con JSON válido sin markdown.`,
+      tools: [{ type: "web_search_20250305", name: "web_search" }],
+      messages: [{ role: "user", content: promptF1 }],
+    }),
+  });
+  const dataF1 = await resF1.json();
+  if (!resF1.ok) {
+    const msg = dataF1.error?.message || dataF1.error || "";
+    if (resF1.status === 429) throw new Error("⏳ Límite de API alcanzado — espera 1 min e intenta de nuevo");
+    if (resF1.status === 402 || msg.toLowerCase().includes("credit")) throw new Error("💳 Saldo insuficiente en Anthropic — recarga créditos en console.anthropic.com");
+    if (resF1.status === 401) throw new Error("🔑 API key inválida — verifica en Railway");
+    throw new Error(msg || `Error HTTP ${resF1.status}`);
+  }
+  const textBlocksF1 = (dataF1.content || []).filter(b => b.type === "text" && b.text?.includes("{"));
+  const textBlockF1 = textBlocksF1[textBlocksF1.length - 1];
+  let fase1 = { score_preliminar: 50, continuar: true };
+  if (textBlockF1) {
+    try {
+      const m = textBlockF1.text.replace(/```json|```/g,"").trim().match(/\{[\s\S]*\}/);
+      if (m) fase1 = JSON.parse(m[0]);
+    } catch {}
+  }
+
+  // Si score preliminar < 45 → devolver análisis básico sin más búsquedas
+  if (!fase1.continuar || (fase1.score_preliminar ?? 50) < 45) {
+    return {
+      score: fase1.score_preliminar ?? 25,
+      resumen: `Prospecto de baja prioridad FX. Score preliminar: ${fase1.score_preliminar ?? 25}.`,
+      señales: { operaciones_internacionales: fase1.señales_rapidas?.operaciones_internacionales ?? 0, volumen_estimado: 0, sector_favorable: fase1.señales_rapidas?.sector_favorable ?? 0, tamaño_empresa: fase1.señales_rapidas?.tamaño_empresa ?? 0 },
+      indicios_positivos: [], indicios_negativos: ["Sin señales FX relevantes detectadas"],
+      sectores: [fase1.sector || "No determinado"], paises: ["México"],
+      recomendacion: "Baja prioridad — no contactar ahora",
+      estatus_sugerido: "descartado",
+      cargo_objetivo: "Director de Finanzas",
+      opener: "", perfil_fx: fase1.perfil_fx || "outbound",
+      fx_nivel: "bajo", fx_probabilidad: 15, fx_justificacion: "Sin evidencia de operaciones internacionales relevantes.",
+      fx_volumen_estimado: null, facturacion_estimada: null,
+      producto_sugerido: "", tactica_contacto: "Baja prioridad. Revisar en 3 meses si crece.",
+      señal_crecimiento: false, dolor_activo: false, website: null,
+    };
+  }
+
+  // ── FASE 2: análisis completo (B3-B7) — solo para prospectos con potencial ──
+  const prompt = `Análisis completo de "${nombre}" como prospecto FX. Ya confirmamos potencial en fase 1 (score preliminar: ${fase1.score_preliminar}).
+Ahora profundiza con B3-B7 para completar el perfil.
+
+SCORE FINAL (0-100) — suma EXACTAMENTE:
 - operaciones_internacionales (0-35): 35=IMMEX/exportadora clara, 20=indicios fuertes, 10=posible, 0=ninguno
 - volumen_estimado (0-25): 25=verificado >1M USD/mes, 15=indicios alto, 8=medio, 3=bajo, 0=sin dato
-- sector_favorable (0-20): 20=automotriz/aeroespacial/farmacéutico/energía/químicos, 15=manufactura/agroexport/logística internacional, 10=tecnología/retail importador/e-commerce cross-border, 5=servicios B2B internacional, 0=retail local/servicios domésticos
-- tamaño_empresa (0-20): 20=grande +500emp o >500M MXN, 15=mediana 100-500emp o 50-500M MXN, 8=pequeña 20-100emp, 3=micro, 0=sin dato
+- sector_favorable (0-20): 20=automotriz/aeroespacial/farmacéutico/energía/químicos, 15=manufactura/agroexport/logística, 10=tecnología/retail importador, 5=servicios B2B, 0=retail local
+- tamaño_empresa (0-20): 20=grande +500emp o >500M MXN, 15=mediana 100-500emp o 50-500M MXN, 8=pequeña, 3=micro
 
-FILTRO BASE: si facturación <50M MXN o empresa puramente local sin señales FX → score máximo 30, estatus_sugerido="descartado"
+PERFIL FX: inbound=cobra USD, outbound=solo paga USD, mixto=ambos.
+PRODUCTO: inbound→"forwards de venta / opciones", outbound→"cobertura importación / compra estratégica", mixto→"gestión FX bilateral / derivados"
+SEÑAL CRECIMIENTO (+5): expansión/nueva planta/inversión reciente → señal_crecimiento=true
+DOLOR ACTIVO (+5): vacante comercio exterior/tesorería → dolor_activo=true
+VOLUMEN: fx_volumen_estimado SOLO si cifra EXPLÍCITA verificable. Sin fuente → null.
+TOMADOR: si encuentras nombre real → "Nombre Apellido — Cargo"
 
-PERFIL FX — clasifica por FUENTE DE INGRESOS:
-- inbound: cobra en USD (exporta, clientes internacionales, maquiladora, EPC)
-- outbound: solo paga en USD (importa insumos/maquinaria), ingresos 100% MXN
-- mixto: AMBOS flujos significativos
-- CRÍTICO: exportadora/maquiladora con clientes internacionales = inbound aunque también importe
-
-PRODUCTO SUGERIDO según perfil:
-- inbound → "forwards de venta / opciones de tipo de cambio"
-- outbound → "cobertura de importación / compra estratégica de divisas"
-- mixto → "gestión FX bilateral / derivados cambiarios"
-
-SEÑAL DE CRECIMIENTO (B6): si encontraste expansión, nueva planta, inversión o internacionalización reciente → señal_crecimiento=true, +5 score, menciónalo en tactica_contacto.
-DOLOR ACTIVO (B7): si encontraste vacante de comercio exterior, tesorería o pagos internacionales → dolor_activo=true, +5 score, menciónalo en tactica_contacto.
-
-REGLA ABSOLUTA DE VOLUMEN: fx_volumen_estimado SOLO si cifra EXPLÍCITA y VERIFICABLE. Sin fuente → null.
-indicios_positivos: NUNCA montos sin fuente verificable. Describe cualitativamente.
-
-TOMADOR DE DECISIÓN (B5): si encontraste nombre real úsalo en cargo_objetivo: "Nombre Apellido — Cargo". Si no → cargo genérico más probable por sector.
-
-Responde SOLO con este JSON válido (sin markdown, sin texto extra):
+Responde SOLO con JSON válido:
 {
   "score": 75,
   "resumen": "2-3 oraciones ejecutivas",
   "señales": {"operaciones_internacionales": 20, "volumen_estimado": 15, "sector_favorable": 15, "tamaño_empresa": 10},
   "indicios_positivos": ["indicio cualitativo verificado"],
   "indicios_negativos": ["indicio negativo"],
-  "sectores": ["sector"],
-  "paises": ["país"],
+  "sectores": ["sector"], "paises": ["país"],
   "recomendacion": "texto accionable",
   "estatus_sugerido": "caliente",
-  "cargo_objetivo": "Nombre Apellido — Director de Finanzas",
+  "cargo_objetivo": "Nombre — Director de Finanzas",
   "opener": "frase específica al giro y perfil FX",
-  "perfil_fx": "outbound",
-  "fx_nivel": "medio",
-  "fx_probabilidad": 70,
-  "fx_justificacion": "1-2 oraciones",
+  "perfil_fx": "outbound", "fx_nivel": "medio",
+  "fx_probabilidad": 70, "fx_justificacion": "1-2 oraciones",
   "fx_volumen_estimado": null,
   "facturacion_estimada": "50-200M MXN anuales",
   "producto_sugerido": "cobertura de importación / compra estratégica de divisas",
-  "tactica_contacto": "frase táctica corta y accionable para el primer contacto",
-  "señal_crecimiento": false,
-  "dolor_activo": false
+  "tactica_contacto": "frase táctica corta y accionable",
+  "señal_crecimiento": false, "dolor_activo": false
 }`;
 
   const res = await fetch(`${BACKEND_URL}/api/analyze`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) },
+    method: "POST", headers,
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 900,
-      system: `Eres "Ágata", analista B2B de fintech mexicana de divisas (Xending Global Payments). Piensas como alguien de mesa de tesorería y comercio exterior. Ejecuta estas búsquedas en orden:
-
-B1 — Web oficial: "[empresa] sitio oficial" → "[empresa] pagina web México" → "[empresa] empresa"
-website = URL completa sin linkedin/facebook/directorios, o null si no existe.
-
-B2 — Operaciones FX (obligatoria): "[empresa] importaciones exportaciones clientes internacionales México"
-Extrae: volumen, países, IMMEX, si cobra en USD, si exporta.
-
-B3 — Ingresos divisas (condicional): solo si B2 no aclaró perfil FX.
-Busca: "[empresa] ingresos USD exportación clientes internacionales"
-
-B4 — Veritrade (condicional): solo si B2/B3 sin volumen verificable.
-Busca: "site:veritradecorp.com [empresa]" o "[empresa] veritrade importaciones exportaciones México"
-
+      max_tokens: 800,
+      system: `Eres "Ágata", analista B2B fintech divisas (Xending Global Payments). Fase 2 — análisis profundo. Ejecuta:
+B3 — Ingresos divisas: "[empresa] ingresos USD exportación clientes internacionales"
+B4 — Veritrade: "site:veritradecorp.com [empresa]" o "[empresa] veritrade importaciones exportaciones México"
 B5 — Tomador de decisión: "[empresa] director finanzas OR tesorero OR CFO México"
-Si encuentras nombre real, úsalo en cargo_objetivo.
-
-B6 — Señal de crecimiento (condicional): "[empresa] expansión OR nueva planta OR inversión OR internacionalización"
-Si hay señal reciente → señal_crecimiento=true.
-
-B7 — Dolor activo (condicional): "[empresa] vacante comercio exterior OR tesorería OR pagos internacionales"
-Si hay vacante activa → dolor_activo=true.
-
+B6 — Crecimiento: "[empresa] expansión OR nueva planta OR inversión OR internacionalización"
+B7 — Dolor activo: "[empresa] vacante comercio exterior OR tesorería OR pagos internacionales"
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
       messages: [{ role: "user", content: prompt }],
@@ -259,61 +291,41 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
     if (status === 529 || status >= 500) throw new Error("🔧 Error del servidor Anthropic — intenta de nuevo en unos minutos");
     throw new Error(msg || `Error HTTP ${status}`);
   }
-  // Con web_search la IA emite varios bloques text; el JSON final está en el ÚLTIMO con "{"
   const textBlocks = (data.content || []).filter(b => b.type === "text" && b.text?.includes("{"));
   const textBlock = textBlocks[textBlocks.length - 1];
   if (!textBlock) throw new Error("Sin respuesta JSON del modelo — intenta de nuevo");
   const rawText = textBlock.text.replace(/```json|```/g,"").trim();
   const match = rawText.match(/\{[\s\S]*\}/);
   if (!match) throw new Error("JSON inválido — intenta de nuevo");
-  // Limpiar caracteres que rompen JSON: saltos de línea dentro de strings, comillas no escapadas
   let jsonStr = match[0]
-    .replace(/([^\\])"([^":\n,{}\[\]]*)\n([^"]*)"(?=\s*[,}])/g, '$1"$2 $3"')
-    .replace(/\r/g, " ")
-    .replace(/\t/g, " ");
+    .replace(/([^\])"([^":
+,{}\[\]]*)
+([^"]*)"(?=\s*[,}])/g, '$1"$2 $3"')
+    .replace(//g, " ").replace(/	/g, " ");
   let parsed;
   try {
     parsed = JSON.parse(jsonStr);
   } catch(parseErr) {
-    // Segundo intento: extraer campo por campo con regex si el JSON está malformado
-    const extract = (key, def) => {
-      const m = rawText.match(new RegExp('"' + key + '"\\s*:\\s*"([^"]*)"'));
-      return m ? m[1] : def;
-    };
-    const extractNum = (key, def) => {
-      const m = rawText.match(new RegExp('"' + key + '"\\s*:\\s*(\\d+)'));
-      return m ? parseInt(m[1]) : def;
-    };
-    const extractArr = (key) => {
-      const m = rawText.match(new RegExp('"' + key + '"\\s*:\\s*\\[([^\\]]*)\\]'));
-      if (!m) return [];
-      return m[1].split('","').map(s => s.replace(/^"|"$/g,'').trim()).filter(Boolean);
-    };
+    const extract = (key, def) => { const m = rawText.match(new RegExp('"' + key + '"\s*:\s*"([^"]*)"')); return m ? m[1] : def; };
+    const extractNum = (key, def) => { const m = rawText.match(new RegExp('"' + key + '"\s*:\s*(\d+)')); return m ? parseInt(m[1]) : def; };
+    const extractArr = (key) => { const m = rawText.match(new RegExp('"' + key + '"\s*:\s*\[([^\]]*)\]')); if (!m) return []; return m[1].split('","').map(s => s.replace(/^"|"$/g,'').trim()).filter(Boolean); };
     parsed = {
-      score: extractNum('score', 50),
-      resumen: extract('resumen', ''),
+      score: extractNum('score', 50), resumen: extract('resumen', ''),
       señales: { operaciones_internacionales: extractNum('operaciones_internacionales', 10), volumen_estimado: extractNum('volumen_estimado', 10), sector_favorable: extractNum('sector_favorable', 10), tamaño_empresa: extractNum('tamaño_empresa', 10) },
-      indicios_positivos: extractArr('indicios_positivos'),
-      indicios_negativos: extractArr('indicios_negativos'),
-      sectores: extractArr('sectores'),
-      paises: extractArr('paises'),
-      recomendacion: extract('recomendacion', 'Investigar más'),
-      estatus_sugerido: extract('estatus_sugerido', 'frio'),
-      cargo_objetivo: extract('cargo_objetivo', 'Director de Finanzas'),
-      opener: extract('opener', ''),
-      website: extract('website', null),
-      perfil_fx: extract('perfil_fx', 'outbound'),
-      fx_nivel: extract('fx_nivel', 'bajo'),
-      fx_probabilidad: extractNum('fx_probabilidad', 30),
-      fx_justificacion: extract('fx_justificacion', ''),
-      fx_volumen_estimado: extract('fx_volumen_estimado', ''),
-      facturacion_estimada: extract('facturacion_estimada', null),
-      producto_sugerido: extract('producto_sugerido', ''),
+      indicios_positivos: extractArr('indicios_positivos'), indicios_negativos: extractArr('indicios_negativos'),
+      sectores: extractArr('sectores'), paises: extractArr('paises'),
+      recomendacion: extract('recomendacion', 'Investigar más'), estatus_sugerido: extract('estatus_sugerido', 'frio'),
+      cargo_objetivo: extract('cargo_objetivo', 'Director de Finanzas'), opener: extract('opener', ''),
+      website: extract('website', null), perfil_fx: extract('perfil_fx', 'outbound'),
+      fx_nivel: extract('fx_nivel', 'bajo'), fx_probabilidad: extractNum('fx_probabilidad', 30),
+      fx_justificacion: extract('fx_justificacion', ''), fx_volumen_estimado: extract('fx_volumen_estimado', ''),
+      facturacion_estimada: extract('facturacion_estimada', null), producto_sugerido: extract('producto_sugerido', ''),
       tactica_contacto: extract('tactica_contacto', ''),
-      señal_crecimiento: parsed?.señal_crecimiento === true || parsed?.señal_crecimiento === 'true',
-      dolor_activo: parsed?.dolor_activo === true || parsed?.dolor_activo === 'true',
+      señal_crecimiento: false, dolor_activo: false,
     };
   }
+  if (!parsed.señal_crecimiento) parsed.señal_crecimiento = parsed.señal_crecimiento === true || String(parsed.señal_crecimiento) === 'true';
+  if (!parsed.dolor_activo) parsed.dolor_activo = parsed.dolor_activo === true || String(parsed.dolor_activo) === 'true';
   if (parsed.indicios_positivos) parsed.indicios_positivos = parsed.indicios_positivos.map(limpiarCites);
   if (parsed.indicios_negativos) parsed.indicios_negativos = parsed.indicios_negativos.map(limpiarCites);
   if (parsed.resumen) parsed.resumen = limpiarCites(parsed.resumen);
