@@ -298,8 +298,6 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   const match = rawText.match(/\{[\s\S]*\}/);
   if (!match) throw new Error("JSON inválido — intenta de nuevo");
   let jsonStr = match[0].replace(/\r/g, " ").replace(/\t/g, " ");
-    .replace(/
-/g, " ").replace(/	/g, " ");
   let parsed;
   try {
     parsed = JSON.parse(jsonStr);
