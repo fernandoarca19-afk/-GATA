@@ -3352,11 +3352,36 @@ function IMMEXView({ immexData, setImmexData, immexMeta, setImmexMeta, empresas,
           else if (h.includes("sector") || h.includes("actividad") || h.includes("giro")) obj.sector = val;
           else if (h.includes("estado") || h.includes("entidad")) obj.estado = val;
           else if (h.includes("tipo") || h.includes("modalidad")) obj.tipo = val;
-          else if (h.includes("municipio") || h.includes("ciudad")) obj.municipio = val;
+          else if (h.includes("municipio")) obj.municipio = val;
+          else if (h.includes("ciudad")) obj.ciudad = val;
+          else if (h.includes("tel") || h.includes("phone")) obj.telefono = val;
+          else if (h.includes("correo") || h.includes("email") || h.includes("mail")) obj.correo = val;
+          else if (h.includes("delegacion") || h.includes("delegación")) obj.delegacion = val;
+          else if (h.includes("cp") || h.includes("postal")) obj.cp = val;
+          else if (h.includes("calle")) obj.calle = val;
         });
         return obj;
       }).filter(e => e.nombre && e.nombre.length > 2);
-      setImmexData(datos);
+
+      // Merge: conservar empresas existentes, agregar nuevas, actualizar datos de existentes
+      setImmexData(prev => {
+        if (!prev.length) return datos;
+        const existentes = new Map(prev.map(e => [e.nombre?.toLowerCase().trim(), e]));
+        const nuevas = [];
+        datos.forEach(d => {
+          const key = d.nombre?.toLowerCase().trim();
+          if (existentes.has(key)) {
+            // Actualizar datos de la empresa existente preservando análisis guardado
+            const vieja = existentes.get(key);
+            existentes.set(key, { ...vieja, ...d, id: vieja.id, _analisis: vieja._analisis });
+          } else {
+            nuevas.push({ ...d, id: prev.length + nuevas.length });
+          }
+        });
+        const actualizadas = [...existentes.values()];
+        return actualizadas.concat(nuevas);
+      });
+
       setImmexMeta({ archivo: file.name, fecha: new Date().toLocaleDateString("es-MX"), total: datos.length });
       e.target.value = "";
     };
