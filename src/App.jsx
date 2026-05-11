@@ -157,132 +157,64 @@ function parseCsv(text) {
 
 function limpiarCites(texto) {
   if (!texto) return texto;
-  return texto
-    .replace(/<cite[^>]*>[\s\S]*?<\/cite>/g, "")
-    .replace(/<cite[^>]*>/g, "")
-    .replace(/<\/cite>/g, "")
-    .replace(/<cite[^"]*"[^"]*"[^>]*/g, "")
-    .replace(/<cite.*/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return texto.replace(/<cite[^>]*>|<\/cite>/g, "").trim();
 }
 
 async function analizarEmpresaIA(nombre) {
-  const headers = { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) };
+  const prompt = `Evalúa si "${nombre}" es buen prospecto B2B para fintech de divisas USD/MXN.
 
-  // ── FASE 1: análisis rápido (B1 + B2) — score preliminar ──
-  const promptF1 = `Evalúa rápido si "${nombre}" tiene potencial FX para fintech de divisas USD/MXN.
-Solo ejecuta B1 (web oficial) y B2 (importaciones/exportaciones). Nada más.
-
-Responde SOLO con JSON:
-{
-  "score_preliminar": 55,
-  "perfil_fx": "outbound",
-  "sector": "manufactura",
-  "señales_rapidas": {"operaciones_internacionales": 20, "sector_favorable": 15, "tamaño_empresa": 10},
-  "continuar": true
-}
-continuar=true si score_preliminar>=45 y hay indicios FX claros. continuar=false si empresa local/micro/sin FX.`;
-
-  const resF1 = await fetch(`${BACKEND_URL}/api/analyze`, {
-    method: "POST", headers,
-    body: JSON.stringify({
-      model: "claude-haiku-4-5-20251001",
-      max_tokens: 300,
-      system: `Analista B2B fintech divisas. Ejecuta SOLO estas 2 búsquedas:
-B1 — Web oficial: "[empresa] sitio oficial" → "[empresa] Mexico empresa"
-B2 — Operaciones FX: "[empresa] importaciones exportaciones clientes internacionales Mexico"
-Responde ÚNICAMENTE con JSON válido sin markdown.`,
-      tools: [{ type: "web_search_20250305", name: "web_search" }],
-      messages: [{ role: "user", content: promptF1 }],
-    }),
-  });
-  const dataF1 = await resF1.json();
-  if (!resF1.ok) {
-    const msg = dataF1.error?.message || dataF1.error || "";
-    if (resF1.status === 429) throw new Error("⏳ Límite de API alcanzado — espera 1 min e intenta de nuevo");
-    if (resF1.status === 402 || msg.toLowerCase().includes("credit")) throw new Error("💳 Saldo insuficiente en Anthropic — recarga créditos en console.anthropic.com");
-    if (resF1.status === 401) throw new Error("🔑 API key inválida — verifica en Railway");
-    throw new Error(msg || `Error HTTP ${resF1.status}`);
-  }
-  const textBlocksF1 = (dataF1.content || []).filter(b => b.type === "text" && b.text?.includes("{"));
-  const textBlockF1 = textBlocksF1[textBlocksF1.length - 1];
-  let fase1 = { score_preliminar: 50, continuar: true };
-  if (textBlockF1) {
-    try {
-      const m = textBlockF1.text.replace(/```json|```/g,"").trim().match(/\{[\s\S]*\}/);
-      if (m) fase1 = JSON.parse(m[0]);
-    } catch {}
-  }
-
-  // Si score preliminar < 45 → devolver análisis básico sin más búsquedas
-  if (!fase1.continuar || (fase1.score_preliminar ?? 50) < 45) {
-    return {
-      score: fase1.score_preliminar ?? 25,
-      resumen: `Prospecto de baja prioridad FX. Score preliminar: ${fase1.score_preliminar ?? 25}.`,
-      señales: { operaciones_internacionales: fase1.señales_rapidas?.operaciones_internacionales ?? 0, volumen_estimado: 0, sector_favorable: fase1.señales_rapidas?.sector_favorable ?? 0, tamaño_empresa: fase1.señales_rapidas?.tamaño_empresa ?? 0 },
-      indicios_positivos: [], indicios_negativos: ["Sin señales FX relevantes detectadas"],
-      sectores: [fase1.sector || "No determinado"], paises: ["México"],
-      recomendacion: "Baja prioridad — no contactar ahora",
-      estatus_sugerido: "descartado",
-      cargo_objetivo: "Director de Finanzas",
-      opener: "", perfil_fx: fase1.perfil_fx || "outbound",
-      fx_nivel: "bajo", fx_probabilidad: 15, fx_justificacion: "Sin evidencia de operaciones internacionales relevantes.",
-      fx_volumen_estimado: null, facturacion_estimada: null,
-      producto_sugerido: "", tactica_contacto: "Baja prioridad. Revisar en 3 meses si crece.",
-      señal_crecimiento: false, dolor_activo: false, website: null,
-    };
-  }
-
-  // ── FASE 2: análisis completo (B3-B7) — solo para prospectos con potencial ──
-  const prompt = `Análisis completo de "${nombre}" como prospecto FX. Ya confirmamos potencial en fase 1 (score preliminar: ${fase1.score_preliminar}).
-Ahora profundiza con B3-B7 para completar el perfil.
-
-SCORE FINAL (0-100) — suma EXACTAMENTE:
-- operaciones_internacionales (0-35): 35=IMMEX/exportadora clara, 20=indicios fuertes, 10=posible, 0=ninguno
-- volumen_estimado (0-25): 25=verificado >1M USD/mes, 15=indicios alto, 8=medio, 3=bajo, 0=sin dato
-- sector_favorable (0-20): 20=automotriz/aeroespacial/farmacéutico/energía/químicos, 15=manufactura/agroexport/logística, 10=tecnología/retail importador, 5=servicios B2B, 0=retail local
-- tamaño_empresa (0-20): 20=grande +500emp o >500M MXN, 15=mediana 100-500emp o 50-500M MXN, 8=pequeña, 3=micro
-
-PERFIL FX: inbound=cobra USD, outbound=solo paga USD, mixto=ambos.
-PRODUCTO: inbound→"forwards de venta / opciones", outbound→"cobertura importación / compra estratégica", mixto→"gestión FX bilateral / derivados"
-SEÑAL CRECIMIENTO (+5): expansión/nueva planta/inversión reciente → señal_crecimiento=true
-DOLOR ACTIVO (+5): vacante comercio exterior/tesorería → dolor_activo=true
-VOLUMEN: fx_volumen_estimado SOLO si cifra EXPLÍCITA verificable. Sin fuente → null.
-TOMADOR: si encuentras nombre real → "Nombre Apellido — Cargo"
-
-Responde SOLO con JSON válido:
+Responde SOLO con este JSON válido (sin markdown, sin texto extra, reemplaza los valores de ejemplo):
 {
   "score": 75,
-  "resumen": "2-3 oraciones ejecutivas",
+  "resumen": "texto ejecutivo 2-3 oraciones",
   "señales": {"operaciones_internacionales": 20, "volumen_estimado": 15, "sector_favorable": 15, "tamaño_empresa": 10},
-  "indicios_positivos": ["indicio cualitativo verificado"],
-  "indicios_negativos": ["indicio negativo"],
-  "sectores": ["sector"], "paises": ["país"],
-  "recomendacion": "texto accionable",
+  "indicios_positivos": ["indicio 1", "indicio 2"],
+  "indicios_negativos": ["indicio negativo 1"],
+  "sectores": ["sector"],
+  "paises": ["país"],
+  "recomendacion": "Calificar como prospecto",
   "estatus_sugerido": "caliente",
-  "cargo_objetivo": "Nombre — Director de Finanzas",
-  "opener": "frase específica al giro y perfil FX",
-  "perfil_fx": "outbound", "fx_nivel": "medio",
-  "fx_probabilidad": 70, "fx_justificacion": "1-2 oraciones",
-  "fx_volumen_estimado": null,
-  "facturacion_estimada": "50-200M MXN anuales",
-  "producto_sugerido": "cobertura de importación / compra estratégica de divisas",
-  "tactica_contacto": "frase táctica corta y accionable",
-  "señal_crecimiento": false, "dolor_activo": false
-}`;
+  "cargo_objetivo": "Director de Finanzas",
+  "opener": "frase de apertura para el área financiera",
+  "perfil_fx": "outbound",
+  "fx_nivel": "medio",
+  "fx_probabilidad": 70,
+  "fx_justificacion": "justificación del perfil FX en 1-2 oraciones",
+  "fx_volumen_estimado": null
+}
+
+PERFIL FX — clasifica por FUENTE DE INGRESOS, no solo por pagos:
+- inbound: cobra en USD (exporta, clientes internacionales, contratos USD, maquiladora, ingeniería EPC)
+- outbound: solo paga en USD (importa insumos/maquinaria), ingresos 100% en MXN
+- mixto: tiene AMBOS flujos significativos
+- fx_nivel: alto si volumen mayor a 1M USD/mes, medio si 200K-1M, bajo si menos de 200K
+- CRÍTICO: exportadora/maquiladora/ingeniería con clientes internacionales = inbound aunque también importe
+
+REGLA ABSOLUTA DE VOLUMEN:
+- fx_volumen_estimado: SOLO llenar si encontraste una cifra EXPLÍCITA y VERIFICABLE en web (reporte anual, nota de prensa, declaración oficial). Si no hay cifra verificable, devuelve null. NUNCA estimes ni inferyas montos por sector, tamaño o empleados.
+- indicios_positivos: NUNCA incluyas montos de importación, volúmenes de compra ni cifras de operación que no hayas encontrado literalmente en una fuente verificable. Si el volumen no está verificado, descríbelo cualitativamente ("importa materias primas plásticas en USD") sin cifras.`;
 
   const res = await fetch(`${BACKEND_URL}/api/analyze`, {
-    method: "POST", headers,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) },
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 800,
-      system: `Eres "Ágata", analista B2B fintech divisas (Xending Global Payments). Fase 2 — análisis profundo. Ejecuta:
-B3 — Ingresos divisas: "[empresa] ingresos USD exportación clientes internacionales"
-B4 — Veritrade: "site:veritradecorp.com [empresa]" o "[empresa] veritrade importaciones exportaciones México"
-B5 — Tomador de decisión: "[empresa] director finanzas OR tesorero OR CFO México"
-B6 — Crecimiento: "[empresa] expansión OR nueva planta OR inversión OR internacionalización"
-B7 — Dolor activo: "[empresa] vacante comercio exterior OR tesorería OR pagos internacionales"
+      max_tokens: 700,
+      system: `Analista B2B fintech mexicana de divisas (Xending Global Payments). Ejecuta estas búsquedas en orden:
+
+B1 — Web oficial (hasta 3 intentos): "[empresa] sitio oficial" → "[empresa] pagina web México" → "[empresa] empresa".
+website = URL completa sin linkedin/facebook/directorios, o null si no existe.
+
+B2 — Operaciones FX (obligatoria): "[empresa] importaciones exportaciones clientes internacionales México"
+Extrae: volumen, países, IMMEX, si cobra en USD, si exporta.
+
+B3 — Ingresos divisas (condicional): solo si B2 no aclaró el perfil FX.
+Busca: "[empresa] ingresos USD exportación clientes internacionales"
+
+B4 — Veritrade (condicional): solo si B2/B3 no encontraron volumen verificable.
+Busca: "site:veritradecorp.com [empresa]" o "[empresa] veritrade importaciones exportaciones México"
+Si encuentras datos de volumen, países o frecuencia de operaciones, úsalos en fx_volumen_estimado. Si no hay datos públicos accesibles, deja fx_volumen_estimado en null.
+
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
       messages: [{ role: "user", content: prompt }],
@@ -298,44 +230,60 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
     if (status === 529 || status >= 500) throw new Error("🔧 Error del servidor Anthropic — intenta de nuevo en unos minutos");
     throw new Error(msg || `Error HTTP ${status}`);
   }
+  // Con web_search la IA emite varios bloques text; el JSON final está en el ÚLTIMO con "{"
   const textBlocks = (data.content || []).filter(b => b.type === "text" && b.text?.includes("{"));
   const textBlock = textBlocks[textBlocks.length - 1];
   if (!textBlock) throw new Error("Sin respuesta JSON del modelo — intenta de nuevo");
   const rawText = textBlock.text.replace(/```json|```/g,"").trim();
   const match = rawText.match(/\{[\s\S]*\}/);
   if (!match) throw new Error("JSON inválido — intenta de nuevo");
-  let jsonStr = match[0].replace(/\r/g, " ").replace(/\t/g, " ");
+  // Limpiar caracteres que rompen JSON: saltos de línea dentro de strings, comillas no escapadas
+  let jsonStr = match[0]
+    .replace(/([^\\])"([^":\n,{}\[\]]*)\n([^"]*)"(?=\s*[,}])/g, '$1"$2 $3"')
+    .replace(/\r/g, " ")
+    .replace(/\t/g, " ");
   let parsed;
   try {
     parsed = JSON.parse(jsonStr);
   } catch(parseErr) {
-    const extract = (key, def) => { const m = rawText.match(new RegExp('"' + key + '"\\s*:\\s*"([^"]*)"')); return m ? m[1] : def; };
-    const extractNum = (key, def) => { const m = rawText.match(new RegExp('"' + key + '"\\s*:\\s*(\\d+)')); return m ? parseInt(m[1]) : def; };
-    const extractArr = (key) => { const m = rawText.match(new RegExp('"' + key + '"\\s*:\\s*\\[([^\\]]*)\\]')); if (!m) return []; return m[1].split('","').map(s => s.replace(/^"|"$/g,'').trim()).filter(Boolean); };
+    // Segundo intento: extraer campo por campo con regex si el JSON está malformado
+    const extract = (key, def) => {
+      const m = rawText.match(new RegExp('"' + key + '"\\s*:\\s*"([^"]*)"'));
+      return m ? m[1] : def;
+    };
+    const extractNum = (key, def) => {
+      const m = rawText.match(new RegExp('"' + key + '"\\s*:\\s*(\\d+)'));
+      return m ? parseInt(m[1]) : def;
+    };
+    const extractArr = (key) => {
+      const m = rawText.match(new RegExp('"' + key + '"\\s*:\\s*\\[([^\\]]*)\\]'));
+      if (!m) return [];
+      return m[1].split('","').map(s => s.replace(/^"|"$/g,'').trim()).filter(Boolean);
+    };
     parsed = {
-      score: extractNum('score', 50), resumen: extract('resumen', ''),
+      score: extractNum('score', 50),
+      resumen: extract('resumen', ''),
       señales: { operaciones_internacionales: extractNum('operaciones_internacionales', 10), volumen_estimado: extractNum('volumen_estimado', 10), sector_favorable: extractNum('sector_favorable', 10), tamaño_empresa: extractNum('tamaño_empresa', 10) },
-      indicios_positivos: extractArr('indicios_positivos'), indicios_negativos: extractArr('indicios_negativos'),
-      sectores: extractArr('sectores'), paises: extractArr('paises'),
-      recomendacion: extract('recomendacion', 'Investigar más'), estatus_sugerido: extract('estatus_sugerido', 'frio'),
-      cargo_objetivo: extract('cargo_objetivo', 'Director de Finanzas'), opener: extract('opener', ''),
-      website: extract('website', null), perfil_fx: extract('perfil_fx', 'outbound'),
-      fx_nivel: extract('fx_nivel', 'bajo'), fx_probabilidad: extractNum('fx_probabilidad', 30),
-      fx_justificacion: extract('fx_justificacion', ''), fx_volumen_estimado: extract('fx_volumen_estimado', ''),
-      facturacion_estimada: extract('facturacion_estimada', null), producto_sugerido: extract('producto_sugerido', ''),
-      tactica_contacto: extract('tactica_contacto', ''),
-      señal_crecimiento: false, dolor_activo: false,
+      indicios_positivos: extractArr('indicios_positivos'),
+      indicios_negativos: extractArr('indicios_negativos'),
+      sectores: extractArr('sectores'),
+      paises: extractArr('paises'),
+      recomendacion: extract('recomendacion', 'Investigar más'),
+      estatus_sugerido: extract('estatus_sugerido', 'frio'),
+      cargo_objetivo: extract('cargo_objetivo', 'Director de Finanzas'),
+      opener: extract('opener', ''),
+      website: extract('website', null),
+      perfil_fx: extract('perfil_fx', 'outbound'),
+      fx_nivel: extract('fx_nivel', 'bajo'),
+      fx_probabilidad: extractNum('fx_probabilidad', 30),
+      fx_justificacion: extract('fx_justificacion', ''),
+      fx_volumen_estimado: extract('fx_volumen_estimado', ''),
     };
   }
-  if (!parsed.señal_crecimiento) parsed.señal_crecimiento = parsed.señal_crecimiento === true || String(parsed.señal_crecimiento) === 'true';
-  if (!parsed.dolor_activo) parsed.dolor_activo = parsed.dolor_activo === true || String(parsed.dolor_activo) === 'true';
   if (parsed.indicios_positivos) parsed.indicios_positivos = parsed.indicios_positivos.map(limpiarCites);
   if (parsed.indicios_negativos) parsed.indicios_negativos = parsed.indicios_negativos.map(limpiarCites);
   if (parsed.resumen) parsed.resumen = limpiarCites(parsed.resumen);
   if (parsed.opener) parsed.opener = limpiarCites(parsed.opener);
-  if (parsed.tactica_contacto) parsed.tactica_contacto = limpiarCites(parsed.tactica_contacto);
-  if (parsed.fx_justificacion) parsed.fx_justificacion = limpiarCites(parsed.fx_justificacion);
-  if (parsed.recomendacion) parsed.recomendacion = limpiarCites(parsed.recomendacion);
   return parsed;
 }
 
@@ -348,28 +296,6 @@ function EstatusBadge({ estatus }) {
     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium border"
       style={{ background: c.bg, borderColor: c.border, color: c.text }}>
       {c.emoji} {c.label}
-    </span>
-  );
-}
-
-function SenalesBadges({ empresa }) {
-  const crecimiento = empresa?.analisis?.señal_crecimiento;
-  const dolor = empresa?.analisis?.dolor_activo;
-  if (!crecimiento && !dolor) return null;
-  return (
-    <span className="inline-flex items-center gap-1">
-      {crecimiento && (
-        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-xs font-medium"
-          style={{background:"rgba(34,197,94,0.12)", color:"#22c55e", border:"1px solid rgba(34,197,94,0.3)"}}>
-          📈 Crecimiento
-        </span>
-      )}
-      {dolor && (
-        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-xs font-medium"
-          style={{background:"rgba(239,68,68,0.12)", color:"#f87171", border:"1px solid rgba(239,68,68,0.3)"}}>
-          🔥 Dolor activo
-        </span>
-      )}
     </span>
   );
 }
@@ -1469,7 +1395,6 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa }) {
                   <ClasificacionBadge empresa={e} />
                   <ScorePill score={e.score} />
                   <EstatusBadge estatus={e.estatus} />
-                  <SenalesBadges empresa={e} />
                 </div>
               );
             })}
@@ -2336,11 +2261,6 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
               fx_probabilidad: data.fx_probabilidad,
               fx_justificacion: data.fx_justificacion,
               fx_volumen_estimado: data.fx_volumen_estimado,
-              facturacion_estimada: data.facturacion_estimada || null,
-              producto_sugerido: data.producto_sugerido || '',
-              tactica_contacto: data.tactica_contacto || '',
-              señal_crecimiento: data.señal_crecimiento || false,
-              dolor_activo: data.dolor_activo || false,
             }
           } : e));
           setLote(p => ({ ...p, completados: p.completados + 1,
@@ -2637,7 +2557,6 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                         <div className="flex items-center gap-2 shrink-0">
                           <EstatusBadge estatus={e.estatus}/>
                           {e.score !== null && <ScorePill score={e.score}/>}
-                          <SenalesBadges empresa={e} />
                           <button
                             onClick={()=>{ if(confirm(`¿Eliminar "${e.nombre}" del CRM?`)) { setEmpresas(p=>p.filter(em=>em.id!==e.id)); setGruposDuplicados(prev=>prev.map(g=>g.filter(em=>em.id!==e.id)).filter(g=>g.length>1)); } }}
                             className="px-2 py-1 text-xs border border-red-500/30 text-red-400 hover:bg-red-500/10 rounded-lg transition-all">
@@ -2674,38 +2593,11 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 <ScorePill score={modalInforme.score}/>
                 <EstatusBadge estatus={modalInforme.estatus}/>
                 <ClasificacionBadge empresa={modalInforme} showDesc={true}/>
-                <SenalesBadges empresa={modalInforme} />
                 <span className="text-xs text-zinc-500">{modalInforme.sector}</span>
                 {modalInforme.analisis?.recomendacion && (
                   <span className="text-xs text-amber-400 font-medium">🎯 {modalInforme.analisis.recomendacion}</span>
                 )}
               </div>
-
-              {/* Táctica de contacto */}
-              {modalInforme.analisis?.tactica_contacto && (
-                <div className="rounded-xl p-4" style={{background:"rgba(201,163,55,0.08)", border:"1px solid rgba(201,163,55,0.25)"}}>
-                  <div className="text-xs uppercase tracking-wider mb-1" style={{color:"#C9A337"}}>Táctica de contacto</div>
-                  <p className="text-sm text-zinc-300 leading-relaxed">{modalInforme.analisis.tactica_contacto}</p>
-                </div>
-              )}
-
-              {/* Producto sugerido + Facturación */}
-              {(modalInforme.analisis?.producto_sugerido || modalInforme.analisis?.facturacion_estimada) && (
-                <div className="grid grid-cols-2 gap-3">
-                  {modalInforme.analisis?.producto_sugerido && (
-                    <div className="bg-zinc-800/40 rounded-xl p-3">
-                      <div className="text-xs text-zinc-500 mb-1">Producto sugerido</div>
-                      <div className="text-sm text-white font-medium">{modalInforme.analisis.producto_sugerido}</div>
-                    </div>
-                  )}
-                  {modalInforme.analisis?.facturacion_estimada && (
-                    <div className="bg-zinc-800/40 rounded-xl p-3">
-                      <div className="text-xs text-zinc-500 mb-1">Facturación estimada</div>
-                      <div className="text-sm font-semibold" style={{color:"#C9A337"}}>{modalInforme.analisis.facturacion_estimada}</div>
-                    </div>
-                  )}
-                </div>
-              )}
 
               {/* Resumen */}
               {modalInforme.notas && (
@@ -3046,11 +2938,6 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
         fx_probabilidad: r.fx_probabilidad,
         fx_justificacion: r.fx_justificacion,
         fx_volumen_estimado: r.fx_volumen_estimado,
-        facturacion_estimada: r.facturacion_estimada || null,
-        producto_sugerido: r.producto_sugerido || '',
-        tactica_contacto: r.tactica_contacto || '',
-        señal_crecimiento: r.señal_crecimiento || false,
-        dolor_activo: r.dolor_activo || false,
       }
     });
     setModalResultado(null);
@@ -3278,11 +3165,6 @@ function IMMEXView({ immexData, setImmexData, immexMeta, setImmexMeta, empresas,
               perfil_fx: data.perfil_fx, fx_nivel: data.fx_nivel,
               fx_probabilidad: data.fx_probabilidad, fx_justificacion: data.fx_justificacion,
               fx_volumen_estimado: data.fx_volumen_estimado,
-              facturacion_estimada: data.facturacion_estimada || null,
-              producto_sugerido: data.producto_sugerido || '',
-              tactica_contacto: data.tactica_contacto || '',
-              señal_crecimiento: data.señal_crecimiento || false,
-              dolor_activo: data.dolor_activo || false,
             }
           });
           setLoteImmex(p => ({ ...p, completados: p.completados + 1,
@@ -3314,6 +3196,10 @@ function IMMEXView({ immexData, setImmexData, immexMeta, setImmexMeta, empresas,
       const empActualizada = { ...emp, _analisis: data };
       setImmexData(prev => prev.map(e => e.nombre === emp.nombre ? empActualizada : e));
       setInformeImmex({ empresa: empActualizada, analisis: data });
+      apiFetch('/api/sesiones-analisis', { method: 'POST', body: {
+        empresa_nombre: emp.nombre, score: data.score, perfil_fx: data.perfil_fx,
+        fx_nivel: data.fx_nivel, origen: 'immex', guardado_crm: false
+      }}).catch(()=>{});
     } catch (err) {
       alert("Error al analizar: " + err.message);
     } finally {
@@ -3352,36 +3238,11 @@ function IMMEXView({ immexData, setImmexData, immexMeta, setImmexMeta, empresas,
           else if (h.includes("sector") || h.includes("actividad") || h.includes("giro")) obj.sector = val;
           else if (h.includes("estado") || h.includes("entidad")) obj.estado = val;
           else if (h.includes("tipo") || h.includes("modalidad")) obj.tipo = val;
-          else if (h.includes("municipio")) obj.municipio = val;
-          else if (h.includes("ciudad")) obj.ciudad = val;
-          else if (h.includes("tel") || h.includes("phone")) obj.telefono = val;
-          else if (h.includes("correo") || h.includes("email") || h.includes("mail")) obj.correo = val;
-          else if (h.includes("delegacion") || h.includes("delegación")) obj.delegacion = val;
-          else if (h.includes("cp") || h.includes("postal")) obj.cp = val;
-          else if (h.includes("calle")) obj.calle = val;
+          else if (h.includes("municipio") || h.includes("ciudad")) obj.municipio = val;
         });
         return obj;
       }).filter(e => e.nombre && e.nombre.length > 2);
-
-      // Merge: conservar empresas existentes, agregar nuevas, actualizar datos de existentes
-      setImmexData(prev => {
-        if (!prev.length) return datos;
-        const existentes = new Map(prev.map(e => [e.nombre?.toLowerCase().trim(), e]));
-        const nuevas = [];
-        datos.forEach(d => {
-          const key = d.nombre?.toLowerCase().trim();
-          if (existentes.has(key)) {
-            // Actualizar datos de la empresa existente preservando análisis guardado
-            const vieja = existentes.get(key);
-            existentes.set(key, { ...vieja, ...d, id: vieja.id, _analisis: vieja._analisis });
-          } else {
-            nuevas.push({ ...d, id: prev.length + nuevas.length });
-          }
-        });
-        const actualizadas = [...existentes.values()];
-        return actualizadas.concat(nuevas);
-      });
-
+      setImmexData(datos);
       setImmexMeta({ archivo: file.name, fecha: new Date().toLocaleDateString("es-MX"), total: datos.length });
       e.target.value = "";
     };
