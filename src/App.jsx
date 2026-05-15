@@ -231,7 +231,7 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   return parsed;
 }
 
-
+async function analizarEmpresaIA(nombre) {
   const prompt = `Evalúa si "${nombre}" es buen prospecto B2B para fintech de divisas USD/MXN.
 
 Responde SOLO con este JSON válido (sin markdown, sin texto extra, reemplaza los valores de ejemplo):
