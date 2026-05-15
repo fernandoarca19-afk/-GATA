@@ -160,7 +160,78 @@ function limpiarCites(texto) {
   return texto.replace(/<cite[^>]*>|<\/cite>/g, "").trim();
 }
 
-async function analizarEmpresaIA(nombre) {
+async function analizarEmpresaIARapido(nombre) {
+  const headers = { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) };
+  const prompt = `Evalúa rápido si "${nombre}" tiene potencial FX para fintech de divisas USD/MXN.
+Solo ejecuta B1 (web oficial) y B2 (importaciones/exportaciones). Nada más.
+
+Responde SOLO con JSON válido:
+{
+  "score": 55,
+  "resumen": "1-2 oraciones ejecutivas",
+  "perfil_fx": "outbound",
+  "fx_nivel": "medio",
+  "fx_probabilidad": 60,
+  "estatus_sugerido": "tibio",
+  "cargo_objetivo": "Director de Finanzas",
+  "opener": "frase breve de apertura",
+  "señales": {"operaciones_internacionales": 20, "volumen_estimado": 8, "sector_favorable": 15, "tamaño_empresa": 12},
+  "indicios_positivos": ["indicio verificado"],
+  "indicios_negativos": ["indicio negativo"],
+  "sectores": ["sector"],
+  "paises": ["México"],
+  "recomendacion": "texto accionable breve",
+  "fx_justificacion": "1 oración",
+  "fx_volumen_estimado": null,
+  "modo": "rapido"
+}
+Si score<45 → estatus_sugerido="descartado". Perfil FX: inbound=cobra USD, outbound=paga USD, mixto=ambos.`;
+
+  const res = await fetch(`${BACKEND_URL}/api/analyze`, {
+    method: "POST", headers,
+    body: JSON.stringify({
+      model: "claude-haiku-4-5-20251001",
+      max_tokens: 500,
+      system: `Analista B2B fintech divisas. Ejecuta SOLO 2 búsquedas:
+B1 — Web oficial: "[empresa] sitio oficial" → "[empresa] Mexico empresa"
+B2 — Operaciones FX: "[empresa] importaciones exportaciones clientes internacionales Mexico"
+Responde ÚNICAMENTE con JSON válido sin markdown.`,
+      tools: [{ type: "web_search_20250305", name: "web_search" }],
+      messages: [{ role: "user", content: prompt }],
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    const msg = data.error?.message || data.error || "";
+    if (res.status === 429) throw new Error("⏳ Límite de API — espera 1 min");
+    if (res.status === 402 || msg.toLowerCase().includes("credit")) throw new Error("💳 Saldo insuficiente en Anthropic");
+    throw new Error(msg || `Error HTTP ${res.status}`);
+  }
+  const textBlocks = (data.content || []).filter(b => b.type === "text" && b.text?.includes("{"));
+  const textBlock = textBlocks[textBlocks.length - 1];
+  if (!textBlock) throw new Error("Sin respuesta del modelo");
+  const rawText = textBlock.text.replace(/```json|```/g, "").trim();
+  const match = rawText.match(/\{[\s\S]*\}/);
+  if (!match) throw new Error("JSON inválido");
+  let parsed;
+  try { parsed = JSON.parse(match[0]); } catch {
+    parsed = {
+      score: 40, resumen: nombre, perfil_fx: "outbound", fx_nivel: "bajo",
+      fx_probabilidad: 30, estatus_sugerido: "frio", cargo_objetivo: "Director de Finanzas",
+      opener: "", señales: { operaciones_internacionales: 10, volumen_estimado: 5, sector_favorable: 10, tamaño_empresa: 8 },
+      indicios_positivos: [], indicios_negativos: [], sectores: [], paises: ["México"],
+      recomendacion: "Investigar más", fx_justificacion: "", fx_volumen_estimado: null, modo: "rapido"
+    };
+  }
+  parsed.modo = "rapido";
+  if (parsed.resumen) parsed.resumen = limpiarCites(parsed.resumen);
+  if (parsed.opener) parsed.opener = limpiarCites(parsed.opener);
+  if (parsed.indicios_positivos) parsed.indicios_positivos = parsed.indicios_positivos.map(limpiarCites);
+  if (parsed.indicios_negativos) parsed.indicios_negativos = parsed.indicios_negativos.map(limpiarCites);
+  return parsed;
+}
+
+
   const prompt = `Evalúa si "${nombre}" es buen prospecto B2B para fintech de divisas USD/MXN.
 
 Responde SOLO con este JSON válido (sin markdown, sin texto extra, reemplaza los valores de ejemplo):
@@ -3207,6 +3278,24 @@ function IMMEXView({ immexData, setImmexData, immexMeta, setImmexMeta, empresas,
     }
   };
 
+  const analizarIndividualImmexRapido = async (emp) => {
+    setAnalizandoImmex(emp.nombre + "_rapido");
+    try {
+      const data = await analizarEmpresaIARapido(emp.nombre);
+      const empActualizada = { ...emp, _analisis: data };
+      setImmexData(prev => prev.map(e => e.nombre === emp.nombre ? empActualizada : e));
+      setInformeImmex({ empresa: empActualizada, analisis: data });
+      apiFetch('/api/sesiones-analisis', { method: 'POST', body: {
+        empresa_nombre: emp.nombre, score: data.score, perfil_fx: data.perfil_fx,
+        fx_nivel: data.fx_nivel, origen: 'immex', guardado_crm: false
+      }}).catch(()=>{});
+    } catch (err) {
+      alert("Error al analizar: " + err.message);
+    } finally {
+      setAnalizandoImmex(null);
+    }
+  };
+
   // Eliminar empresa del explorador (solo del listado IMMEX, no toca CRM)
   const eliminarDeImmex = (nombre) => {
     setImmexData(prev => prev.filter(e => e.nombre !== nombre));
@@ -3547,11 +3636,30 @@ Responde SOLO con JSON válido sin explicaciones:
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-3">
-                          {analizandoImmex === e.nombre
-                            ? <span className="text-xs text-amber-400 animate-pulse">Analizando...</span>
+                          {analizandoImmex === e.nombre || analizandoImmex === e.nombre + "_rapido"
+                            ? <span className="text-xs text-amber-400 animate-pulse">
+                                {analizandoImmex === e.nombre + "_rapido" ? "⚡ Analizando..." : "🔬 Analizando..."}
+                              </span>
                             : e._analisis
-                              ? <button onClick={()=>setInformeImmex({empresa:e, analisis:e._analisis})} className="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">Ver informe →</button>
-                              : <button onClick={()=>analizarIndividualImmex(e)} className="text-xs text-zinc-500 hover:text-amber-400 transition-colors">Analizar →</button>
+                              ? <div className="flex items-center gap-2">
+                                  {e._analisis.modo === "rapido" && (
+                                    <span className="text-xs px-1.5 py-0.5 rounded" style={{background:"rgba(251,191,36,0.15)",color:"#F59E0B"}}>⚡ Rápido</span>
+                                  )}
+                                  <button onClick={()=>setInformeImmex({empresa:e, analisis:e._analisis})} className="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">Ver →</button>
+                                  <button onClick={()=>analizarIndividualImmex({...e,_analisis:null})} title="Análisis completo" className="text-xs text-zinc-600 hover:text-purple-400 transition-colors">🔬</button>
+                                </div>
+                              : <div className="flex items-center gap-2">
+                                  <button onClick={()=>analizarIndividualImmexRapido(e)}
+                                    className="text-xs font-medium px-2 py-0.5 rounded transition-all"
+                                    style={{background:"rgba(251,191,36,0.12)",color:"#F59E0B",border:"1px solid rgba(251,191,36,0.25)"}}>
+                                    ⚡ Rápido
+                                  </button>
+                                  <button onClick={()=>analizarIndividualImmex(e)}
+                                    className="text-xs font-medium px-2 py-0.5 rounded transition-all"
+                                    style={{background:"rgba(167,139,250,0.12)",color:"#A78BFA",border:"1px solid rgba(167,139,250,0.25)"}}>
+                                    🔬 Completo
+                                  </button>
+                                </div>
                           }
                           <button onClick={()=>eliminarDeImmex(e.nombre)}
                             className="text-zinc-700 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100 text-xs">✕</button>
@@ -3584,7 +3692,13 @@ Responde SOLO con JSON válido sin explicaciones:
               {/* Header */}
               <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-xs text-amber-500/70 uppercase tracking-widest mb-0.5">Análisis IA · Explorador IMMEX</div>
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <div className="text-xs text-amber-500/70 uppercase tracking-widest">Análisis IA · Explorador IMMEX</div>
+                    {r.modo === "rapido"
+                      ? <span className="text-xs font-medium px-2 py-0.5 rounded-md" style={{background:"rgba(251,191,36,0.15)",color:"#F59E0B",border:"1px solid rgba(251,191,36,0.3)"}}>⚡ Modo rápido · ~$0.03</span>
+                      : <span className="text-xs font-medium px-2 py-0.5 rounded-md" style={{background:"rgba(167,139,250,0.12)",color:"#A78BFA",border:"1px solid rgba(167,139,250,0.25)"}}>🔬 Análisis completo · ~$0.10</span>
+                    }
+                  </div>
                   <h2 className="text-white font-bold text-lg leading-tight truncate">{empresa.nombre}</h2>
                   <div className="text-xs text-zinc-600 mt-0.5">{empresa.sector} · {empresa.estado}</div>
                 </div>
@@ -3594,6 +3708,13 @@ Responde SOLO con JSON válido sin explicaciones:
                         className="px-3 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl">+ Guardar en CRM</button>
                     : <span className="text-xs text-green-400 border border-green-500/30 px-3 py-1.5 rounded-xl">✅ En CRM</span>
                   }
+                  {r.modo === "rapido" && (
+                    <button onClick={()=>{ setInformeImmex(null); analizarIndividualImmex({...empresa, _analisis:null}); }}
+                      className="px-3 py-1.5 text-xs font-medium rounded-xl transition-all"
+                      style={{background:"rgba(167,139,250,0.12)",color:"#A78BFA",border:"1px solid rgba(167,139,250,0.25)"}}>
+                      🔬 Análisis completo
+                    </button>
+                  )}
                   <button onClick={()=>setInformeImmex(null)} className="text-zinc-500 hover:text-white text-2xl leading-none">×</button>
                 </div>
               </div>
