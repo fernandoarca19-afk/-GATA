@@ -14,19 +14,16 @@ const ALLOWED_ORIGINS = [
 ];
 app.use(cors({
   origin: (origin, callback) => {
-    // Permitir requests sin origin (Postman, Railway health checks)
     if (!origin) return callback(null, true);
-    // Permitir cualquier subdominio de vercel.app para preview deploys
     if (origin.endsWith('.vercel.app') || ALLOWED_ORIGINS.includes(origin)) {
       return callback(null, true);
     }
     callback(new Error(`CORS bloqueado: ${origin}`));
   },
   credentials: true,
-  methods: ['GET','POST','PUT','DELETE','OPTIONS'],
+  methods: ['GET','POST','PUT','DELETE','PATCH','OPTIONS'],
   allowedHeaders: ['Content-Type','x-app-password','Authorization'],
 }));
-// Responder preflight OPTIONS en todas las rutas
 app.options('*', cors());
 
 app.use(express.json({ limit: '10mb' }));
@@ -48,26 +45,80 @@ if (!API_KEY) {
 app.get('/',       (req, res) => res.json({ status: 'ok', app: 'Agata CRM' }));
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
-// ── Login: devuelve JWT firmado (el password nunca sale al cliente) ──
-app.post('/api/login', (req, res) => {
-  const { password } = req.body || {};
-  if (!password || password !== APP_PASSWORD) {
-    return res.status(401).json({ error: 'Contraseña incorrecta' });
+// ── Helper: llamada a Supabase Auth API ──
+function supabaseAuth(email, password) {
+  return new Promise((resolve, reject) => {
+    const body = JSON.stringify({ email, password });
+    const url = new URL(`${SUPABASE_URL}/auth/v1/token?grant_type=password`);
+    const options = {
+      hostname: url.hostname,
+      path: url.pathname + url.search,
+      method: 'POST',
+      headers: {
+        'Content-Type':  'application/json',
+        'apikey':        SUPABASE_KEY,
+        'Content-Length': Buffer.byteLength(body),
+      }
+    };
+    const req = https.request(options, (res) => {
+      let data = '';
+      res.on('data', chunk => data += chunk);
+      res.on('end', () => {
+        try { resolve({ status: res.statusCode, data: JSON.parse(data) }); }
+        catch (e) { resolve({ status: res.statusCode, data: null }); }
+      });
+    });
+    req.on('error', reject);
+    req.write(body);
+    req.end();
+  });
+}
+
+// ── Login: Supabase Auth + fallback APP_PASSWORD ──
+app.post('/api/login', async (req, res) => {
+  const { email, password } = req.body || {};
+
+  // Fallback: login con APP_PASSWORD (sin email) — compatibilidad durante transición
+  if (!email && password) {
+    if (password !== APP_PASSWORD) {
+      return res.status(401).json({ error: 'Contraseña incorrecta' });
+    }
+    const token = jwt.sign({ app: 'agata', v: 1, user_id: null, email: 'legacy' }, JWT_SECRET, { expiresIn: '8h' });
+    return res.json({ token, email: 'legacy', user_id: null });
   }
-  const token = jwt.sign({ app: 'agata', v: 1 }, JWT_SECRET, { expiresIn: '8h' });
-  res.json({ token });
+
+  // Login principal vía Supabase Auth
+  if (!email || !password) {
+    return res.status(400).json({ error: 'Email y contraseña requeridos' });
+  }
+
+  try {
+    const r = await supabaseAuth(email, password);
+    if (r.status !== 200 || !r.data?.access_token) {
+      return res.status(401).json({ error: 'Credenciales incorrectas' });
+    }
+    const supaUser = r.data.user;
+    const token = jwt.sign(
+      { app: 'agata', v: 2, user_id: supaUser.id, email: supaUser.email },
+      JWT_SECRET,
+      { expiresIn: '8h' }
+    );
+    res.json({ token, email: supaUser.email, user_id: supaUser.id });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
 });
 
-// ── Middleware: verificar password (excluye /api/fx que es público) ──
+// ── Middleware: verificar JWT e inyectar userId ──
 app.use('/api', (req, res, next) => {
-  // Rutas públicas (sin auth)
   if (req.path === '/fx' || req.path === '/login') return next();
-  // Validar JWT
   const auth = req.headers['authorization'] || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'Token requerido' });
   try {
-    jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.userId  = decoded.user_id  || null;
+    req.userEmail = decoded.email  || null;
     next();
   } catch(e) {
     return res.status(401).json({ error: 'Token inválido o expirado' });
@@ -86,7 +137,7 @@ function supabaseRequest(method, path, body = null) {
         'Content-Type':  'application/json',
         'apikey':        SUPABASE_KEY,
         'Authorization': `Bearer ${SUPABASE_KEY}`,
-        'Prefer':        method === 'POST' ? 'return=representation' : 'return=representation',
+        'Prefer':        'return=representation',
       }
     };
     if (body) options.headers['Content-Length'] = Buffer.byteLength(JSON.stringify(body));
@@ -121,6 +172,10 @@ app.get('/api/empresas', async (req, res) => {
 app.post('/api/empresas', async (req, res) => {
   try {
     const empresa = req.body;
+    // Asignar al usuario actual si no tiene asignado_a
+    if (req.userId && !empresa.asignado_a) {
+      empresa.asignado_a = req.userId;
+    }
     const r = await supabaseRequest('POST', '/empresas?on_conflict=id', empresa);
     res.status(r.status).json(r.data);
   } catch (e) {
@@ -161,7 +216,9 @@ app.get('/api/interacciones/:empresa_id', async (req, res) => {
 
 app.post('/api/interacciones', async (req, res) => {
   try {
-    const r = await supabaseRequest('POST', '/interacciones', req.body);
+    const body = { ...req.body };
+    if (req.userId) body.user_id = req.userId;
+    const r = await supabaseRequest('POST', '/interacciones', body);
     res.status(r.status).json(r.data);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -180,13 +237,13 @@ app.delete('/api/interacciones/:id', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// GET /api/recordatorios-pendientes — todos los recordatorios no completados (join a empresas)
+// GET /api/recordatorios-pendientes — todos los recordatorios no completados
 app.get('/api/recordatorios-pendientes', async (req, res) => {
   try {
-    const r = await supabaseRequest(
-      'GET',
-      '/interacciones?es_recordatorio=eq.true&completado=eq.false&fecha_programada=not.is.null&select=*,empresas(id,nombre,estatus)&order=fecha_programada.asc'
-    );
+    let path = '/interacciones?es_recordatorio=eq.true&completado=eq.false&fecha_programada=not.is.null&select=*,empresas(id,nombre,estatus)&order=fecha_programada.asc';
+    // Filtrar por usuario si está autenticado y tiene user_id
+    if (req.userId) path += `&user_id=eq.${req.userId}`;
+    const r = await supabaseRequest('GET', path);
     if (r.status !== 200) return res.status(r.status).json(r.data);
     const result = (r.data || []).map(i => ({
       ...i,
@@ -197,22 +254,19 @@ app.get('/api/recordatorios-pendientes', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// GET /api/sin-contacto — empresas con más de 7 días sin interacción (excluye recordatorios)
-// Trae la última interacción de cada empresa en una sola query, filtra en Node
+// GET /api/sin-contacto — empresas con más de 7 días sin interacción
 app.get('/api/sin-contacto', async (req, res) => {
   try {
     const hace7dias = new Date();
     hace7dias.setDate(hace7dias.getDate() - 7);
     const fechaCorte = hace7dias.toISOString();
 
-    // Traer todas las interacciones NO recordatorio ordenadas desc, limitadas a las más recientes
     const r = await supabaseRequest(
       'GET',
       `/interacciones?es_recordatorio=eq.false&select=empresa_id,fecha&order=fecha.desc&limit=5000`
     );
     if (r.status !== 200) return res.status(r.status).json(r.data);
 
-    // Agrupar: quedarse con la última interacción por empresa
     const ultimaPorEmpresa = {};
     (r.data || []).forEach(i => {
       if (!ultimaPorEmpresa[i.empresa_id]) {
@@ -220,7 +274,7 @@ app.get('/api/sin-contacto', async (req, res) => {
       }
     });
 
-    res.json(ultimaPorEmpresa); // { empresa_id: "fecha_ultima", ... }
+    res.json(ultimaPorEmpresa);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -231,7 +285,6 @@ app.post('/api/empresas/bulk', async (req, res) => {
     if (!Array.isArray(empresas) || !empresas.length) {
       return res.status(400).json({ error: 'Array empresas requerido' });
     }
-    // Supabase espera el array directo, en chunks de 100
     const chunkSize = 100;
     for (let i = 0; i < empresas.length; i += chunkSize) {
       const chunk = empresas.slice(i, i + chunkSize);
@@ -248,7 +301,7 @@ app.post('/api/empresas/bulk', async (req, res) => {
 
 // ── Proxy FX híbrido: Banxico FIX (scraping HTML) + ExchangeRate-API ──
 let fxCache = { ts: 0, data: null };
-const FX_CACHE_MS = 60 * 60 * 1000; // cache 1 hora
+const FX_CACHE_MS = 60 * 60 * 1000;
 
 function httpsGet(hostname, path, headers = {}) {
   return new Promise((resolve) => {
@@ -272,19 +325,14 @@ app.get('/api/fx', async (req, res) => {
       return res.json({ ...fxCache.data, cached: true });
     }
 
-    // Consultar ambas fuentes en paralelo
     const [banxicoHtml, mercadoRaw] = await Promise.all([
-      // Banxico — página HTML con la tabla del FIX (no requiere token)
       httpsGet('www.banxico.org.mx', '/tipcamb/tipCamMIAction.do?idioma=sp'),
-      // ExchangeRate-API — tasas de mercado intradía
       httpsGet('open.er-api.com', '/v6/latest/USD', { 'Accept': 'application/json' }),
     ]);
 
-    // Parsear FIX de la tabla HTML de Banxico
     let fixUsdMxn = null;
     let fixFecha = null;
     try {
-      // Buscar filas con formato DD/MM/YYYY y número decimal
       const filas = banxicoHtml.match(/<tr[^>]*>[\s\S]*?<\/tr>/gi) || [];
       for (const fila of filas) {
         const fechaM = fila.match(/(\d{2}\/\d{2}\/\d{4})/);
@@ -293,7 +341,6 @@ app.get('/api/fx', async (req, res) => {
           const valor = parseFloat(valorM[1]);
           if (valor > 15 && valor < 25) {
             fixUsdMxn = valor;
-            // Convertir DD/MM/YYYY a formato legible
             const [d, m, y] = fechaM[1].split('/');
             const meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
             fixFecha = `${d} ${meses[parseInt(m)-1]} ${y}`;
@@ -303,7 +350,6 @@ app.get('/api/fx', async (req, res) => {
       }
     } catch {}
 
-    // Parsear tasas de mercado
     let usdMxn = null, eurMxn = null, usdEur = null;
     try {
       const mercado = JSON.parse(mercadoRaw);
@@ -357,12 +403,10 @@ app.get('/api/cambios-empresa/:empresa_id', async (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
-// ── Tracking: eventos de mensajes generados (Sesión 2) ──
-// POST /api/tracking/mensaje — registra cuando se genera o copia un mensaje IA
+// ── Tracking: eventos de mensajes generados ──
 app.post('/api/tracking/mensaje', async (req, res) => {
   try {
     const { empresa_id, tipo, canal, etapa, objetivo, accion } = req.body;
-    // accion: "generado" | "copiado"
     if (!empresa_id || !accion) return res.status(400).json({ error: 'empresa_id y accion requeridos' });
     const registro = {
       empresa_id: parseInt(empresa_id),
@@ -373,6 +417,7 @@ app.post('/api/tracking/mensaje', async (req, res) => {
       accion,
       timestamp:  new Date().toISOString(),
     };
+    if (req.userId) registro.user_id = req.userId;
     const r = await supabaseRequest('POST', '/mensajes_ia', registro);
     res.status(r.status >= 400 ? r.status : 201).json(r.data || { ok: true });
   } catch(e) { res.status(500).json({ error: e.message }); }
@@ -392,6 +437,7 @@ app.post('/api/sesiones-analisis', async (req, res) => {
       guardado_crm: guardado_crm ?? false,
     };
     if (empresa_id) registro.empresa_id = parseInt(empresa_id);
+    if (req.userId) registro.user_id = req.userId;
     const r = await supabaseRequest('POST', '/sesiones_analisis', registro);
     res.status(r.status >= 400 ? r.status : 201).json(r.data || { ok: true });
   } catch(e) { res.status(500).json({ error: e.message }); }
