@@ -158,10 +158,12 @@ function supabaseRequest(method, path, body = null) {
 
 // ── CRUD Empresas ──
 
-// GET /api/empresas — obtener todas
+// GET /api/empresas — obtener por usuario
 app.get('/api/empresas', async (req, res) => {
   try {
-    const r = await supabaseRequest('GET', '/empresas?order=created_at.desc');
+    let path = '/empresas?order=created_at.desc';
+    if (req.userId) path += `&asignado_a=eq.${req.userId}`;
+    const r = await supabaseRequest('GET', path);
     res.status(r.status).json(r.data || []);
   } catch (e) {
     res.status(500).json({ error: e.message });
