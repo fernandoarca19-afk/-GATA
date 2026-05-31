@@ -4957,26 +4957,27 @@ function PipelineViewWrapper({ empresas, setEmpresas, setEmpresasConSync }) {
 // SESIÓN P: PANTALLA DE LOGIN
 // ─────────────────────────────────────────────
 function LoginScreen({ onLogin }) {
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
   const [verPass, setVerPass] = useState(false);
 
   const intentarLogin = async () => {
-    if (!password.trim()) return;
+    if (!email.trim() || !password.trim()) return;
     setCargando(true); setError("");
     try {
       const res = await fetch(`${BACKEND_URL}/api/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Error de autenticación");
+      if (!res.ok) throw new Error(data.error || "Credenciales incorrectas");
       setToken(data.token);
-      onLogin();
+      onLogin({ email: data.email, user_id: data.user_id });
     } catch(e) {
-      setError(e.message || "Contraseña incorrecta");
+      setError(e.message || "Credenciales incorrectas");
     }
     setCargando(false);
   };
@@ -4991,20 +4992,30 @@ function LoginScreen({ onLogin }) {
         </div>
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-4">
           <div>
-            <label className="text-xs text-zinc-500 block mb-1.5">Contraseña de acceso</label>
-            <div className="relative">
+            <label className="text-xs text-zinc-500 block mb-1.5">Correo electrónico</label>
             <input
-              type={verPass ? "text" : "password"}
-              value={password}
-              onChange={e => setPassword(e.target.value)}
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
               onKeyDown={e => e.key === "Enter" && intentarLogin()}
-              placeholder="••••••••••••"
+              placeholder="usuario@xendinglobal.com"
               autoFocus
-              className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 pr-12 text-white text-sm focus:outline-none focus:border-amber-500 transition-colors"/>
-            <button type="button" onClick={() => setVerPass(!verPass)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-amber-400 transition-colors text-sm select-none">
-              {verPass ? "🙈" : "👁"}
-            </button>
+              className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-amber-500 transition-colors placeholder-zinc-600"/>
+          </div>
+          <div>
+            <label className="text-xs text-zinc-500 block mb-1.5">Contraseña</label>
+            <div className="relative">
+              <input
+                type={verPass ? "text" : "password"}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && intentarLogin()}
+                placeholder="••••••••••••"
+                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 pr-12 text-white text-sm focus:outline-none focus:border-amber-500 transition-colors"/>
+              <button type="button" onClick={() => setVerPass(!verPass)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-amber-400 transition-colors text-sm select-none">
+                {verPass ? "🙈" : "👁"}
+              </button>
             </div>
           </div>
           {error && (
@@ -5014,7 +5025,7 @@ function LoginScreen({ onLogin }) {
           )}
           <button
             onClick={intentarLogin}
-            disabled={cargando || !password.trim()}
+            disabled={cargando || !email.trim() || !password.trim()}
             className="w-full py-3 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black font-bold rounded-xl transition-all text-sm">
             {cargando ? "Verificando..." : "Entrar"}
           </button>
@@ -5027,6 +5038,7 @@ function LoginScreen({ onLogin }) {
 
 export default function App() {
   const [autenticado, setAutenticado] = useState(false);
+  const [currentUser, setCurrentUser] = useState({ email: "", user_id: null });
   const [vista, setVista] = useState("dashboard");
   const [empresas, setEmpresas] = useState([]);
   const [dbCargado, setDbCargado] = useState(false);
@@ -5047,7 +5059,7 @@ export default function App() {
 
   // ── Listener sesión expirada ──
   useEffect(() => {
-    const handler = () => { clearToken(); setAutenticado(false); };
+    const handler = () => { clearToken(); setAutenticado(false); setCurrentUser({ email: "", user_id: null }); };
     window.addEventListener("agata:session_expired", handler);
     return () => window.removeEventListener("agata:session_expired", handler);
   }, []);
@@ -5228,7 +5240,7 @@ export default function App() {
     });
   }, []);
 
-  if (!autenticado) return <LoginScreen onLogin={() => setAutenticado(true)} />;
+  if (!autenticado) return <LoginScreen onLogin={(u) => { setCurrentUser(u || { email: "", user_id: null }); setAutenticado(true); }} />;
 
   return (
     <div className="min-h-screen bg-zinc-950" style={{fontFamily:"'DM Sans',system-ui,sans-serif"}}
@@ -5295,9 +5307,11 @@ export default function App() {
         </nav>
         <div className="px-5 py-4 border-t border-zinc-800/60">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-zinc-700 flex items-center justify-center text-xs font-bold text-zinc-300">FA</div>
+            <div className="w-7 h-7 rounded-lg bg-zinc-700 flex items-center justify-center text-xs font-bold text-zinc-300">
+              {currentUser.email ? currentUser.email.substring(0,2).toUpperCase() : "FA"}
+            </div>
             <div>
-              <div className="text-xs text-zinc-300 font-medium">Fernando Arroyo C.</div>
+              <div className="text-xs text-zinc-300 font-medium truncate max-w-[110px]">{currentUser.email || "Fernando Arroyo C."}</div>
               <div className="text-xs text-zinc-600">Xending Global Payments</div>
             </div>
           </div>
