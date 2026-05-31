@@ -958,7 +958,7 @@ function UrgenciaBadge({ score }) {
   );
 }
 
-function PendientesHoy({ empresas, onAbrirEmpresa }) {
+function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
   const [pendientes, setPendientes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("activos");
@@ -1029,6 +1029,8 @@ function PendientesHoy({ empresas, onAbrirEmpresa }) {
       empresas.forEach(empresa => {
         if (empresa.estatus === "descartado") return;
         if (empresasConRecFuturo.has(empresa.id)) return; // ya tiene recordatorio futuro
+        // Solo mostrar empresas asignadas al usuario actual
+        if (userId && empresa.asignado_a !== userId) return;
         const ultimaFecha = ultimaActividad[empresa.id] ? new Date(ultimaActividad[empresa.id]) : null;
         const sinActividad = !ultimaFecha || ultimaFecha < hace7;
         if (sinActividad) {
@@ -1381,7 +1383,7 @@ function WidgetFX() {
 // ─────────────────────────────────────────────
 // VIEW: DASHBOARD
 // ─────────────────────────────────────────────
-function Dashboard({ empresas, setVista, onAbrirEmpresa }) {
+function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
   const stats = useMemo(() => ({
     total: empresas.length,
     calientes: empresas.filter(e=>e.estatus==="caliente").length,
@@ -1414,7 +1416,7 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa }) {
       </div>
 
       {/* Pendientes de hoy */}
-      <PendientesHoy empresas={empresas} onAbrirEmpresa={onAbrirEmpresa} />
+      <PendientesHoy empresas={empresas} onAbrirEmpresa={onAbrirEmpresa} userId={userId} />
 
       {/* Tipo de cambio en tiempo real */}
       <WidgetFX />
@@ -4888,8 +4890,9 @@ function KanbanCard({ empresa, onCambiarEtapa, onAbrirModal }) {
   );
 }
 
-function PipelineView({ empresas, setEmpresas, onAbrirModal }) {
+function PipelineView({ empresas, setEmpresas, onAbrirModal, userId }) {
   const [busqueda, setBusqueda] = useState("");
+  const [verTodo, setVerTodo] = useState(false);
   const cambiarEtapa = async (empresa, nuevaEtapa) => {
     try {
       await apiFetch(`/api/empresas/${empresa.id}`, { method: "PUT", body: { etapa: nuevaEtapa } });
@@ -4897,12 +4900,27 @@ function PipelineView({ empresas, setEmpresas, onAbrirModal }) {
       setEmpresas(prev => prev.map(e => e.id===empresa.id ? {...e, etapa:nuevaEtapa} : e));
     } catch(e) { console.warn(e); }
   };
-  const filtradas = busqueda.trim() ? empresas.filter(e=>e.nombre?.toLowerCase().includes(busqueda.toLowerCase())) : empresas;
+  // Filtrar por usuario: mostrar asignadas al usuario actual + sin asignar. Toggle para ver todo.
+  const empresasFiltradas = verTodo || !userId
+    ? empresas
+    : empresas.filter(e => e.asignado_a === userId);
+  const filtradas = busqueda.trim()
+    ? empresasFiltradas.filter(e=>e.nombre?.toLowerCase().includes(busqueda.toLowerCase()))
+    : empresasFiltradas;
+  const miasCount = userId ? empresas.filter(e => e.asignado_a === userId).length : empresas.length;
   return (
     <div>
-      <div className="mb-5">
-        <h1 className="text-3xl font-black text-white tracking-tight">Pipeline</h1>
-        <p className="text-zinc-500 text-sm mt-0.5">{empresas.length} empresas · {empresas.filter(e=>e.estatus==="caliente").length} calientes</p>
+      <div className="mb-5 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black text-white tracking-tight">Pipeline</h1>
+          <p className="text-zinc-500 text-sm mt-0.5">{filtradas.length} empresas · {filtradas.filter(e=>e.estatus==="caliente").length} calientes</p>
+        </div>
+        {userId && (
+          <button onClick={() => setVerTodo(!verTodo)}
+            className={"text-xs px-3 py-1.5 rounded-xl border font-medium transition-all mt-1 " + (verTodo ? "bg-zinc-700 border-zinc-600 text-zinc-300" : "bg-amber-500/10 border-amber-500/30 text-amber-400")}>
+            {verTodo ? `👁 Todo (${empresas.length})` : `👤 Mis empresas (${miasCount})`}
+          </button>
+        )}
       </div>
       <div className="mb-4">
         <input value={busqueda} onChange={e=>setBusqueda(e.target.value)}
@@ -4933,7 +4951,7 @@ function PipelineView({ empresas, setEmpresas, onAbrirModal }) {
   );
 }
 
-function PipelineViewWrapper({ empresas, setEmpresas, setEmpresasConSync }) {
+function PipelineViewWrapper({ empresas, setEmpresas, setEmpresasConSync, userId }) {
   const [modalPipeline, setModalPipeline] = useState(null);
   const guardarDesdePipeline = async (empresa) => {
     try {
@@ -4944,7 +4962,7 @@ function PipelineViewWrapper({ empresas, setEmpresas, setEmpresasConSync }) {
   };
   return (
     <>
-      <PipelineView empresas={empresas} setEmpresas={setEmpresas} onAbrirModal={e=>setModalPipeline(e)}/>
+      <PipelineView empresas={empresas} setEmpresas={setEmpresas} onAbrirModal={e=>setModalPipeline(e)} userId={userId}/>
       {modalPipeline && (
         <ModalEmpresa empresa={modalPipeline} defaultTab="historial"
           onClose={()=>setModalPipeline(null)} onSave={guardarDesdePipeline}/>
@@ -5334,9 +5352,9 @@ export default function App() {
       {/* Main content */}
       <div className="lg:pl-56 pb-20 lg:pb-0">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 lg:py-10">
-          {vista==="dashboard" && <Dashboard empresas={empresas} setVista={setVista} onAbrirEmpresa={abrirEmpresaDesdeDashboard}/>}
+          {vista==="dashboard" && <Dashboard empresas={empresas} setVista={setVista} onAbrirEmpresa={abrirEmpresaDesdeDashboard} userId={currentUser.user_id}/>}
           {vista==="crm" && <CRMView empresas={empresas} setEmpresas={setEmpresasConSync} onAbrirIA={abrirIAconEmpresa} empresaInicial={empresaDesdeDB} onClearEmpresaInicial={()=>setEmpresaDesdeDB(null)}/>}
-          {vista==="pipeline" && <PipelineViewWrapper empresas={empresas} setEmpresas={setEmpresas} setEmpresasConSync={setEmpresasConSync}/>}
+          {vista==="pipeline" && <PipelineViewWrapper empresas={empresas} setEmpresas={setEmpresas} setEmpresasConSync={setEmpresasConSync} userId={currentUser.user_id}/>}
           {vista==="calendario" && <CalendarioView empresas={empresas}/>}
           {vista==="ia" && <IAView onGuardarEnCRM={agregarDesdeIA} defaultInput={iaInput}/>}
           {vista==="reporte" && <ReporteView empresas={empresas}/>}
