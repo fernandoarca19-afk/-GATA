@@ -160,7 +160,7 @@ function limpiarCites(texto) {
   return texto.replace(/<cite[^>]*>|<\/cite>/g, "").trim();
 }
 
-// ── B0: Verificación de riesgo legal — llamada independiente ──
+// B0 separado
 async function verificarRiesgoLegal(nombre) {
   const headers = { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) };
   const res = await fetch(`${BACKEND_URL}/api/analyze`, {
@@ -168,14 +168,9 @@ async function verificarRiesgoLegal(nombre) {
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
       max_tokens: 200,
-      system: `Eres un verificador de riesgo legal empresarial en México. Tu ÚNICA tarea es buscar si la empresa está en listas negras o tiene problemas legales graves.
-Ejecuta exactamente 2 búsquedas:
-1. "[empresa] SAT 69-B EFOS facturas simuladas lista negra"
-2. "[empresa] OFAC sanciones fraude estafa sentencia"
-Responde SOLO con JSON: {"riesgo_legal": false, "motivo_riesgo": null}
-Si encuentras evidencia CONFIRMADA (no solo menciones genéricas) en SAT 69-B, OFAC, o sentencia judicial por fraude: riesgo_legal=true y motivo_riesgo con la fuente específica.`,
+      system: `Eres un verificador de riesgo legal en México. Ejecuta 2 búsquedas: 1) Busca el nombre exacto de la empresa - los resultados del SAT/DOF aparecen solos si está en lista 69-B. 2) "[empresa] fraude OFAC sanciones sentencia". Responde SOLO con JSON: {"riesgo_legal": false, "motivo_riesgo": null}. riesgo_legal=true SOLO si aparece en sat.gob.mx/dof.gob.mx como empresa 69-B/EFOS o en lista OFAC o sentencia judicial por fraude.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
-      messages: [{ role: "user", content: `Verifica riesgo legal de: "${nombre}"` }],
+      messages: [{ role: "user", content: 'Verifica riesgo legal de la empresa: "' + nombre + '"' }],
     }),
   });
   if (!res.ok) return { riesgo_legal: false, motivo_riesgo: null };
@@ -183,27 +178,21 @@ Si encuentras evidencia CONFIRMADA (no solo menciones genéricas) en SAT 69-B, O
   const txt = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text||"").join("");
   const m = txt.match(/\{[\s\S]*\}/);
   if (!m) return { riesgo_legal: false, motivo_riesgo: null };
-  try {
-    const p = JSON.parse(m[0]);
-    return { riesgo_legal: !!p.riesgo_legal, motivo_riesgo: p.motivo_riesgo || null };
-  } catch { return { riesgo_legal: false, motivo_riesgo: null }; }
+  try { const p = JSON.parse(m[0]); return { riesgo_legal: !!p.riesgo_legal, motivo_riesgo: p.motivo_riesgo || null }; }
+  catch { return { riesgo_legal: false, motivo_riesgo: null }; }
 }
 
 async function analizarEmpresaIARapido(nombre) {
   const headers = { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) };
-  // B0 separado — verificación de riesgo legal antes del análisis FX
   const riesgo = await verificarRiesgoLegal(nombre);
   if (riesgo.riesgo_legal) {
-    return {
-      score: 0, resumen: riesgo.motivo_riesgo || "Empresa identificada en lista negra SAT 69-B u OFAC.",
-      perfil_fx: "outbound", fx_nivel: "bajo", fx_probabilidad: 0,
-      estatus_sugerido: "descartado", cargo_objetivo: "", opener: "",
-      señales: { operaciones_internacionales: 0, volumen_estimado: 0, sector_favorable: 0, tamaño_empresa: 0 },
-      indicios_positivos: [], indicios_negativos: [riesgo.motivo_riesgo || "Riesgo legal confirmado"],
-      sectores: [], paises: ["México"], recomendacion: "DESCARTADO — Riesgo Legal Crítico",
-      fx_justificacion: "", fx_volumen_estimado: null, modo: "rapido",
-      riesgo_legal: true, motivo_riesgo: riesgo.motivo_riesgo
-    };
+    return { score:0, resumen: riesgo.motivo_riesgo||"Empresa en lista negra SAT 69-B u OFAC.",
+      perfil_fx:"outbound", fx_nivel:"bajo", fx_probabilidad:0, estatus_sugerido:"descartado",
+      cargo_objetivo:"", opener:"", señales:{operaciones_internacionales:0,volumen_estimado:0,sector_favorable:0,tamaño_empresa:0},
+      indicios_positivos:[], indicios_negativos:[riesgo.motivo_riesgo||"Riesgo legal confirmado"],
+      sectores:[], paises:["México"], recomendacion:"DESCARTADO — Riesgo Legal Crítico",
+      fx_justificacion:"", fx_volumen_estimado:null, modo:"rapido",
+      riesgo_legal:true, motivo_riesgo:riesgo.motivo_riesgo };
   }
   const prompt = `Evalúa rápido si "${nombre}" tiene potencial FX para fintech de divisas USD/MXN.
 Solo ejecuta B2 (operaciones FX) y B3 si es necesario. Nada más.
@@ -273,19 +262,16 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
 }
 
 async function analizarEmpresaIA(nombre) {
-  // B0 separado — verificación de riesgo legal antes del análisis FX
   const riesgoC = await verificarRiesgoLegal(nombre);
   if (riesgoC.riesgo_legal) {
-    return {
-      score: 0, resumen: riesgoC.motivo_riesgo || "Empresa identificada en lista negra SAT 69-B u OFAC.",
-      señales: { operaciones_internacionales: 0, volumen_estimado: 0, sector_favorable: 0, tamaño_empresa: 0 },
-      indicios_positivos: [], indicios_negativos: [riesgoC.motivo_riesgo || "Riesgo legal confirmado"],
-      sectores: [], paises: ["México"], recomendacion: "DESCARTADO — Riesgo Legal Crítico",
-      estatus_sugerido: "descartado", cargo_objetivo: "", opener: "", website: null,
-      perfil_fx: "outbound", fx_nivel: "bajo", fx_probabilidad: 0,
-      fx_justificacion: "", fx_volumen_estimado: null,
-      riesgo_legal: true, motivo_riesgo: riesgoC.motivo_riesgo
-    };
+    return { score:0, resumen: riesgoC.motivo_riesgo||"Empresa en lista negra SAT 69-B u OFAC.",
+      señales:{operaciones_internacionales:0,volumen_estimado:0,sector_favorable:0,tamaño_empresa:0},
+      indicios_positivos:[], indicios_negativos:[riesgoC.motivo_riesgo||"Riesgo legal confirmado"],
+      sectores:[], paises:["México"], recomendacion:"DESCARTADO — Riesgo Legal Crítico",
+      estatus_sugerido:"descartado", cargo_objetivo:"", opener:"", website:null,
+      perfil_fx:"outbound", fx_nivel:"bajo", fx_probabilidad:0,
+      fx_justificacion:"", fx_volumen_estimado:null,
+      riesgo_legal:true, motivo_riesgo:riesgoC.motivo_riesgo };
   }
   const prompt = `Evalúa si "${nombre}" es buen prospecto B2B para fintech de divisas USD/MXN.
 
@@ -336,11 +322,10 @@ Busca: "[empresa] ingresos USD exportación clientes internacionales"
 
 B4 — Veritrade (condicional): solo si score preliminar ≥60 y B2/B3 no encontraron volumen verificable.
 Busca: "site:veritradecorp.com [empresa]" o "[empresa] veritrade importaciones exportaciones México"
-Si encuentras datos de volumen úsalos en fx_volumen_estimado. Si no hay datos, deja null.
+Si encuentras datos de volumen úsalos en fx_volumen_estimado. Si no, deja null.
 
 B5 — Tomador de decisión (condicional): solo si score preliminar ≥60.
 Busca: "[empresa] CFO tesorero director finanzas"
-Extrae nombre real del responsable financiero si está disponible públicamente.
 
 B6 — Señal de crecimiento (condicional): solo si score preliminar ≥60.
 Busca: "[empresa] expansion nueva planta inversion 2024 2025"
