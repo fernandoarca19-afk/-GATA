@@ -93,9 +93,10 @@ const CLASIFICACION_ABC = (empresa) => {
   else if (fxVol.includes("500K") || fxVol.includes("1M") || fxNivel === "medio") facturacion = "$200K–$1M USD/mes";
   else if (fxNivel === "bajo" || fxProb > 0) facturacion = "<$200K USD/mes";
 
-  if (pts >= 72) return { clase: "A", label: "Clase A", color: "#22c55e", bg: "rgba(34,197,94,0.12)", border: "rgba(34,197,94,0.35)", emoji: "⭐", desc: "Alta oportunidad — contactar esta semana", facturacion };
-  if (pts >= 45) return { clase: "B", label: "Clase B", color: "#f59e0b", bg: "rgba(245,158,11,0.12)", border: "rgba(245,158,11,0.35)", emoji: "🔶", desc: "Oportunidad media — dar seguimiento", facturacion };
-  return        { clase: "C", label: "Clase C", color: "#888780", bg: "rgba(136,135,128,0.12)", border: "rgba(136,135,128,0.35)", emoji: "🔹", desc: "Baja prioridad — monitorear", facturacion };
+  if (pts >= 85) return { clase: "A+", label: "Clase A+", color: "#f59e0b", bg: "rgba(245,158,11,0.15)", border: "rgba(245,158,11,0.5)", emoji: "🏆", desc: "Máxima prioridad — acción inmediata", facturacion };
+  if (pts >= 70) return { clase: "A",  label: "Clase A",  color: "#22c55e", bg: "rgba(34,197,94,0.12)",  border: "rgba(34,197,94,0.35)",  emoji: "⭐", desc: "Alta oportunidad — contactar esta semana", facturacion };
+  if (pts >= 50) return { clase: "B",  label: "Clase B",  color: "#f59e0b", bg: "rgba(245,158,11,0.12)", border: "rgba(245,158,11,0.35)", emoji: "🔶", desc: "Oportunidad media — dar seguimiento", facturacion };
+  return         { clase: "C",  label: "Clase C",  color: "#888780", bg: "rgba(136,135,128,0.12)", border: "rgba(136,135,128,0.35)", emoji: "🔹", desc: "Baja prioridad — monitorear", facturacion };
 };
 
 const SECTORES = ["Manufactura","Exportación","Comercio","Farmacéutico","Automotriz","Tecnología","Alimentos","Textil","Químico","Logística","Otro"];
@@ -260,10 +261,21 @@ Responde SOLO con este JSON válido (sin markdown, sin texto extra, reemplaza lo
   "fx_justificacion": "justificación del perfil FX en 1-2 oraciones",
   "fx_volumen_estimado": null,
   "riesgo_legal": false,
-  "motivo_riesgo": null
+  "motivo_riesgo": null,
+  "señal_crecimiento": false,
+  "dolor_activo": false,
+  "commodity_exposure": false,
+  "producto_sugerido": "forwards",
+  "producto_credito": null,
+  "tactica_contacto": null,
+  "facturacion_estimada": null
 }
 
 Si riesgo_legal=true → score=0, estatus_sugerido="descartado", resumen debe describir el riesgo encontrado con fuente. No incluyas datos FX.
+producto_sugerido: "forwards" por defecto, "opciones/derivados" si commodity_exposure=true o perfil mixto alto, "cobertura estructurada" si volumen alto + señal_crecimiento.
+producto_credito: null por defecto. Si detectas señales de necesidad de capital (expansión sin financiamiento visible, crecimiento acelerado, vacante tesorería + crecimiento): "factoraje" si sector comercial/importador, "crédito capital trabajo" si manufactura/expansión, "arrendamiento" si menciona equipamiento o maquinaria.
+tactica_contacto: frase accionable de 1 oración para primer contacto basada en el hallazgo más relevante.
+facturacion_estimada: rango estimado en MXN basado en sector + tamaño + operaciones (ej: "$50M-$200M MXN/año"). Solo si hay señales suficientes, si no null.
 
 PERFIL FX — clasifica por FUENTE DE INGRESOS, no solo por pagos:
 - inbound: cobra en USD (exporta, clientes internacionales, contratos USD, maquiladora, ingeniería EPC)
@@ -300,6 +312,23 @@ Busca: "[empresa] ingresos USD exportación clientes internacionales"
 B4 — Veritrade (condicional): solo si B2/B3 no encontraron volumen verificable.
 Busca: "site:veritradecorp.com [empresa]" o "[empresa] veritrade importaciones exportaciones México"
 Si encuentras datos de volumen, países o frecuencia de operaciones, úsalos en fx_volumen_estimado. Si no hay datos públicos accesibles, deja fx_volumen_estimado en null.
+
+B5 — Tomador de decisión (condicional): solo si score preliminar ≥45.
+Busca: "[empresa] CFO tesorero director finanzas LinkedIn" → "[empresa] gerente finanzas contacto"
+Extrae nombre real del CFO, Tesorero o Director de Finanzas si está disponible públicamente.
+
+B6 — Señal de crecimiento (condicional): solo si score preliminar ≥45.
+Busca: "[empresa] expansion nueva planta inversion 2024 2025"
+señal_crecimiento=true si encuentras expansión, nueva inversión, apertura de planta, adquisición reciente.
+
+B7 — Dolor activo (condicional): solo si score preliminar ≥45.
+Busca: "[empresa] vacante tesoreria comercio exterior finanzas"
+dolor_activo=true si hay vacante activa de tesorería o comercio exterior — señal de necesidad operativa.
+
+B8 — Commodities y coberturas (condicional): solo si score preliminar ≥45 y perfil_fx confirmado.
+Busca: "[empresa] materias primas acero cobre aluminio maiz petroleo" → "[empresa] contratos USD tasas variables deuda dolares"
+commodity_exposure=true si opera con materias primas cotizadas en USD o tiene contratos/deuda en tasas variables.
+Si commodity_exposure=true → producto_sugerido debe incluir opciones/derivados además de forwards.
 
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
@@ -370,6 +399,11 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   if (parsed.indicios_negativos) parsed.indicios_negativos = parsed.indicios_negativos.map(limpiarCites);
   if (parsed.resumen) parsed.resumen = limpiarCites(parsed.resumen);
   if (parsed.opener) parsed.opener = limpiarCites(parsed.opener);
+  if (parsed.tactica_contacto) parsed.tactica_contacto = limpiarCites(parsed.tactica_contacto);
+  if (parsed.señal_crecimiento === undefined) parsed.señal_crecimiento = false;
+  if (parsed.dolor_activo === undefined) parsed.dolor_activo = false;
+  if (parsed.commodity_exposure === undefined) parsed.commodity_exposure = false;
+  if (!parsed.producto_sugerido) parsed.producto_sugerido = "forwards";
   return parsed;
 }
 
@@ -905,6 +939,46 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
               </div>
             </div>
           </div>
+          {/* Badges señales */}
+          {(r.señal_crecimiento || r.dolor_activo || r.commodity_exposure) && (
+            <div className="px-6 py-3 border-b border-zinc-800 flex flex-wrap gap-2">
+              {r.señal_crecimiento && <span className="text-xs px-2 py-1 rounded-lg border" style={{background:"rgba(34,197,94,0.1)",borderColor:"rgba(34,197,94,0.3)",color:"#4ade80"}}>📈 Señal de crecimiento</span>}
+              {r.dolor_activo && <span className="text-xs px-2 py-1 rounded-lg border" style={{background:"rgba(239,68,68,0.1)",borderColor:"rgba(239,68,68,0.3)",color:"#f87171"}}>🔥 Dolor activo</span>}
+              {r.commodity_exposure && <span className="text-xs px-2 py-1 rounded-lg border" style={{background:"rgba(168,85,247,0.1)",borderColor:"rgba(168,85,247,0.3)",color:"#c084fc"}}>🛡️ Exposición commodities</span>}
+            </div>
+          )}
+          {/* Oportunidades adicionales */}
+          {(r.producto_sugerido || r.producto_credito || r.tactica_contacto || r.facturacion_estimada) && (
+            <div className="px-6 py-4 border-b border-zinc-800">
+              <div className="text-xs text-zinc-600 uppercase tracking-wider mb-3">💼 Oportunidad comercial</div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {r.producto_sugerido && (
+                  <div className="bg-zinc-800 rounded-xl px-4 py-3">
+                    <div className="text-xs text-zinc-600 mb-1">Producto FX sugerido</div>
+                    <div className="text-amber-400 font-semibold text-sm">{r.producto_sugerido}</div>
+                  </div>
+                )}
+                {r.producto_credito && (
+                  <div className="bg-zinc-800 rounded-xl px-4 py-3">
+                    <div className="text-xs text-zinc-600 mb-1">Producto crédito</div>
+                    <div className="text-purple-400 font-semibold text-sm">{r.producto_credito}</div>
+                  </div>
+                )}
+                {r.facturacion_estimada && (
+                  <div className="bg-zinc-800 rounded-xl px-4 py-3">
+                    <div className="text-xs text-zinc-600 mb-1">Facturación estimada</div>
+                    <div className="text-zinc-300 font-semibold text-sm">{r.facturacion_estimada}</div>
+                  </div>
+                )}
+                {r.tactica_contacto && (
+                  <div className="bg-zinc-800/60 border border-amber-500/20 rounded-xl px-4 py-3 sm:col-span-2">
+                    <div className="text-xs text-zinc-600 mb-1">Táctica de contacto</div>
+                    <div className="text-amber-300 text-sm italic">"{r.tactica_contacto}"</div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
           {/* Recomendación */}
           <div className="px-6 py-4 flex items-center justify-between">
             <div>
@@ -955,8 +1029,8 @@ function calcularUrgencia(p) {
 
   // Clasificación A/B/C
   const clase = CLASIFICACION_ABC(p.empresa);
-  if (clase === "A")      pts += 15;
-  else if (clase === "B") pts += 8;
+  if (clase === "A+" || clase === "A") pts += 15;
+  else if (clase === "B")              pts += 8;
 
   // Etapa pipeline
   const etapa = p.empresa?.etapa || "";
@@ -1546,6 +1620,7 @@ function GeneradorEmailIA({ empresa, interacciones = [], usdMxn = null }) {
   const CANALES = [
     { key: "whatsapp", label: "💬 WhatsApp" },
     { key: "email",    label: "✉️ Email" },
+    { key: "llamada",  label: "📞 Llamada" },
   ];
 
   const OBJETIVOS = [
@@ -1639,7 +1714,26 @@ Responde SOLO con JSON válido, sin markdown ni texto adicional.`;
       const plantillaBase = PLANTILLAS[objetivo] || "";
       const objetivoLabel = OBJETIVOS.find(o=>o.key===objetivo)?.label || objetivo;
 
-      const userPrompt = `Genera un mensaje de ${canal === "whatsapp" ? "WhatsApp" : "email"} para:
+      const userPrompt = canal === "llamada"
+        ? `Genera un guion de llamada telefónica para:
+
+EMPRESA: ${empresa.nombre}
+Sector: ${sector} | Perfil FX: ${perfilDesc}
+Volumen estimado: ${fx_vol || "no determinado"}
+Cargo objetivo: ${cargo}
+${opener ? `Señal clave: "${opener}"` : ""}
+${empresa.analisis?.tactica_contacto ? `Táctica sugerida: "${empresa.analisis.tactica_contacto}"` : ""}
+${usdMxn ? `Tipo de cambio spot: USD/MXN ${usdMxn}` : ""}
+
+Responde con JSON:
+{"cuerpo": "guion estructurado con estas secciones separadas por salto de línea:
+[APERTURA] saludo + presentación en 1 oración
+[GANCHO FX] señal específica de la empresa que justifica la llamada
+[PREGUNTA DE DESCUBRIMIENTO] 1 pregunta abierta sobre su operación FX
+[OBJECIÓN COMÚN] manejo de 'ya tenemos banco' o 'no es buen momento'
+[CIERRE] CTA consultivo de baja fricción — máx 2 oraciones"}
+`
+        : `Genera un mensaje de ${canal === "whatsapp" ? "WhatsApp" : "email"} para:
 
 EMPRESA: ${empresa.nombre}
 Sector: ${sector} | Perfil FX: ${perfilDesc}
@@ -1692,6 +1786,7 @@ ${canal === "whatsapp" ? `Responde con JSON:
 
 ${mensaje.cuerpo}`
       : mensaje.cuerpo;
+    // Para llamada copiamos el guion completo tal cual
     navigator.clipboard.writeText(texto);
     setCopiado(true);
     setTimeout(() => setCopiado(false), 2000);
@@ -1761,7 +1856,7 @@ ${mensaje.cuerpo}`
 
           <button onClick={generar} disabled={generando}
             className="w-full px-4 py-2.5 text-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold rounded-xl transition-all">
-            {generando ? "⏳ Generando..." : `✨ Generar ${canal === "whatsapp" ? "WhatsApp" : "email"}`}
+            {generando ? "⏳ Generando..." : canal === "whatsapp" ? "✨ Generar WhatsApp" : canal === "email" ? "✨ Generar Email" : "✨ Generar Guion"}
           </button>
 
           {/* Resultado */}
@@ -1774,7 +1869,7 @@ ${mensaje.cuerpo}`
                 </div>
               )}
               <div className="px-4 py-3">
-                <div className="text-xs text-zinc-500 mb-1.5">{canal === "whatsapp" ? "Mensaje" : "Cuerpo"}</div>
+                <div className="text-xs text-zinc-500 mb-1.5">{canal === "whatsapp" ? "Mensaje" : canal === "llamada" ? "Guion de llamada" : "Cuerpo"}</div>
                 <pre className="text-sm text-zinc-300 whitespace-pre-wrap font-sans leading-relaxed">{mensaje.cuerpo}</pre>
               </div>
               <div className="px-4 py-3 border-t border-zinc-700/40 flex gap-2">
@@ -2306,6 +2401,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
     // Hoja resumen
     const resumen = [
       { "Resumen": "Total empresas",   "Valor": empresas.length },
+      { "Resumen": "Clase A+",         "Valor": empresas.filter(e=>CLASIFICACION_ABC(e)?.clase==="A+").length },
       { "Resumen": "Clase A",          "Valor": empresas.filter(e=>CLASIFICACION_ABC(e)?.clase==="A").length },
       { "Resumen": "Clase B",          "Valor": empresas.filter(e=>CLASIFICACION_ABC(e)?.clase==="B").length },
       { "Resumen": "Clase C",          "Valor": empresas.filter(e=>CLASIFICACION_ABC(e)?.clase==="C").length },
@@ -2437,6 +2533,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
         </select>
         <select value={filtroClase} onChange={e=>setFiltroClase(e.target.value)} className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
           <option value="todos">Clase: todas</option>
+          <option value="A+">🏆 Clase A+</option>
           <option value="A">⭐ Clase A</option>
           <option value="B">🔶 Clase B</option>
           <option value="C">🔹 Clase C</option>
@@ -4909,6 +5006,9 @@ function KanbanCard({ empresa, onCambiarEtapa, onAbrirModal }) {
       <div className="flex items-center gap-1.5 mb-2 flex-wrap">
         <span className="text-xs px-1.5 py-0.5 rounded-md border" style={{background:cfg.bg,borderColor:cfg.border,color:cfg.text}}>{cfg.emoji} {cfg.label}</span>
         {empresa.analisis?.riesgo_legal && <span title="Alerta riesgo legal" className="text-xs px-1.5 py-0.5 rounded-md font-medium" style={{background:"rgba(239,68,68,0.15)",color:"#f87171"}}>🚨 Riesgo</span>}
+        {empresa.analisis?.commodity_exposure && <span title="Exposición commodities" className="text-xs">🛡️</span>}
+        {empresa.analisis?.señal_crecimiento && <span title="Señal de crecimiento" className="text-xs">📈</span>}
+        {empresa.analisis?.dolor_activo && <span title="Dolor activo" className="text-xs">🔥</span>}
         {sc!==null&&scColor&&<span className="text-xs px-1.5 py-0.5 rounded-md font-medium" style={{background:scColor+"18",color:scColor}}>{sc}</span>}
       </div>
       {proxRec&&<div className="text-xs text-amber-400 bg-amber-500/10 rounded-lg px-2 py-1 mb-2 truncate">⏰ {new Date(proxRec.fecha_programada).toLocaleString("es-MX",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:true})}</div>}
