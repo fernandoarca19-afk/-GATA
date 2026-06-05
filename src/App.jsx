@@ -183,21 +183,16 @@ Responde SOLO con JSON válido:
   "recomendacion": "texto accionable breve",
   "fx_justificacion": "1 oración",
   "fx_volumen_estimado": null,
-  "modo": "rapido",
-  "riesgo_legal": false,
-  "motivo_riesgo": null
+  "modo": "rapido"
 }
-Si score<45 → estatus_sugerido="descartado". Perfil FX: inbound=cobra USD, outbound=paga USD, mixto=ambos.
-Si riesgo_legal=true → score=0, estatus_sugerido="descartado", resumen debe describir el riesgo encontrado.`;
+Si score<45 → estatus_sugerido="descartado". Perfil FX: inbound=cobra USD, outbound=paga USD, mixto=ambos.`;
 
   const res = await fetch(`${BACKEND_URL}/api/analyze`, {
     method: "POST", headers,
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
       max_tokens: 500,
-      system: `Analista B2B fintech divisas. Ejecuta búsquedas en orden:
-B0 — Riesgo legal (SIEMPRE PRIMERO): "[empresa] SAT 69-B facturas falsas" → "[empresa] fraude estafa demanda OFAC sanciones"
-Si encuentras que la empresa está en lista negra SAT 69-B, OFAC, sentencia de fraude o estafa confirmada: devuelve riesgo_legal=true y motivo_riesgo con el hallazgo. No hagas más búsquedas.
+      system: `Analista B2B fintech divisas. Ejecuta SOLO 2 búsquedas:
 B1 — Web oficial: "[empresa] sitio oficial" → "[empresa] Mexico empresa"
 B2 — Operaciones FX: "[empresa] importaciones exportaciones clientes internacionales Mexico"
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
@@ -229,10 +224,8 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
     };
   }
   parsed.modo = "rapido";
-  if (parsed.riesgo_legal) { parsed.score = 0; parsed.estatus_sugerido = "descartado"; }
   if (parsed.resumen) parsed.resumen = limpiarCites(parsed.resumen);
   if (parsed.opener) parsed.opener = limpiarCites(parsed.opener);
-  if (parsed.riesgo_legal) { parsed.score = 0; parsed.estatus_sugerido = "descartado"; }
   if (parsed.indicios_positivos) parsed.indicios_positivos = parsed.indicios_positivos.map(limpiarCites);
   if (parsed.indicios_negativos) parsed.indicios_negativos = parsed.indicios_negativos.map(limpiarCites);
   return parsed;
@@ -258,12 +251,8 @@ Responde SOLO con este JSON válido (sin markdown, sin texto extra, reemplaza lo
   "fx_nivel": "medio",
   "fx_probabilidad": 70,
   "fx_justificacion": "justificación del perfil FX en 1-2 oraciones",
-  "fx_volumen_estimado": null,
-  "riesgo_legal": false,
-  "motivo_riesgo": null
+  "fx_volumen_estimado": null
 }
-
-Si riesgo_legal=true → score=0, estatus_sugerido="descartado", resumen debe describir el riesgo encontrado con fuente. No incluyas datos FX.
 
 PERFIL FX — clasifica por FUENTE DE INGRESOS, no solo por pagos:
 - inbound: cobra en USD (exporta, clientes internacionales, contratos USD, maquiladora, ingeniería EPC)
@@ -283,10 +272,6 @@ REGLA ABSOLUTA DE VOLUMEN:
       model: "claude-haiku-4-5-20251001",
       max_tokens: 700,
       system: `Analista B2B fintech mexicana de divisas (Xending Global Payments). Ejecuta estas búsquedas en orden:
-
-B0 — Riesgo legal (SIEMPRE PRIMERO, obligatoria): "[empresa] SAT 69-B facturas falsas" → "[empresa] fraude estafa demanda OFAC sanciones"
-Si encuentras evidencia de: lista negra SAT artículo 69-B, sanciones OFAC, sentencia judicial por fraude o estafa, empresa en quiebra/liquidación forzada: devuelve riesgo_legal=true y motivo_riesgo describiendo el hallazgo con fuente. Detén el análisis y no ejecutes más búsquedas.
-Si no hay hallazgos de riesgo → riesgo_legal=false, continúa con B1.
 
 B1 — Web oficial (hasta 3 intentos): "[empresa] sitio oficial" → "[empresa] pagina web México" → "[empresa] empresa".
 website = URL completa sin linkedin/facebook/directorios, o null si no existe.
@@ -399,22 +384,14 @@ function ScorePill({ score }) {
 
 function ClasificacionBadge({ empresa, showDesc }) {
   const c = CLASIFICACION_ABC(empresa);
+  if (!c) return null;
   return (
-    <>
-      {empresa.analisis?.riesgo_legal && (
-        <span title="Riesgo legal detectado" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border" style={{background:"rgba(239,68,68,0.15)",borderColor:"rgba(239,68,68,0.4)",color:"#f87171"}}>
-          🚨 Riesgo
-        </span>
-      )}
-      {c && (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border"
-          style={{ background: c.bg, borderColor: c.border, color: c.color }}
-          title={showDesc ? undefined : `${c.desc} · ${c.facturacion}`}>
-          {c.emoji} {c.label}
-          {showDesc && <span className="font-normal opacity-80 ml-0.5">· {c.facturacion}</span>}
-        </span>
-      )}
-    </>
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border"
+      style={{ background: c.bg, borderColor: c.border, color: c.color }}
+      title={showDesc ? undefined : `${c.desc} · ${c.facturacion}`}>
+      {c.emoji} {c.label}
+      {showDesc && <span className="font-normal opacity-80 ml-0.5">· {c.facturacion}</span>}
+    </span>
   );
 }
 
@@ -823,16 +800,6 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
           <button onClick={onClose} className="text-zinc-500 hover:text-white text-2xl leading-none">×</button>
         </div>
         <div className="overflow-y-auto flex-1">
-          {/* Banner riesgo legal */}
-          {r.riesgo_legal && (
-            <div className="mx-6 mt-4 mb-0 px-4 py-3 rounded-xl border flex items-start gap-3" style={{background:"rgba(239,68,68,0.1)",borderColor:"rgba(239,68,68,0.4)"}}>
-              <span className="text-xl shrink-0">🚨</span>
-              <div>
-                <div className="text-red-400 font-bold text-sm mb-0.5">Alerta de riesgo legal</div>
-                <div className="text-red-300 text-xs leading-relaxed">{r.motivo_riesgo || "Empresa identificada en lista negra SAT 69-B, OFAC u otra fuente de riesgo."}</div>
-              </div>
-            </div>
-          )}
           {/* Score */}
           <div className="px-6 py-5 border-b border-zinc-800 flex items-center gap-6">
             <div className="relative shrink-0">
@@ -4908,7 +4875,6 @@ function KanbanCard({ empresa, onCambiarEtapa, onAbrirModal }) {
       </div>
       <div className="flex items-center gap-1.5 mb-2 flex-wrap">
         <span className="text-xs px-1.5 py-0.5 rounded-md border" style={{background:cfg.bg,borderColor:cfg.border,color:cfg.text}}>{cfg.emoji} {cfg.label}</span>
-        {empresa.analisis?.riesgo_legal && <span title="Alerta riesgo legal" className="text-xs px-1.5 py-0.5 rounded-md font-medium" style={{background:"rgba(239,68,68,0.15)",color:"#f87171"}}>🚨 Riesgo</span>}
         {sc!==null&&scColor&&<span className="text-xs px-1.5 py-0.5 rounded-md font-medium" style={{background:scColor+"18",color:scColor}}>{sc}</span>}
       </div>
       {proxRec&&<div className="text-xs text-amber-400 bg-amber-500/10 rounded-lg px-2 py-1 mb-2 truncate">⏰ {new Date(proxRec.fecha_programada).toLocaleString("es-MX",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:true})}</div>}
@@ -5408,10 +5374,10 @@ export default function App() {
         @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;900&display=swap');
         @keyframes fadeUp{from{opacity:0;transform:translateY(10px) translateX(-50%)}to{opacity:1;transform:translateY(0) translateX(-50%)}}
         *{box-sizing:border-box}
-        ::-webkit-scrollbar{width:4px;height:8px}
-        ::-webkit-scrollbar-track{background:rgba(39,39,42,0.6);border-radius:99px}
-        ::-webkit-scrollbar-thumb{background:#52525b;border-radius:99px}
-        ::-webkit-scrollbar-thumb:hover{background:#a16207}
+        ::-webkit-scrollbar{width:3px;height:3px}
+        ::-webkit-scrollbar-track{background:transparent}
+        ::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:99px}
+        ::-webkit-scrollbar-thumb:hover{background:#52525b}
         input[type="checkbox"]{accent-color:#f59e0b}
         select{cursor:pointer}
       `}</style>
