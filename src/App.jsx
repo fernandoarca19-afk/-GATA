@@ -217,8 +217,17 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
     .map(b => b.text || "")
     .join("\n");
   const rawText = allText.replace(/```json|```/g, "").trim();
-  const match = rawText.match(/\{[\s\S]*"score"[\s\S]*\}/);
-  if (!match) throw new Error("Sin respuesta JSON del modelo — intenta de nuevo");
+  // Intentar primero con score, luego con cualquier JSON
+  const match = rawText.match(/\{[\s\S]*?"score"[\s\S]*?\}(?=[^{}]*$)/m)
+    || rawText.match(/\{[\s\S]{20,}\}/);
+  if (!match) {
+    // Último recurso: devolver análisis básico en lugar de error
+    return { score: 40, resumen: "No se pudo analizar — intenta de nuevo", perfil_fx: "outbound",
+      fx_nivel: "bajo", fx_probabilidad: 20, estatus_sugerido: "frio", cargo_objetivo: "Director de Finanzas",
+      opener: "", recomendacion: "Reintentar análisis", fx_justificacion: "", fx_volumen_estimado: null,
+      riesgo_legal: false, motivo_riesgo: null, señales: { operaciones_internacionales: 0, volumen_estimado: 0, sector_favorable: 5, tamaño_empresa: 5 },
+      indicios_positivos: [], indicios_negativos: ["Sin datos suficientes del modelo"], sectores: [], paises: ["México"], modo: "rapido" };
+  }
   let jsonStr = match[0].replace(/\r/g, " ").replace(/\t/g, " ");
   let parsed;
   try {
@@ -364,7 +373,8 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   // Concatenar todos los bloques de texto para encontrar el JSON aunque esté en bloque intermedio
   const allTextC = (data.content || []).filter(b => b.type === "text").map(b => b.text || "").join("\n");
   const rawText = allTextC.replace(/```json|```/g,"").trim();
-  const match = rawText.match(/\{[\s\S]*"score"[\s\S]*\}/);
+  const match = rawText.match(/\{[\s\S]*?"score"[\s\S]*?\}(?=[^{}]*$)/m)
+    || rawText.match(/\{[\s\S]{20,}\}/);
   if (!match) throw new Error("Sin respuesta JSON del modelo — intenta de nuevo");
   // Limpiar caracteres que rompen JSON
   let jsonStr = match[0].replace(/\r/g, " ").replace(/\t/g, " ");
