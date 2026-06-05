@@ -179,8 +179,6 @@ Responde SOLO con JSON válido:
   "señales": {"operaciones_internacionales": 20, "volumen_estimado": 8, "sector_favorable": 15, "tamaño_empresa": 12},
   "indicios_positivos": ["indicio verificado"],
   "indicios_negativos": ["indicio negativo"],
-  "sectores": ["sector"],
-  "paises": ["México"],
   "recomendacion": "texto accionable breve",
   "fx_justificacion": "1 oración",
   "fx_volumen_estimado": null,
@@ -195,7 +193,7 @@ Si riesgo_legal=true → score=0, estatus_sugerido="descartado", resumen debe de
     method: "POST", headers,
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 500,
+      max_tokens: 380,
       system: `Analista B2B fintech divisas. Ejecuta búsquedas en orden:
 B0 — Riesgo legal (SIEMPRE PRIMERO): "[empresa] SAT 69-B facturas falsas" → "[empresa] fraude estafa demanda OFAC sanciones"
 Si encuentras que la empresa está en lista negra SAT 69-B, OFAC, sentencia de fraude o estafa confirmada: devuelve riesgo_legal=true y motivo_riesgo con el hallazgo. No hagas más búsquedas.
@@ -311,7 +309,7 @@ REGLA ABSOLUTA DE VOLUMEN:
     headers: { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) },
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 700,
+      max_tokens: 550,
       system: `Analista B2B fintech mexicana de divisas (Xending Global Payments). Ejecuta estas búsquedas en orden:
 
 B0 — Riesgo legal (SIEMPRE PRIMERO, obligatoria): "[empresa] SAT 69-B facturas falsas" → "[empresa] fraude estafa demanda OFAC sanciones"
@@ -327,23 +325,23 @@ Extrae: volumen, países, IMMEX, si cobra en USD, si exporta.
 B3 — Ingresos divisas (condicional): solo si B2 no aclaró el perfil FX.
 Busca: "[empresa] ingresos USD exportación clientes internacionales"
 
-B4 — Veritrade (condicional): solo si B2/B3 no encontraron volumen verificable.
+B4 — Veritrade (condicional): solo si score preliminar ≥60 Y B2/B3 no encontraron volumen verificable.
 Busca: "site:veritradecorp.com [empresa]" o "[empresa] veritrade importaciones exportaciones México"
 Si encuentras datos de volumen, países o frecuencia de operaciones, úsalos en fx_volumen_estimado. Si no hay datos públicos accesibles, deja fx_volumen_estimado en null.
 
-B5 — Tomador de decisión (condicional): solo si score preliminar ≥45.
+B5 — Tomador de decisión (condicional): solo si score preliminar ≥60.
 Busca: "[empresa] CFO tesorero director finanzas LinkedIn" → "[empresa] gerente finanzas contacto"
 Extrae nombre real del CFO, Tesorero o Director de Finanzas si está disponible públicamente.
 
-B6 — Señal de crecimiento (condicional): solo si score preliminar ≥45.
+B6 — Señal de crecimiento (condicional): solo si score preliminar ≥60.
 Busca: "[empresa] expansion nueva planta inversion 2024 2025"
 señal_crecimiento=true si encuentras expansión, nueva inversión, apertura de planta, adquisición reciente.
 
-B7 — Dolor activo (condicional): solo si score preliminar ≥45.
+B7 — Dolor activo (condicional): solo si score preliminar ≥60.
 Busca: "[empresa] vacante tesoreria comercio exterior finanzas"
 dolor_activo=true si hay vacante activa de tesorería o comercio exterior — señal de necesidad operativa.
 
-B8 — Commodities y coberturas (condicional): solo si score preliminar ≥45 y perfil_fx confirmado.
+B8 — Commodities y coberturas (condicional): solo si score preliminar ≥60 y perfil_fx confirmado.
 Busca: "[empresa] materias primas acero cobre aluminio maiz petroleo" → "[empresa] contratos USD tasas variables deuda dolares"
 commodity_exposure=true si opera con materias primas cotizadas en USD o tiene contratos/deuda en tasas variables.
 Si commodity_exposure=true → producto_sugerido debe incluir opciones/derivados además de forwards.
