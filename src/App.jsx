@@ -218,22 +218,45 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   if (!textBlock) throw new Error("Sin respuesta del modelo");
   const rawText = textBlock.text.replace(/```json|```/g, "").trim();
   const match = rawText.match(/\{[\s\S]*\}/);
-  if (!match) throw new Error("JSON inválido");
+  if (!match) throw new Error("JSON inválido — intenta de nuevo");
+  // Limpiar saltos de línea y tabs dentro de strings
+  let jsonStr = match[0]
+    .replace(/([^\])"([^":
+,{}\[\]]*?)
+([^"]*?)"(?=\s*[,}])/g, '" "')
+    .replace(/
+/g, " ")
+    .replace(/	/g, " ");
   let parsed;
-  try { parsed = JSON.parse(match[0]); } catch {
+  try {
+    parsed = JSON.parse(jsonStr);
+  } catch {
+    // Fallback: extraer campo por campo
+    const exStr = (key, def) => { const m = rawText.match(new RegExp('"' + key + '"\s*:\s*"([^"]*)"')); return m ? m[1] : def; };
+    const exNum = (key, def) => { const m = rawText.match(new RegExp('"' + key + '"\s*:\s*(\d+)')); return m ? parseInt(m[1]) : def; };
+    const exBool = (key) => { const m = rawText.match(new RegExp('"' + key + '"\s*:\s*(true|false)')); return m ? m[1] === "true" : false; };
     parsed = {
-      score: 40, resumen: nombre, perfil_fx: "outbound", fx_nivel: "bajo",
-      fx_probabilidad: 30, estatus_sugerido: "frio", cargo_objetivo: "Director de Finanzas",
-      opener: "", señales: { operaciones_internacionales: 10, volumen_estimado: 5, sector_favorable: 10, tamaño_empresa: 8 },
+      score: exNum("score", 40),
+      resumen: exStr("resumen", nombre),
+      perfil_fx: exStr("perfil_fx", "outbound"),
+      fx_nivel: exStr("fx_nivel", "bajo"),
+      fx_probabilidad: exNum("fx_probabilidad", 30),
+      estatus_sugerido: exStr("estatus_sugerido", "frio"),
+      cargo_objetivo: exStr("cargo_objetivo", "Director de Finanzas"),
+      opener: exStr("opener", ""),
+      recomendacion: exStr("recomendacion", "Investigar más"),
+      fx_justificacion: exStr("fx_justificacion", ""),
+      fx_volumen_estimado: exStr("fx_volumen_estimado", "") || null,
+      riesgo_legal: exBool("riesgo_legal"),
+      motivo_riesgo: exStr("motivo_riesgo", null),
+      señales: { operaciones_internacionales: exNum("operaciones_internacionales", 10), volumen_estimado: exNum("volumen_estimado", 5), sector_favorable: exNum("sector_favorable", 10), tamaño_empresa: exNum("tamaño_empresa", 8) },
       indicios_positivos: [], indicios_negativos: [], sectores: [], paises: ["México"],
-      recomendacion: "Investigar más", fx_justificacion: "", fx_volumen_estimado: null, modo: "rapido"
     };
   }
   parsed.modo = "rapido";
   if (parsed.riesgo_legal) { parsed.score = 0; parsed.estatus_sugerido = "descartado"; }
   if (parsed.resumen) parsed.resumen = limpiarCites(parsed.resumen);
   if (parsed.opener) parsed.opener = limpiarCites(parsed.opener);
-  if (parsed.riesgo_legal) { parsed.score = 0; parsed.estatus_sugerido = "descartado"; }
   if (parsed.indicios_positivos) parsed.indicios_positivos = parsed.indicios_positivos.map(limpiarCites);
   if (parsed.indicios_negativos) parsed.indicios_negativos = parsed.indicios_negativos.map(limpiarCites);
   return parsed;
