@@ -5408,10 +5408,10 @@ export default function App() {
         @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;900&display=swap');
         @keyframes fadeUp{from{opacity:0;transform:translateY(10px) translateX(-50%)}to{opacity:1;transform:translateY(0) translateX(-50%)}}
         *{box-sizing:border-box}
-        ::-webkit-scrollbar{width:3px;height:3px}
-        ::-webkit-scrollbar-track{background:transparent}
-        ::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:99px}
-        ::-webkit-scrollbar-thumb:hover{background:#52525b}
+        ::-webkit-scrollbar{width:4px;height:8px}
+        ::-webkit-scrollbar-track{background:rgba(39,39,42,0.6);border-radius:99px}
+        ::-webkit-scrollbar-thumb{background:#52525b;border-radius:99px}
+        ::-webkit-scrollbar-thumb:hover{background:#a16207}
         input[type="checkbox"]{accent-color:#f59e0b}
         select{cursor:pointer}
       `}</style>
