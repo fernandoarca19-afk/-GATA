@@ -163,7 +163,7 @@ function limpiarCites(texto) {
 async function analizarEmpresaIARapido(nombre) {
   const headers = { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) };
   const prompt = `Evalúa rápido si "${nombre}" tiene potencial FX para fintech de divisas USD/MXN.
-Solo ejecuta B1 (web oficial) y B2 (importaciones/exportaciones). Nada más.
+Solo ejecuta B0 (riesgo legal), B2 (operaciones FX) y B3 si es necesario. Nada más.
 
 Responde SOLO con JSON válido:
 {
@@ -192,9 +192,11 @@ Si score<45 → estatus_sugerido="descartado". Perfil FX: inbound=cobra USD, out
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
       max_tokens: 500,
-      system: `Analista B2B fintech divisas. Ejecuta SOLO 2 búsquedas:
-B1 — Web oficial: "[empresa] sitio oficial" → "[empresa] Mexico empresa"
+      system: `Analista B2B fintech divisas. Ejecuta en orden:
+B0 — Riesgo legal (SIEMPRE PRIMERO): "[empresa] SAT 69-B facturas falsas EFOS" → "[empresa] fraude estafa OFAC sanciones"
+Si encuentras evidencia de lista negra SAT 69-B, OFAC o sentencia de fraude confirmada: devuelve riesgo_legal=true y motivo_riesgo con fuente. No ejecutes más búsquedas.
 B2 — Operaciones FX: "[empresa] importaciones exportaciones clientes internacionales Mexico"
+B3 — Ingresos divisas (condicional): solo si B2 no aclaró si cobra o paga en USD. Busca: "[empresa] ingresos USD exportacion clientes internacionales"
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
       messages: [{ role: "user", content: prompt }],
@@ -2471,7 +2473,10 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                           <ScorePill score={e.score}/>
                         </button>
                       ) : (
-                        <button onClick={()=>onAbrirIA(e.nombre)} className="text-xs text-zinc-700 hover:text-amber-400 transition-colors">Analizar →</button>
+                        <div className="flex gap-1.5">
+                          <button onClick={()=>onAbrirIA(e.nombre)} title="Análisis completo" className="text-xs text-zinc-700 hover:text-purple-400 transition-colors">🔬</button>
+                          <button onClick={async()=>{ try{ const d=await analizarEmpresaIARapido(e.nombre); setEmpresas(prev=>prev.map(x=>x.id===e.id?{...x,score:d.score,estatus:d.estatus_sugerido||x.estatus,analisis:{...d}}:x)); apiFetch(`/api/empresas/${e.id}`,{method:"PUT",body:{score:d.score,estatus:d.estatus_sugerido||e.estatus,analisis:{...d}}}).catch(()=>{}); }catch(err){alert(err.message);} }} title="Análisis rápido" className="text-xs text-zinc-700 hover:text-amber-400 transition-colors">⚡</button>
+                        </div>
                       )}
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell">
@@ -2862,6 +2867,23 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 className="flex-1 px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all text-center">Veritrade</a>
               <button onClick={()=>onAbrirIA(modalInforme.nombre)}
                 className="flex-1 px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all">Re-analizar</button>
+              <button onClick={async()=>{
+                const n = modalInforme.nombre;
+                try {
+                  const res = await fetch(`${BACKEND_URL}/api/analyze`, {
+                    method:"POST", headers:{"Content-Type":"application/json",...(getToken()?{"Authorization":`Bearer ${getToken()}`}:{})},
+                    body: JSON.stringify({ model:"claude-haiku-4-5-20251001", max_tokens:300,
+                      system:`Analista B2B. Ejecuta 1 búsqueda: "[empresa] materias primas acero cobre aluminio maiz petroleo contratos USD tasas variables". Responde SOLO con JSON: {"commodity_exposure":false,"detalle_commodity":null}`,
+                      tools:[{type:"web_search_20250305",name:"web_search"}],
+                      messages:[{role:"user",content:`¿Opera "${n}" con commodities o contratos en USD/tasas variables?`}]
+                    })
+                  });
+                  const d = await res.json();
+                  const txt = (d.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("");
+                  const m = txt.match(/\{[\s\S]*\}/);
+                  if(m){ const p=JSON.parse(m[0]); alert(p.commodity_exposure ? `🛡️ Exposición detectada:\n${p.detalle_commodity}` : "Sin exposición a commodities detectada."); }
+                } catch(e){ alert("Error: "+e.message); }
+              }} className="flex-1 px-3 py-2 text-xs border border-purple-500/30 hover:bg-purple-500/10 rounded-xl text-purple-400 hover:text-purple-300 transition-all">🛡️ Commodities</button>
               <button onClick={()=>{setModal(modalInforme);setModalInforme(null);}}
                 className="flex-1 px-3 py-2 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl transition-all">Editar</button>
             </div>
@@ -2961,13 +2983,15 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
   const [historial, setHistorial] = useState([]);
   const [modalResultado, setModalResultado] = useState(null);
 
+  const [modoIA, setModoIA] = useState("completo");
+
   const analizar = async (nombre) => {
     const n = (nombre || input).trim();
     if (!n) return;
     setInput(n);
     setLoading(true); setError(""); setResultado(null);
     try {
-      const data = await analizarEmpresaIA(n);
+      const data = modoIA === "rapido" ? await analizarEmpresaIARapido(n) : await analizarEmpresaIA(n);
       const r = {...data, empresa: n, ts: Date.now()};
       setResultado(r);
       setHistorial(p=>[r,...p.slice(0,19)]);
@@ -3031,10 +3055,21 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
             className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white text-sm placeholder-zinc-600 focus:outline-none focus:border-amber-500 disabled:opacity-50"/>
           <button onClick={()=>analizar()} disabled={loading||!input.trim()}
             className="px-6 py-3 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black font-bold text-sm rounded-xl transition-all whitespace-nowrap">
-            {loading?"Analizando...":"Analizar →"}
+            {loading?"Analizando...":(modoIA==="rapido"?"⚡ Analizar":"🔬 Analizar")}
           </button>
         </div>
-        <p className="text-xs text-zinc-700 mt-3">💡 Usa la razón social oficial para mejores resultados</p>
+        <div className="flex items-center gap-3 mt-3">
+          <span className="text-xs text-zinc-600">Modo:</span>
+          <div className="flex rounded-xl overflow-hidden border border-zinc-700">
+            <button onClick={()=>setModoIA("completo")} className={"px-3 py-1.5 text-xs font-medium transition-all " + (modoIA==="completo" ? "bg-purple-500/20 text-purple-300 border-r border-zinc-700" : "text-zinc-500 hover:text-zinc-300 border-r border-zinc-700")}>
+              🔬 Completo ~$0.12
+            </button>
+            <button onClick={()=>setModoIA("rapido")} className={"px-3 py-1.5 text-xs font-medium transition-all " + (modoIA==="rapido" ? "bg-amber-500/20 text-amber-300" : "text-zinc-500 hover:text-zinc-300")}>
+              ⚡ Rápido ~$0.04
+            </button>
+          </div>
+          <span className="text-xs text-zinc-700">💡 Razón social oficial</span>
+        </div>
       </div>
 
       {loading && (
