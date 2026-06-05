@@ -160,17 +160,25 @@ function limpiarCites(texto) {
   return texto.replace(/<cite[^>]*>|<\/cite>/g, "").trim();
 }
 
-// B0 separado
+// B0 separado — verificación de riesgo legal independiente
 async function verificarRiesgoLegal(nombre) {
+  // Normalizar: Title Case para mejorar resultados de búsqueda web
+  const nombreNorm = nombre.toLowerCase().replace(/\w/g, c => c.toUpperCase());
   const headers = { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) };
   const res = await fetch(`${BACKEND_URL}/api/analyze`, {
     method: "POST", headers,
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
       max_tokens: 200,
-      system: `Eres un verificador de riesgo legal en México. Ejecuta 2 búsquedas: 1) Busca el nombre exacto de la empresa - los resultados del SAT/DOF aparecen solos si está en lista 69-B. 2) "[empresa] fraude OFAC sanciones sentencia". Responde SOLO con JSON: {"riesgo_legal": false, "motivo_riesgo": null}. riesgo_legal=true SOLO si aparece en sat.gob.mx/dof.gob.mx como empresa 69-B/EFOS o en lista OFAC o sentencia judicial por fraude.`,
+      system: `Eres un verificador de riesgo legal empresarial en México. Tu ÚNICA tarea es determinar si la empresa aparece en listas negras o tiene problemas legales graves.
+Ejecuta exactamente 2 búsquedas:
+1. Busca el nombre exacto de la empresa tal como aparece — los resultados del SAT (sat.gob.mx) y DOF (dof.gob.mx) aparecen solos si la empresa está en lista 69-B.
+2. "[empresa] fraude OFAC sanciones sentencia"
+Responde SOLO con JSON sin markdown: {"riesgo_legal": false, "motivo_riesgo": null}
+riesgo_legal=true ÚNICAMENTE si encuentras la empresa en: sat.gob.mx o dof.gob.mx como empresa 69-B/EFOS, lista OFAC, o sentencia judicial confirmada por fraude.
+Si los resultados son menciones genéricas o no hay coincidencia exacta: riesgo_legal=false.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
-      messages: [{ role: "user", content: 'Verifica riesgo legal de la empresa: "' + nombre + '"' }],
+      messages: [{ role: "user", content: 'Verifica riesgo legal de: "' + nombreNorm + '"' }],
     }),
   });
   if (!res.ok) return { riesgo_legal: false, motivo_riesgo: null };
@@ -333,7 +341,7 @@ señal_crecimiento=true si encuentras expansión o nueva inversión reciente.
 
 B7 — Dolor activo (condicional): solo si score preliminar ≥60.
 Busca: "[empresa] vacante tesoreria comercio exterior"
-dolor_activo=true si hay vacante activa de tesorería o comercio exterior.
+dolor_activo=true si hay vacante activa.
 
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
