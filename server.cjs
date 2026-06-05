@@ -467,6 +467,63 @@ app.patch('/api/sesiones-analisis/:id/guardado', async (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
+// ── B0: Verificación de riesgo legal SAT 69-B / OFAC ──
+// Llamada independiente al modelo con prompt ultra-enfocado de 1 búsqueda
+app.post('/api/verificar-riesgo', (req, res) => {
+  const { nombre } = req.body || {};
+  if (!nombre) return res.status(400).json({ error: 'nombre requerido' });
+
+  // Normalizar a Title Case para mejorar resultados de búsqueda
+  const nombreNorm = nombre.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+
+  const payload = {
+    model: 'claude-haiku-4-5-20251001',
+    max_tokens: 150,
+    system: `Eres un verificador de riesgo legal. Haz UNA sola búsqueda con el nombre exacto que te den. Analiza si aparece en sat.gob.mx o dof.gob.mx como empresa en lista 69-B/EFOS, o en listas OFAC. Responde ÚNICAMENTE con JSON: {"riesgo_legal":false,"motivo_riesgo":null}. riesgo_legal=true SOLO si el nombre aparece EXACTAMENTE en sat.gob.mx, dof.gob.mx o OFAC como empresa de facturas simuladas o sancionada. Coincidencias parciales o menciones genéricas = false.`,
+    tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+    messages: [{ role: 'user', content: `Verifica lista negra: "${nombreNorm}"` }],
+  };
+
+  const body = JSON.stringify(payload);
+  const options = {
+    hostname: 'api.anthropic.com',
+    path: '/v1/messages',
+    method: 'POST',
+    headers: {
+      'Content-Type':      'application/json',
+      'x-api-key':         API_KEY,
+      'anthropic-version': '2023-06-01',
+      'anthropic-beta':    'web-search-2025-03-05',
+      'Content-Length':    Buffer.byteLength(body),
+    },
+  };
+
+  const apiReq = https.request(options, (apiRes) => {
+    let data = '';
+    apiRes.on('data', chunk => data += chunk);
+    apiRes.on('end', () => {
+      try {
+        const parsed = JSON.parse(data);
+        const txt = (parsed.content || []).filter(b => b.type === 'text').map(b => b.text || '').join('');
+        const m = txt.match(/\{[\s\S]*\}/);
+        if (!m) return res.json({ riesgo_legal: false, motivo_riesgo: null });
+        try {
+          const r = JSON.parse(m[0]);
+          res.json({ riesgo_legal: !!r.riesgo_legal, motivo_riesgo: r.motivo_riesgo || null });
+        } catch {
+          res.json({ riesgo_legal: false, motivo_riesgo: null });
+        }
+      } catch (e) {
+        res.json({ riesgo_legal: false, motivo_riesgo: null });
+      }
+    });
+  });
+
+  apiReq.on('error', () => res.json({ riesgo_legal: false, motivo_riesgo: null }));
+  apiReq.write(body);
+  apiReq.end();
+});
+
 // ── Proxy hacia Anthropic ──
 app.post('/api/analyze', (req, res) => {
   const body = JSON.stringify(req.body);

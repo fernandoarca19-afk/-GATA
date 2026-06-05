@@ -160,8 +160,36 @@ function limpiarCites(texto) {
   return texto.replace(/<cite[^>]*>|<\/cite>/g, "").trim();
 }
 
+// ── B0: Verificación SAT 69-B via endpoint dedicado (sin costo de tokens del análisis) ──
+async function verificarRiesgoLegal(nombre) {
+  const nombreNorm = nombre.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/verificar-riesgo`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(getToken() ? { 'Authorization': `Bearer ${getToken()}` } : {}) },
+      body: JSON.stringify({ nombre: nombreNorm }),
+    });
+    if (!res.ok) return { riesgo_legal: false, motivo_riesgo: null };
+    const data = await res.json();
+    return { riesgo_legal: !!data.riesgo_legal, motivo_riesgo: data.motivo_riesgo || null };
+  } catch {
+    return { riesgo_legal: false, motivo_riesgo: null };
+  }
+}
+
 async function analizarEmpresaIARapido(nombre) {
   const headers = { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) };
+  // B0 independiente — endpoint dedicado, sin costo de tokens del análisis FX
+  const riesgo = await verificarRiesgoLegal(nombre);
+  if (riesgo.riesgo_legal) {
+    return { score:0, resumen: riesgo.motivo_riesgo || "Empresa en lista negra SAT 69-B u OFAC.",
+      perfil_fx:"outbound", fx_nivel:"bajo", fx_probabilidad:0, estatus_sugerido:"descartado",
+      cargo_objetivo:"", opener:"", señales:{operaciones_internacionales:0,volumen_estimado:0,sector_favorable:0,tamaño_empresa:0},
+      indicios_positivos:[], indicios_negativos:[riesgo.motivo_riesgo||"Riesgo legal confirmado"],
+      sectores:[], paises:["México"], recomendacion:"DESCARTADO — Riesgo Legal Crítico",
+      fx_justificacion:"", fx_volumen_estimado:null, modo:"rapido",
+      riesgo_legal:true, motivo_riesgo:riesgo.motivo_riesgo };
+  }
   const prompt = `Evalúa rápido si "${nombre}" tiene potencial FX para fintech de divisas USD/MXN.
 Solo ejecuta B1 (web oficial) y B2 (importaciones/exportaciones). Nada más.
 
@@ -195,11 +223,9 @@ Si riesgo_legal=true → score=0, estatus_sugerido="descartado", resumen debe de
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
       max_tokens: 500,
-      system: `Analista B2B fintech divisas. Ejecuta búsquedas en orden:
-B0 — Riesgo legal (SIEMPRE PRIMERO): "[empresa] SAT 69-B facturas falsas" → "[empresa] fraude estafa demanda OFAC sanciones"
-Si encuentras que la empresa está en lista negra SAT 69-B, OFAC, sentencia de fraude o estafa confirmada: devuelve riesgo_legal=true y motivo_riesgo con el hallazgo. No hagas más búsquedas.
+      system: `Analista B2B fintech divisas. Ejecuta:
 B2 — Operaciones FX: "[empresa] importaciones exportaciones clientes internacionales Mexico"
-B3 — Ingresos divisas (condicional): solo si B2 no aclaró si la empresa cobra o paga en USD. Busca: "[empresa] ingresos USD exportacion clientes internacionales"
+B3 — Ingresos divisas (condicional): solo si B2 no aclaró si cobra o paga en USD. Busca: "[empresa] ingresos USD exportacion clientes internacionales"
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
       messages: [{ role: "user", content: prompt }],
@@ -237,6 +263,18 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
 }
 
 async function analizarEmpresaIA(nombre) {
+  // B0 independiente — endpoint dedicado
+  const riesgoC = await verificarRiesgoLegal(nombre);
+  if (riesgoC.riesgo_legal) {
+    return { score:0, resumen: riesgoC.motivo_riesgo || "Empresa en lista negra SAT 69-B u OFAC.",
+      señales:{operaciones_internacionales:0,volumen_estimado:0,sector_favorable:0,tamaño_empresa:0},
+      indicios_positivos:[], indicios_negativos:[riesgoC.motivo_riesgo||"Riesgo legal confirmado"],
+      sectores:[], paises:["México"], recomendacion:"DESCARTADO — Riesgo Legal Crítico",
+      estatus_sugerido:"descartado", cargo_objetivo:"", opener:"", website:null,
+      perfil_fx:"outbound", fx_nivel:"bajo", fx_probabilidad:0,
+      fx_justificacion:"", fx_volumen_estimado:null,
+      riesgo_legal:true, motivo_riesgo:riesgoC.motivo_riesgo };
+  }
   const prompt = `Evalúa si "${nombre}" es buen prospecto B2B para fintech de divisas USD/MXN.
 
 Responde SOLO con este JSON válido (sin markdown, sin texto extra, reemplaza los valores de ejemplo):
@@ -279,12 +317,8 @@ REGLA ABSOLUTA DE VOLUMEN:
     headers: { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) },
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 480,
+      max_tokens: 700,
       system: `Analista B2B fintech mexicana de divisas (Xending Global Payments). Ejecuta estas búsquedas en orden:
-
-B0 — Riesgo legal (SIEMPRE PRIMERO, obligatoria): "[empresa] SAT 69-B facturas falsas" → "[empresa] fraude estafa demanda OFAC sanciones"
-Si encuentras evidencia de: lista negra SAT artículo 69-B, sanciones OFAC, sentencia judicial por fraude o estafa, empresa en quiebra/liquidación forzada: devuelve riesgo_legal=true y motivo_riesgo describiendo el hallazgo con fuente. Detén el análisis y no ejecutes más búsquedas.
-Si no hay hallazgos de riesgo → riesgo_legal=false, continúa con B2.
 
 B2 — Operaciones FX (obligatoria): "[empresa] importaciones exportaciones clientes internacionales México"
 Extrae: volumen, países, IMMEX, si cobra en USD, si exporta.
@@ -294,7 +328,7 @@ Busca: "[empresa] ingresos USD exportación clientes internacionales"
 
 B4 — Veritrade (condicional): solo si B2/B3 no encontraron volumen verificable.
 Busca: "site:veritradecorp.com [empresa]" o "[empresa] veritrade importaciones exportaciones México"
-Si encuentras datos de volumen, países o frecuencia de operaciones, úsalos en fx_volumen_estimado. Si no hay datos públicos accesibles, deja fx_volumen_estimado en null.
+Si encuentras datos de volumen úsalos en fx_volumen_estimado. Si no hay datos, deja null.
 
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
