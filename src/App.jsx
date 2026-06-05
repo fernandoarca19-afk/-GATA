@@ -198,8 +198,8 @@ Si riesgo_legal=true → score=0, estatus_sugerido="descartado", resumen debe de
       system: `Analista B2B fintech divisas. Ejecuta búsquedas en orden:
 B0 — Riesgo legal (SIEMPRE PRIMERO): "[empresa] SAT 69-B facturas falsas" → "[empresa] fraude estafa demanda OFAC sanciones"
 Si encuentras que la empresa está en lista negra SAT 69-B, OFAC, sentencia de fraude o estafa confirmada: devuelve riesgo_legal=true y motivo_riesgo con el hallazgo. No hagas más búsquedas.
-B1 — Web oficial: "[empresa] sitio oficial" → "[empresa] Mexico empresa"
 B2 — Operaciones FX: "[empresa] importaciones exportaciones clientes internacionales Mexico"
+B3 — Ingresos divisas (condicional): solo si B2 no aclaró si la empresa cobra o paga en USD. Busca: "[empresa] ingresos USD exportacion clientes internacionales"
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
       messages: [{ role: "user", content: prompt }],
@@ -212,10 +212,8 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
     if (res.status === 402 || msg.toLowerCase().includes("credit")) throw new Error("💳 Saldo insuficiente en Anthropic");
     throw new Error(msg || `Error HTTP ${res.status}`);
   }
-  const textBlocks = (data.content || []).filter(b => b.type === "text" && b.text?.includes("{"));
-  const textBlock = textBlocks[textBlocks.length - 1];
-  if (!textBlock) throw new Error("Sin respuesta del modelo");
-  const rawText = textBlock.text.replace(/```json|```/g, "").trim();
+  const allTextR = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text||"").join("\n");
+  const rawText = allTextR.replace(/```json|```/g,"").trim();
   const match = rawText.match(/\{[\s\S]*\}/);
   if (!match) throw new Error("JSON inválido");
   let parsed;
@@ -281,15 +279,12 @@ REGLA ABSOLUTA DE VOLUMEN:
     headers: { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) },
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 700,
+      max_tokens: 480,
       system: `Analista B2B fintech mexicana de divisas (Xending Global Payments). Ejecuta estas búsquedas en orden:
 
 B0 — Riesgo legal (SIEMPRE PRIMERO, obligatoria): "[empresa] SAT 69-B facturas falsas" → "[empresa] fraude estafa demanda OFAC sanciones"
 Si encuentras evidencia de: lista negra SAT artículo 69-B, sanciones OFAC, sentencia judicial por fraude o estafa, empresa en quiebra/liquidación forzada: devuelve riesgo_legal=true y motivo_riesgo describiendo el hallazgo con fuente. Detén el análisis y no ejecutes más búsquedas.
-Si no hay hallazgos de riesgo → riesgo_legal=false, continúa con B1.
-
-B1 — Web oficial (hasta 3 intentos): "[empresa] sitio oficial" → "[empresa] pagina web México" → "[empresa] empresa".
-website = URL completa sin linkedin/facebook/directorios, o null si no existe.
+Si no hay hallazgos de riesgo → riesgo_legal=false, continúa con B2.
 
 B2 — Operaciones FX (obligatoria): "[empresa] importaciones exportaciones clientes internacionales México"
 Extrae: volumen, países, IMMEX, si cobra en USD, si exporta.
