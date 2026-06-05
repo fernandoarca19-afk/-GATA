@@ -213,13 +213,14 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
     if (res.status === 402 || msg.toLowerCase().includes("credit")) throw new Error("💳 Saldo insuficiente en Anthropic");
     throw new Error(msg || `Error HTTP ${res.status}`);
   }
-  const textBlocks = (data.content || []).filter(b => b.type === "text" && b.text?.includes("{"));
-  const textBlock = textBlocks[textBlocks.length - 1];
-  if (!textBlock) throw new Error("Sin respuesta del modelo");
-  const rawText = textBlock.text.replace(/```json|```/g, "").trim();
-  const match = rawText.match(/\{[\s\S]*\}/);
-  if (!match) throw new Error("JSON inválido — intenta de nuevo");
-  // Limpiar caracteres que rompen JSON
+  // Buscar el bloque de texto que contenga el JSON más completo (score + resumen)
+  const allText = (data.content || [])
+    .filter(b => b.type === "text")
+    .map(b => b.text || "")
+    .join("\n");
+  const rawText = allText.replace(/```json|```/g, "").trim();
+  const match = rawText.match(/\{[\s\S]*"score"[\s\S]*\}/);
+  if (!match) throw new Error("Sin respuesta JSON del modelo — intenta de nuevo");
   let jsonStr = match[0].replace(/\r/g, " ").replace(/\t/g, " ");
   let parsed;
   try {
@@ -362,18 +363,13 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
     if (status === 529 || status >= 500) throw new Error("🔧 Error del servidor Anthropic — intenta de nuevo en unos minutos");
     throw new Error(msg || `Error HTTP ${status}`);
   }
-  // Con web_search la IA emite varios bloques text; el JSON final está en el ÚLTIMO con "{"
-  const textBlocks = (data.content || []).filter(b => b.type === "text" && b.text?.includes("{"));
-  const textBlock = textBlocks[textBlocks.length - 1];
-  if (!textBlock) throw new Error("Sin respuesta JSON del modelo — intenta de nuevo");
-  const rawText = textBlock.text.replace(/```json|```/g,"").trim();
-  const match = rawText.match(/\{[\s\S]*\}/);
-  if (!match) throw new Error("JSON inválido — intenta de nuevo");
-  // Limpiar caracteres que rompen JSON: saltos de línea dentro de strings, comillas no escapadas
-  let jsonStr = match[0]
-    .replace(/([^\\])"([^":\n,{}\[\]]*)\n([^"]*)"(?=\s*[,}])/g, '$1"$2 $3"')
-    .replace(/\r/g, " ")
-    .replace(/\t/g, " ");
+  // Concatenar todos los bloques de texto para encontrar el JSON aunque esté en bloque intermedio
+  const allTextC = (data.content || []).filter(b => b.type === "text").map(b => b.text || "").join("\n");
+  const rawText = allTextC.replace(/```json|```/g,"").trim();
+  const match = rawText.match(/\{[\s\S]*"score"[\s\S]*\}/);
+  if (!match) throw new Error("Sin respuesta JSON del modelo — intenta de nuevo");
+  // Limpiar caracteres que rompen JSON
+  let jsonStr = match[0].replace(/\r/g, " ").replace(/\t/g, " ");
   let parsed;
   try {
     parsed = JSON.parse(jsonStr);
