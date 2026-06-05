@@ -219,14 +219,8 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   const rawText = textBlock.text.replace(/```json|```/g, "").trim();
   const match = rawText.match(/\{[\s\S]*\}/);
   if (!match) throw new Error("JSON inválido — intenta de nuevo");
-  // Limpiar saltos de línea y tabs dentro de strings
-  let jsonStr = match[0]
-    .replace(/([^\])"([^":
-,{}\[\]]*?)
-([^"]*?)"(?=\s*[,}])/g, '" "')
-    .replace(/
-/g, " ")
-    .replace(/	/g, " ");
+  // Limpiar caracteres que rompen JSON
+  let jsonStr = match[0].replace(/\r/g, " ").replace(/\t/g, " ");
   let parsed;
   try {
     parsed = JSON.parse(jsonStr);
