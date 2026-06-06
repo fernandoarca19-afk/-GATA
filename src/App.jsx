@@ -2872,8 +2872,8 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
               )}
 
               {/* Badge señal de crecimiento */}
-          {r.señal_crecimiento && (
-            <div className="mx-6 mt-3 mb-0 px-3 py-2 rounded-xl border flex items-center gap-2" style={{background:"rgba(34,197,94,0.08)",borderColor:"rgba(34,197,94,0.25)"}}>
+          {modalInforme.analisis?.señal_crecimiento && (
+            <div className="px-3 py-2 rounded-xl border flex items-center gap-2" style={{background:"rgba(34,197,94,0.08)",borderColor:"rgba(34,197,94,0.25)"}}>
               <span className="text-sm">📈</span>
               <span className="text-xs text-green-400 font-medium">Señal de crecimiento reciente verificada</span>
             </div>
