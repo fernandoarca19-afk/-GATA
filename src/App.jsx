@@ -258,10 +258,14 @@ Responde SOLO con este JSON válido (sin markdown, sin texto extra, reemplaza lo
   "fx_justificacion": "justificación del perfil FX en 1-2 oraciones",
   "fx_volumen_estimado": null,
   "riesgo_legal": false,
-  "motivo_riesgo": null
+  "motivo_riesgo": null,
+  "señal_crecimiento": false,
+  "cargo_objetivo": "Director de Finanzas"
 }
 
 Si riesgo_legal=true → score=0, estatus_sugerido="descartado", resumen debe describir el riesgo encontrado con fuente. No incluyas datos FX.
+Si señal_crecimiento=true → agregar señal positiva en indicios_positivos.
+cargo_objetivo: si B5 encontró nombre real del responsable financiero, úsalo (ej: "Lic. Martínez, CFO"). Si no, usa el cargo genérico más apropiado.
 
 PERFIL FX — clasifica por FUENTE DE INGRESOS, no solo por pagos:
 - inbound: cobra en USD (exporta, clientes internacionales, contratos USD, maquiladora, ingeniería EPC)
@@ -279,7 +283,7 @@ REGLA ABSOLUTA DE VOLUMEN:
     headers: { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) },
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 480,
+      max_tokens: 550,
       system: `Analista B2B fintech mexicana de divisas (Xending Global Payments). Ejecuta estas búsquedas en orden:
 
 B0 — Riesgo legal (SIEMPRE PRIMERO, obligatoria): "[empresa] SAT 69-B facturas falsas" → "[empresa] fraude estafa demanda OFAC sanciones"
@@ -294,7 +298,15 @@ Busca: "[empresa] ingresos USD exportación clientes internacionales"
 
 B4 — Veritrade (condicional): solo si B2/B3 no encontraron volumen verificable.
 Busca: "site:veritradecorp.com [empresa]" o "[empresa] veritrade importaciones exportaciones México"
-Si encuentras datos de volumen, países o frecuencia de operaciones, úsalos en fx_volumen_estimado. Si no hay datos públicos accesibles, deja fx_volumen_estimado en null.
+Si encuentras datos de volumen, países o frecuencia úsalos en fx_volumen_estimado. Si no hay datos, deja null.
+
+B5 — Tomador de decisión (condicional): solo si score preliminar ≥60.
+Busca: "[empresa] director finanzas CFO tesorero"
+Extrae el nombre real del responsable financiero si aparece públicamente. Guárdalo en cargo_objetivo.
+
+B6 — Señal de crecimiento (condicional): solo si score preliminar ≥60.
+Busca: "[empresa] expansión nueva planta inversión 2024 2025"
+señal_crecimiento=true si encuentras expansión, nueva inversión o apertura reciente verificable.
 
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
@@ -311,11 +323,9 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
     if (status === 529 || status >= 500) throw new Error("🔧 Error del servidor Anthropic — intenta de nuevo en unos minutos");
     throw new Error(msg || `Error HTTP ${status}`);
   }
-  // Con web_search la IA emite varios bloques text; el JSON final está en el ÚLTIMO con "{"
-  const textBlocks = (data.content || []).filter(b => b.type === "text" && b.text?.includes("{"));
-  const textBlock = textBlocks[textBlocks.length - 1];
-  if (!textBlock) throw new Error("Sin respuesta JSON del modelo — intenta de nuevo");
-  const rawText = textBlock.text.replace(/```json|```/g,"").trim();
+  // Concatenar todos los bloques de texto para encontrar el JSON aunque esté en bloque intermedio
+  const allTextC = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text||"").join("\n");
+  const rawText = allTextC.replace(/```json|```/g,"").trim();
   const match = rawText.match(/\{[\s\S]*\}/);
   if (!match) throw new Error("JSON inválido — intenta de nuevo");
   // Limpiar caracteres que rompen JSON: saltos de línea dentro de strings, comillas no escapadas
@@ -365,6 +375,10 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   if (parsed.indicios_negativos) parsed.indicios_negativos = parsed.indicios_negativos.map(limpiarCites);
   if (parsed.resumen) parsed.resumen = limpiarCites(parsed.resumen);
   if (parsed.opener) parsed.opener = limpiarCites(parsed.opener);
+  // Agregar badge señal_crecimiento si viene true
+  if (parsed.señal_crecimiento && parsed.indicios_positivos && !parsed.indicios_positivos.some(i => i.includes("Crecimiento"))) {
+    parsed.indicios_positivos.unshift("📈 Señal de crecimiento reciente verificada");
+  }
   return parsed;
 }
 
@@ -2833,7 +2847,14 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 </div>
               )}
 
-              {/* Estrategia de contacto */}
+              {/* Badge señal de crecimiento */}
+          {r.señal_crecimiento && (
+            <div className="mx-6 mt-3 mb-0 px-3 py-2 rounded-xl border flex items-center gap-2" style={{background:"rgba(34,197,94,0.08)",borderColor:"rgba(34,197,94,0.25)"}}>
+              <span className="text-sm">📈</span>
+              <span className="text-xs text-green-400 font-medium">Señal de crecimiento reciente verificada</span>
+            </div>
+          )}
+          {/* Estrategia de contacto */}
               {(modalInforme.analisis?.cargo_objetivo || modalInforme.analisis?.opener) && (
                 <div>
                   <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2">🎯 Estrategia de contacto</div>
