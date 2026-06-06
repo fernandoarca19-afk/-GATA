@@ -408,8 +408,8 @@ function ScorePill({ score }) {
   if (score === null || score === undefined) return <span className="text-xs text-zinc-700">—</span>;
   const l = SCORE_LEVEL(score);
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border"
-      style={{ background: l.color + "18", borderColor: l.color + "40", color: l.color }}>
+    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-bold border"
+      style={{ background: l.color + "18", borderColor: l.color + "40", color: l.color, fontSize:"10px" }}>
       {l.emoji} {score}
     </span>
   );
@@ -1476,6 +1476,41 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
       {/* Tipo de cambio en tiempo real */}
       <WidgetFX />
 
+      {/* Kanban resumen */}
+      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider">📋 Pipeline — Vista rápida</h2>
+          <button onClick={()=>setVista("crm")} className="text-xs text-amber-500 hover:text-amber-400 transition-colors">Ver CRM →</button>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {["caliente","frio","contactado","descartado"].map(col=>{
+            const cfg = ESTATUS_CFG[col];
+            const items = empresas.filter(e=>e.estatus===col);
+            return (
+              <div key={col} className="bg-zinc-800/40 border border-zinc-700/40 rounded-xl overflow-hidden">
+                <div className="px-3 py-2 border-b border-zinc-700/40 flex items-center justify-between">
+                  <span className="text-xs font-semibold" style={{color:cfg.text}}>{cfg.emoji} {cfg.label}</span>
+                  <span className="text-xs text-zinc-600 bg-zinc-800 px-1.5 py-0.5 rounded">{items.length}</span>
+                </div>
+                <div className="p-2 space-y-1.5 max-h-48 overflow-y-auto">
+                  {items.slice(0,6).map(e=>(
+                    <div key={e.id} className="bg-zinc-800/60 border border-zinc-700/30 rounded-lg px-2.5 py-1.5">
+                      <div className="text-xs font-medium text-white truncate leading-snug">{e.nombre}</div>
+                      <div className="flex items-center gap-1.5 mt-1">
+                        {e.score!==null&&<ScorePill score={e.score}/>}
+                        {e.veritrade&&<span className="text-xs text-emerald-600">✅</span>}
+                      </div>
+                    </div>
+                  ))}
+                  {items.length===0&&<div className="text-xs text-zinc-700 text-center py-4">Vacío</div>}
+                  {items.length>6&&<div className="text-xs text-zinc-600 text-center py-1">+{items.length-6} más</div>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Sesión de análisis */}
       <SesionAnalisis />
 
@@ -2528,16 +2563,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                           <ScorePill score={e.score}/>
                         </button>
                       ) : (
-                        <div className="flex gap-1.5">
-                          <button onClick={()=>onAbrirIA(e.nombre)} title="Análisis completo" className="text-xs text-zinc-700 hover:text-purple-400 transition-colors">🔬</button>
-                          <button title="Análisis rápido" className="text-xs text-zinc-700 hover:text-amber-400 transition-colors" onClick={async()=>{
-                            try {
-                              const d = await analizarEmpresaIARapido(e.nombre);
-                              setEmpresas(prev=>prev.map(x=>x.id===e.id?{...x,score:d.score,estatus:d.estatus_sugerido||x.estatus,analisis:{...d}}:x));
-                              apiFetch("/api/empresas/"+e.id,{method:"PUT",body:{score:d.score,estatus:d.estatus_sugerido||e.estatus,analisis:{...d}}}).catch(()=>{});
-                            } catch(err){alert(err.message);}
-                          }}>⚡</button>
-                        </div>
+                        <span className="text-xs text-zinc-700">—</span>
                       )}
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell">
