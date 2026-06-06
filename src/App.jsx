@@ -5112,7 +5112,7 @@ function LoginScreen({ onLogin }) {
     <div className="min-h-screen bg-zinc-950 flex items-center justify-center p-4" style={{fontFamily:"'DM Sans',system-ui,sans-serif"}}>
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-black font-black text-2xl shadow-2xl shadow-amber-500/30 mx-auto mb-4">Á</div>
+          <img src="/xending.jpeg" alt="Xending" className="w-16 h-16 rounded-2xl object-contain mx-auto mb-4 shadow-2xl" />
           <h1 className="text-2xl font-black text-white tracking-tight">Ágata CRM</h1>
           <p className="text-zinc-500 text-sm mt-1">Xending Global Payments</p>
         </div>
@@ -5375,7 +5375,7 @@ export default function App() {
       <div className="fixed left-0 top-0 h-full w-56 bg-zinc-900 border-r border-zinc-800/60 z-20 flex flex-col hidden lg:flex">
         <div className="px-5 py-5 border-b border-zinc-800/60">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-black font-black text-sm shadow-lg shadow-amber-500/20">Á</div>
+            <img src="/xending.jpeg" alt="Xending" className="w-9 h-9 rounded-xl object-contain shadow-lg" />
             <div>
               <div className="text-white font-bold text-sm leading-tight">Ágata CRM</div>
               <div className="text-zinc-500 text-xs mt-0.5">by Xending</div>
