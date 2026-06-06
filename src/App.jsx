@@ -1048,6 +1048,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
       const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
       const manana = new Date(hoy); manana.setDate(hoy.getDate() + 1);
       const pasadoManana = new Date(hoy); pasadoManana.setDate(hoy.getDate() + 2);
+      const proximos7 = new Date(hoy); proximos7.setDate(hoy.getDate() + 7);
       const hace7 = new Date(hoy); hace7.setDate(hoy.getDate() - 7);
       const items = [];
 
@@ -1059,6 +1060,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
         if (f < hoy)       items.push({ tipo: "vencido", empresa, interaccion: i, fecha: f });
         else if (f < manana) items.push({ tipo: "hoy",    empresa, interaccion: i, fecha: f });
         else if (f < pasadoManana) items.push({ tipo: "manana", empresa, interaccion: i, fecha: f });
+        else if (f < proximos7) items.push({ tipo: "proximos", empresa, interaccion: i, fecha: f });
       });
 
       // ── Sin contacto: excluir empresas con recordatorio futuro pendiente ──
@@ -1084,7 +1086,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
       // Calcular urgencia para cada item
       items.forEach(p => { p.urgencia = calcularUrgencia(p); });
       // Ordenar: tipo primero (vencido→hoy→mañana→sin_contacto), urgencia como desempate dentro del mismo tipo
-      const tipoPeso = { vencido: 0, hoy: 1, manana: 2, sin_contacto: 3 };
+      const tipoPeso = { vencido: 0, hoy: 1, manana: 2, proximos: 3, sin_contacto: 4 };
       items.sort((a, b) => {
         const tp = (tipoPeso[a.tipo] ?? 9) - (tipoPeso[b.tipo] ?? 9);
         if (tp !== 0) return tp;
@@ -1111,6 +1113,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
     vencido:     { label: "Vencido",              color: "#E24B4A", bg: "rgba(226,75,74,0.1)",   border: "rgba(226,75,74,0.3)",   emoji: "⚠️" },
     hoy:         { label: "Hoy",                  color: "#f59e0b", bg: "rgba(245,158,11,0.1)",  border: "rgba(245,158,11,0.3)",  emoji: "⏰" },
     manana:      { label: "Mañana",               color: "#378ADD", bg: "rgba(55,138,221,0.1)",  border: "rgba(55,138,221,0.3)",  emoji: "📅" },
+    proximos:    { label: "Próximos 7 días",       color: "#639922", bg: "rgba(99,153,34,0.1)",   border: "rgba(99,153,34,0.3)",   emoji: "🗓️" },
     sin_contacto:{ label: "+7 días sin contacto", color: "#888780", bg: "rgba(136,135,128,0.1)", border: "rgba(136,135,128,0.3)", emoji: "💤" },
   };
 
@@ -1164,6 +1167,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
               {contadores.vencidos > 0     && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(226,75,74,0.15)",color:"#E24B4A"}}>⚠️ {contadores.vencidos} vencido{contadores.vencidos>1?"s":""}</span>}
               {contadores.hoy_ > 0         && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(245,158,11,0.15)",color:"#f59e0b"}}>⏰ {contadores.hoy_} hoy</span>}
               {contadores.manana_ > 0      && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(55,138,221,0.15)",color:"#378ADD"}}>📅 {contadores.manana_} mañana</span>}
+          {(contadores.proximos||0) > 0 && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(99,153,34,0.15)",color:"#639922"}}>🗓️ {contadores.proximos} próximos</span>}
               {contadores.sinContacto_ > 0 && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(136,135,128,0.15)",color:"#888780"}}>💤 {contadores.sinContacto_} sin contacto</span>}
             </div>
           </div>
@@ -1678,7 +1682,8 @@ ${canal === "whatsapp" ? `Responde con JSON:
         }),
       });
       const data = await res.json();
-      const textBlock = (data.content || []).filter(b => b.type === "text").pop();
+      const allTxtMsg = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text||"").join("\n");
+      const textBlock = allTxtMsg ? { text: allTxtMsg } : null;
       if (textBlock) {
         const raw = textBlock.text.replace(/```json|```/g,"").trim();
         const match = raw.match(/\{[\s\S]*\}/);
