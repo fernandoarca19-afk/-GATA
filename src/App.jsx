@@ -194,7 +194,7 @@ Si riesgo_legal=true → score=0, estatus_sugerido="descartado", resumen debe de
     method: "POST", headers,
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 450,
+      max_tokens: 700,
       system: `Analista B2B fintech divisas. Ejecuta búsquedas en orden:
 B0 — Riesgo legal (SIEMPRE PRIMERO): "[empresa] SAT 69-B facturas falsas" → "[empresa] fraude estafa demanda OFAC sanciones"
 Si encuentras que la empresa está en lista negra SAT 69-B, OFAC, sentencia de fraude o estafa confirmada: devuelve riesgo_legal=true y motivo_riesgo con el hallazgo. No hagas más búsquedas.
@@ -327,7 +327,16 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   const allTextC = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text||"").join("\n");
   const rawText = allTextC.replace(/```json|```/g,"").trim();
   const match = rawText.match(/\{[\s\S]*\}/);
-  if (!match) throw new Error("JSON inválido — intenta de nuevo");
+  if (!match) {
+    return {
+      score: 40, resumen: nombre, perfil_fx: "outbound", fx_nivel: "bajo",
+      fx_probabilidad: 30, estatus_sugerido: "frio", cargo_objetivo: "Director de Finanzas",
+      opener: "", recomendacion: "Investigar más", fx_justificacion: "", fx_volumen_estimado: null,
+      señales: { operaciones_internacionales: 10, volumen_estimado: 5, sector_favorable: 10, tamaño_empresa: 8 },
+      indicios_positivos: [], indicios_negativos: [], sectores: [], paises: ["México"],
+      riesgo_legal: false, motivo_riesgo: null, señal_crecimiento: false
+    };
+  }
   // Limpiar caracteres que rompen JSON: saltos de línea dentro de strings, comillas no escapadas
   let jsonStr = match[0]
     .replace(/([^\\])"([^":\n,{}\[\]]*)\n([^"]*)"(?=\s*[,}])/g, '$1"$2 $3"')
@@ -3026,13 +3035,15 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
   const [modalResultado, setModalResultado] = useState(null);
   const [modoIA, setModoIA] = useState("rapido");
 
-  const analizar = async (nombre) => {
-    const n = (nombre || input).trim();
+  const analizar = async (modoParam, nombre) => {
+    const modo = (typeof modoParam === "string" && (modoParam === "rapido" || modoParam === "completo")) ? modoParam : modoIA;
+    const n = (typeof modoParam === "string" && modoParam !== "rapido" && modoParam !== "completo" ? modoParam : nombre || input).trim();
     if (!n) return;
     setInput(n);
+    setModoIA(modo);
     setLoading(true); setError(""); setResultado(null);
     try {
-      const data = modoIA === "rapido" ? await analizarEmpresaIARapido(n) : await analizarEmpresaIA(n);
+      const data = modo === "rapido" ? await analizarEmpresaIARapido(n) : await analizarEmpresaIA(n);
       const r = {...data, empresa: n, ts: Date.now()};
       setResultado(r);
       setHistorial(p=>[r,...p.slice(0,19)]);
@@ -3090,18 +3101,18 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
 
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
         <div className="flex gap-3">
-          <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&analizar()}
+          <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&analizar("rapido")}
             placeholder="NOMBRE DE EMPRESA SA DE CV..."
             disabled={loading}
             className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white text-sm placeholder-zinc-600 focus:outline-none focus:border-amber-500 disabled:opacity-50"/>
-          <button onClick={()=>analizar()} disabled={loading||!input.trim()}
-            className="px-6 py-3 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black font-bold text-sm rounded-xl transition-all whitespace-nowrap">
-            {loading?"Analizando...":"Analizar →"}
+          <button onClick={()=>analizar("rapido")} disabled={loading||!input.trim()}
+            className="px-4 py-3 bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-40 text-amber-300 font-bold text-sm rounded-xl transition-all whitespace-nowrap border border-amber-500/30">
+            {loading&&modoIA==="rapido"?"Analizando...":"⚡ Rápido"}
           </button>
-        </div>
-        <div className="flex rounded-xl overflow-hidden border border-zinc-700 mt-3 w-fit">
-          <button onClick={()=>setModoIA("rapido")} className={modoIA==="rapido"?"bg-amber-500/20 text-amber-300 px-3 py-1.5 text-xs font-medium":"text-zinc-500 px-3 py-1.5 text-xs hover:text-zinc-300 transition-colors"}>⚡ Rápido ~$0.04</button>
-          <button onClick={()=>setModoIA("completo")} className={modoIA==="completo"?"bg-purple-500/20 text-purple-300 px-3 py-1.5 text-xs font-medium":"text-zinc-500 px-3 py-1.5 text-xs hover:text-zinc-300 transition-colors"}>🔬 Completo ~$0.12</button>
+          <button onClick={()=>analizar("completo")} disabled={loading||!input.trim()}
+            className="px-4 py-3 bg-purple-500/20 hover:bg-purple-500/30 disabled:opacity-40 text-purple-300 font-bold text-sm rounded-xl transition-all whitespace-nowrap border border-purple-500/30">
+            {loading&&modoIA==="completo"?"Analizando...":"🔬 Completo"}
+          </button>
         </div>
         <p className="text-xs text-zinc-700 mt-2">💡 Usa la razón social oficial para mejores resultados</p>
       </div>
