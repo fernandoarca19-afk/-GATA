@@ -163,7 +163,7 @@ function limpiarCites(texto) {
 async function analizarEmpresaIARapido(nombre) {
   const headers = { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) };
   const prompt = `Evalúa rápido si "${nombre}" tiene potencial FX para fintech de divisas USD/MXN.
-Solo ejecuta B1 (web oficial) y B2 (importaciones/exportaciones). Nada más.
+Solo ejecuta B0 (riesgo legal), B2 (importaciones/exportaciones) y B3 si B2 no aclaró el perfil FX. Nada más.
 
 Responde SOLO con JSON válido:
 {
@@ -194,7 +194,7 @@ Si riesgo_legal=true → score=0, estatus_sugerido="descartado", resumen debe de
     method: "POST", headers,
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 500,
+      max_tokens: 450,
       system: `Analista B2B fintech divisas. Ejecuta búsquedas en orden:
 B0 — Riesgo legal (SIEMPRE PRIMERO): "[empresa] SAT 69-B facturas falsas" → "[empresa] fraude estafa demanda OFAC sanciones"
 Si encuentras que la empresa está en lista negra SAT 69-B, OFAC, sentencia de fraude o estafa confirmada: devuelve riesgo_legal=true y motivo_riesgo con el hallazgo. No hagas más búsquedas.
@@ -2519,7 +2519,16 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                           <ScorePill score={e.score}/>
                         </button>
                       ) : (
-                        <button onClick={()=>onAbrirIA(e.nombre)} className="text-xs text-zinc-700 hover:text-amber-400 transition-colors">Analizar →</button>
+                        <div className="flex gap-1.5">
+                          <button onClick={()=>onAbrirIA(e.nombre)} title="Análisis completo" className="text-xs text-zinc-700 hover:text-purple-400 transition-colors">🔬</button>
+                          <button title="Análisis rápido" className="text-xs text-zinc-700 hover:text-amber-400 transition-colors" onClick={async()=>{
+                            try {
+                              const d = await analizarEmpresaIARapido(e.nombre);
+                              setEmpresas(prev=>prev.map(x=>x.id===e.id?{...x,score:d.score,estatus:d.estatus_sugerido||x.estatus,analisis:{...d}}:x));
+                              apiFetch("/api/empresas/"+e.id,{method:"PUT",body:{score:d.score,estatus:d.estatus_sugerido||e.estatus,analisis:{...d}}}).catch(()=>{});
+                            } catch(err){alert(err.message);}
+                          }}>⚡</button>
+                        </div>
                       )}
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell">
@@ -3015,6 +3024,7 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
   const [resultado, setResultado] = useState(null);
   const [historial, setHistorial] = useState([]);
   const [modalResultado, setModalResultado] = useState(null);
+  const [modoIA, setModoIA] = useState("rapido");
 
   const analizar = async (nombre) => {
     const n = (nombre || input).trim();
@@ -3022,7 +3032,7 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
     setInput(n);
     setLoading(true); setError(""); setResultado(null);
     try {
-      const data = await analizarEmpresaIA(n);
+      const data = modoIA === "rapido" ? await analizarEmpresaIARapido(n) : await analizarEmpresaIA(n);
       const r = {...data, empresa: n, ts: Date.now()};
       setResultado(r);
       setHistorial(p=>[r,...p.slice(0,19)]);
@@ -3089,7 +3099,11 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
             {loading?"Analizando...":"Analizar →"}
           </button>
         </div>
-        <p className="text-xs text-zinc-700 mt-3">💡 Usa la razón social oficial para mejores resultados</p>
+        <div className="flex rounded-xl overflow-hidden border border-zinc-700 mt-3 w-fit">
+          <button onClick={()=>setModoIA("rapido")} className={modoIA==="rapido"?"bg-amber-500/20 text-amber-300 px-3 py-1.5 text-xs font-medium":"text-zinc-500 px-3 py-1.5 text-xs hover:text-zinc-300 transition-colors"}>⚡ Rápido ~$0.04</button>
+          <button onClick={()=>setModoIA("completo")} className={modoIA==="completo"?"bg-purple-500/20 text-purple-300 px-3 py-1.5 text-xs font-medium":"text-zinc-500 px-3 py-1.5 text-xs hover:text-zinc-300 transition-colors"}>🔬 Completo ~$0.12</button>
+        </div>
+        <p className="text-xs text-zinc-700 mt-2">💡 Usa la razón social oficial para mejores resultados</p>
       </div>
 
       {loading && (
