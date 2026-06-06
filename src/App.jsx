@@ -1901,7 +1901,8 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
         }),
       });
       const data = await res.json();
-      const textBlock = (data.content || []).filter(b => b.type === "text").pop();
+      const allTxtMsg2 = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text||"").join("\n");
+      const textBlock = allTxtMsg2 ? { text: allTxtMsg2 } : null;
       if (textBlock) {
         const raw = textBlock.text.replace(/```json|```/g, "").trim();
         const match = raw.match(/\{[\s\S]*\}/);
@@ -3437,7 +3438,8 @@ Responde SOLO con JSON válido sin explicaciones:
         body: JSON.stringify({ model: "claude-haiku-4-5-20251001", max_tokens: 800, messages: [{ role: "user", content: prompt }] })
       });
       const data = await res.json();
-      const textBlock = data.content?.find(b => b.type === "text");
+      const allTxtImmex = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text||"").join("\n");
+      const textBlock = allTxtImmex ? { text: allTxtImmex } : null;
       if (textBlock) {
         const clean = textBlock.text.replace(/```json|```/g, "").trim();
         const match = clean.match(/\{[\s\S]*\}/);
