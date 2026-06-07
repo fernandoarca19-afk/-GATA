@@ -56,7 +56,7 @@ const ESTATUS_CFG = {
 };
 
 const SCORE_LEVEL = (s) => s >= 65 ? { label: "Alto", color: "#22c55e", emoji: "🔥" }
-                         : s >= 35 ? { label: "Medio", color: "#f59e0b", emoji: "⚡" }
+                         : s >= 35 ? { label: "Medio", color: "#0891b2", emoji: "⚡" }
                          :           { label: "Bajo",  color: "#ef4444", emoji: "❄️" };
 
 // ── Clasificación A/B/C — basada en score + perfil FX + estatus ──
@@ -94,7 +94,7 @@ const CLASIFICACION_ABC = (empresa) => {
   else if (fxNivel === "bajo" || fxProb > 0) facturacion = "<$200K USD/mes";
 
   if (pts >= 72) return { clase: "A", label: "Clase A", color: "#22c55e", bg: "rgba(34,197,94,0.12)", border: "rgba(34,197,94,0.35)", emoji: "⭐", desc: "Alta oportunidad — contactar esta semana", facturacion };
-  if (pts >= 45) return { clase: "B", label: "Clase B", color: "#f59e0b", bg: "rgba(245,158,11,0.12)", border: "rgba(245,158,11,0.35)", emoji: "🔶", desc: "Oportunidad media — dar seguimiento", facturacion };
+  if (pts >= 45) return { clase: "B", label: "Clase B", color: "#0891b2", bg: "rgba(8,145,178,0.12)", border: "rgba(8,145,178,0.35)", emoji: "🔶", desc: "Oportunidad media — dar seguimiento", facturacion };
   return        { clase: "C", label: "Clase C", color: "#888780", bg: "rgba(136,135,128,0.12)", border: "rgba(136,135,128,0.35)", emoji: "🔹", desc: "Baja prioridad — monitorear", facturacion };
 };
 
@@ -601,7 +601,7 @@ Xending Global Payments`
           <div className="flex border-b border-zinc-800">
             {[["datos","📋 Datos"],["historial","🕐 Historial"]].map(([k,lb])=>(
               <button key={k} onClick={()=>setTab(k)}
-                className={`flex-1 py-2.5 text-sm font-medium transition-colors ${tab===k ? "text-amber-400 border-b-2 border-amber-400" : "text-zinc-500 hover:text-zinc-300"}`}>
+                className={`flex-1 py-2.5 text-sm font-medium transition-colors ${tab===k ? "text-teal-400 border-b-2 border-teal-400" : "text-zinc-500 hover:text-zinc-300"}`}>
                 {lb}
               </button>
             ))}
@@ -612,7 +612,7 @@ Xending Global Payments`
             <div key={k}>
               <label className="text-xs text-zinc-500 block mb-1">{lb}</label>
               <input type={t} value={f[k]||""} onChange={e=>set(k,e.target.value)}
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
             </div>
           ))}
 
@@ -621,9 +621,9 @@ Xending Global Payments`
             <label className="text-xs text-zinc-500 block mb-1">Fecha y hora de seguimiento</label>
             <div className="flex gap-2">
               <input type="date" value={f.fecha||""} onChange={e=>set("fecha",e.target.value)}
-                className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+                className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
               <input type="time" value={f.hora||"09:00"} onChange={e=>set("hora",e.target.value)}
-                className="w-28 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+                className="w-28 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
               <button onClick={agendarOutlook} title="Agendar en Outlook"
                 className="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition-all whitespace-nowrap">
                 📅 Outlook
@@ -634,7 +634,7 @@ Xending Global Payments`
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-zinc-500 block mb-1">Sector</label>
-              <select value={f.sector} onChange={e=>set("sector",e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500">
+              <select value={f.sector} onChange={e=>set("sector",e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500">
                 {SECTORES.map(s=><option key={s}>{s}</option>)}
               </select>
             </div>
@@ -642,13 +642,13 @@ Xending Global Payments`
               <label className="text-xs text-zinc-500 block mb-1">Estado</label>
               <input type="text" value={f.estado||""} onChange={e=>set("estado",e.target.value)}
                 placeholder="Ej: Jalisco"
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-zinc-500 block mb-1">Estatus</label>
-              <select value={f.estatus} onChange={e=>set("estatus",e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500">
+              <select value={f.estatus} onChange={e=>set("estatus",e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500">
                 {Object.entries(ESTATUS_CFG).map(([k,v])=><option key={k} value={k}>{v.emoji} {v.label}</option>)}
               </select>
             </div>
@@ -656,29 +656,29 @@ Xending Global Payments`
               <label className="text-xs text-zinc-500 block mb-1">Ciudad / Municipio</label>
               <input type="text" value={f.ciudad||""} onChange={e=>set("ciudad",e.target.value)}
                 placeholder="Ej: Guadalajara"
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
             </div>
           </div>
           <div>
             <label className="text-xs text-zinc-500 block mb-1">Notas</label>
-            <textarea value={f.notas||""} onChange={e=>set("notas",e.target.value)} rows={3} className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 resize-none"/>
+            <textarea value={f.notas||""} onChange={e=>set("notas",e.target.value)} rows={3} className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 resize-none"/>
           </div>
           <div>
             <label className="text-xs text-zinc-500 block mb-1">🌐 Sitio web</label>
             <div className="flex gap-2">
               <input type="url" value={f.website||""} onChange={e=>set("website",e.target.value)}
                 placeholder="https://www.empresa.com"
-                className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+                className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
               {f.website && (
                 <a href={f.website} target="_blank" rel="noreferrer"
-                  className="px-3 py-2 bg-amber-500/20 border border-amber-500/40 text-amber-400 hover:bg-amber-500/30 rounded-xl text-xs font-medium transition-all whitespace-nowrap">
+                  className="px-3 py-2 bg-teal-500/20 border border-teal-500/40 text-teal-400 hover:bg-teal-500/30 rounded-xl text-xs font-medium transition-all whitespace-nowrap">
                   Abrir ↗
                 </a>
               )}
             </div>
           </div>
           <label className="flex items-center gap-3 cursor-pointer">
-            <div onClick={()=>set("veritrade",!f.veritrade)} className={`w-10 h-5 rounded-full relative transition-colors ${f.veritrade?"bg-amber-500":"bg-zinc-700"}`}>
+            <div onClick={()=>set("veritrade",!f.veritrade)} className={`w-10 h-5 rounded-full relative transition-colors ${f.veritrade?"bg-teal-500":"bg-zinc-700"}`}>
               <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${f.veritrade?"translate-x-5":"translate-x-0.5"}`}/>
             </div>
             <span className="text-sm text-zinc-300">Verificado en Veritrade</span>
@@ -687,7 +687,7 @@ Xending Global Payments`
         {tab === "datos" && (
           <div className="px-6 py-4 border-t border-zinc-800 flex justify-end gap-3">
             <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-400 hover:text-white">Cancelar</button>
-            <button onClick={()=>{ if(f.nombre?.trim()) onSave(f); }} className="px-5 py-2 text-sm bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl">Guardar</button>
+            <button onClick={()=>{ if(f.nombre?.trim()) onSave(f); }} className="px-5 py-2 text-sm bg-teal-500 hover:bg-orange-500 text-black font-bold rounded-xl">Guardar</button>
           </div>
         )}
         {tab === "historial" && (
@@ -696,7 +696,7 @@ Xending Global Payments`
               <div className="flex gap-2 flex-wrap">
                 {TIPO_INTERACCION.map(t=>(
                   <button key={t.key} onClick={()=>setNuevaTipo(t.key)}
-                    className={`px-3 py-1.5 text-xs rounded-xl border transition-all ${nuevaTipo===t.key ? "bg-amber-500 border-amber-500 text-black font-bold" : "bg-zinc-800 border-zinc-700 text-zinc-400 hover:border-zinc-500"}`}>
+                    className={`px-3 py-1.5 text-xs rounded-xl border transition-all ${nuevaTipo===t.key ? "bg-teal-500 border-teal-500 text-black font-bold" : "bg-zinc-800 border-zinc-700 text-zinc-400 hover:border-zinc-500"}`}>
                     {t.emoji} {t.label}
                   </button>
                 ))}
@@ -704,18 +704,18 @@ Xending Global Payments`
               {esRecordatorio && (
                 <div className="flex gap-2">
                   <input type="date" value={nuevaFecha} min={hoy} onChange={e=>setNuevaFecha(e.target.value)}
-                    className="flex-1 bg-zinc-800 border border-amber-500/40 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+                    className="flex-1 bg-zinc-800 border border-teal-500/40 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
                   <input type="time" value={nuevaHora} onChange={e=>setNuevaHora(e.target.value)}
-                    className="w-28 bg-zinc-800 border border-amber-500/40 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+                    className="w-28 bg-zinc-800 border border-teal-500/40 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
                 </div>
               )}
               <div className="flex gap-2">
                 <input value={nuevaNota} onChange={e=>setNuevaNota(e.target.value)}
                   onKeyDown={e=>e.key==="Enter"&&!e.shiftKey&&agregarInteraccion()}
                   placeholder={esRecordatorio ? "Descripción del recordatorio..." : "Escribe una nota... (Enter para guardar)"}
-                  className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+                  className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
                 <button onClick={agregarInteraccion} disabled={guardandoInter||!nuevaNota.trim()}
-                  className="px-4 py-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black text-sm font-bold rounded-xl transition-all">
+                  className="px-4 py-2 bg-teal-500 hover:bg-orange-500 disabled:opacity-40 text-black text-sm font-bold rounded-xl transition-all">
                   {guardandoInter ? "..." : "+"}
                 </button>
               </div>
@@ -730,13 +730,13 @@ Xending Global Payments`
                 const futuro = inter.es_recordatorio && inter.fecha_programada && esFuturo(inter.fecha_programada);
                 const vencido = inter.es_recordatorio && !inter.completado && !futuro && inter.fecha_programada;
                 return (
-                  <div key={inter.id} className={`flex gap-3 group rounded-xl p-2 -mx-2 transition-colors ${futuro?"bg-amber-500/5 border border-amber-500/20":vencido?"bg-red-500/5 border border-red-500/20":""}`}>
+                  <div key={inter.id} className={`flex gap-3 group rounded-xl p-2 -mx-2 transition-colors ${futuro?"bg-teal-500/5 border border-teal-500/20":vencido?"bg-red-500/5 border border-red-500/20":""}`}>
                     <div className="text-lg mt-0.5 shrink-0">{t.emoji}</div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                        <span className={`text-xs font-medium ${vencido?"text-red-400":"text-amber-400"}`}>{t.label}</span>
+                        <span className={`text-xs font-medium ${vencido?"text-red-400":"text-teal-400"}`}>{t.label}</span>
                         {inter.es_recordatorio && inter.fecha_programada && (
-                          <span className={`text-xs px-2 py-0.5 rounded-full ${futuro?"bg-amber-500/20 text-amber-300":vencido?"bg-red-500/20 text-red-300":"bg-zinc-700 text-zinc-400 line-through"}`}>
+                          <span className={`text-xs px-2 py-0.5 rounded-full ${futuro?"bg-teal-500/20 text-teal-300":vencido?"bg-red-500/20 text-red-300":"bg-zinc-700 text-zinc-400 line-through"}`}>
                             {futuro?"⏰ ":vencido?"⚠️ ":""}{fmtFecha(inter.fecha_programada)}
                           </span>
                         )}
@@ -747,16 +747,16 @@ Xending Global Payments`
                           {inter.es_recordatorio && (
                             <div className="flex gap-2">
                               <input type="date" value={editFecha} onChange={e=>setEditFecha(e.target.value)}
-                                className="flex-1 bg-zinc-700 border border-amber-500/60 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-amber-500"/>
+                                className="flex-1 bg-zinc-700 border border-teal-500/60 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-teal-500"/>
                               <input type="time" value={editHora} onChange={e=>setEditHora(e.target.value)}
-                                className="w-24 bg-zinc-700 border border-amber-500/60 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-amber-500"/>
+                                className="w-24 bg-zinc-700 border border-teal-500/60 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-teal-500"/>
                             </div>
                           )}
                           <div className="flex gap-2">
                             <input value={editTexto} onChange={e=>setEditTexto(e.target.value)}
                               onKeyDown={e=>e.key==="Enter"&&guardarEdicion(inter.id)}
-                              className="flex-1 bg-zinc-700 border border-amber-500 rounded-lg px-2 py-1 text-white text-sm focus:outline-none" autoFocus/>
-                            <button onClick={()=>guardarEdicion(inter.id)} className="text-xs text-amber-400 hover:text-amber-300 font-medium">✓</button>
+                              className="flex-1 bg-zinc-700 border border-teal-500 rounded-lg px-2 py-1 text-white text-sm focus:outline-none" autoFocus/>
+                            <button onClick={()=>guardarEdicion(inter.id)} className="text-xs text-teal-400 hover:text-teal-300 font-medium">✓</button>
                             <button onClick={()=>{setEditandoId(null);setEditTexto("");setEditFecha("");setEditHora("09:00");}} className="text-xs text-zinc-500 hover:text-white">✕</button>
                           </div>
                         </div>
@@ -804,7 +804,7 @@ Xending Global Payments`
                         <span className="text-zinc-500">{LABELS[c.campo] || c.campo}:</span>
                         {c.valor_anterior && <span className="text-zinc-600 line-through">{c.valor_anterior}</span>}
                         {c.valor_anterior && <span className="text-zinc-600">→</span>}
-                        <span className="text-amber-400 font-medium">{c.valor_nuevo}</span>
+                        <span className="text-teal-400 font-medium">{c.valor_nuevo}</span>
                       </div>
                     );
                   })}
@@ -812,7 +812,7 @@ Xending Global Payments`
               </div>
             )}
             <div className="px-6 py-3 border-t border-zinc-800 flex items-center justify-between">
-              <button onClick={()=>setTab("datos")} className="px-3 py-1.5 text-xs text-zinc-500 hover:text-amber-400 transition-colors">📋 Ver datos</button>
+              <button onClick={()=>setTab("datos")} className="px-3 py-1.5 text-xs text-zinc-500 hover:text-teal-400 transition-colors">📋 Ver datos</button>
               <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-400 hover:text-white">Cerrar</button>
             </div>
           </div>
@@ -885,7 +885,7 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
                   <span className="text-zinc-600">{val}/{mx}</span>
                 </div>
                 <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                  <div className="h-full bg-amber-500 rounded-full" style={{width:`${(val/mx)*100}%`,transition:"width 0.8s ease"}}/>
+                  <div className="h-full bg-teal-500 rounded-full" style={{width:`${(val/mx)*100}%`,transition:"width 0.8s ease"}}/>
                 </div>
               </div>
             ))}
@@ -934,7 +934,7 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
                 className="px-3 py-1.5 text-xs border border-zinc-700 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all">Veritrade</a>
               <a href={`https://www.linkedin.com/sales/search/people?keywords=${encodeURIComponent(empresa)}`} target="_blank" rel="noreferrer"
                 className="px-3 py-1.5 text-xs border border-zinc-700 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all">LinkedIn</a>
-              <button onClick={()=>onGuardar(r)} className="px-4 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl transition-all">
+              <button onClick={()=>onGuardar(r)} className="px-4 py-1.5 text-xs bg-teal-500 hover:bg-orange-500 text-black font-bold rounded-xl transition-all">
                 + Guardar en CRM
               </button>
             </div>
@@ -997,7 +997,7 @@ function UrgenciaBadge({ score }) {
   );
   if (score >= 40) return (
     <span className="text-xs font-bold px-1.5 py-0.5 rounded-lg shrink-0"
-      style={{background:"rgba(245,158,11,0.15)", color:"#fbbf24", border:"1px solid rgba(245,158,11,0.3)"}}>
+      style={{background:"rgba(8,145,178,0.15)", color:"#22d3ee", border:"1px solid rgba(8,145,178,0.3)"}}>
       🟡 {score}
     </span>
   );
@@ -1120,7 +1120,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
 
   const tipoCfg = {
     vencido:     { label: "Vencido",              color: "#E24B4A", bg: "rgba(226,75,74,0.1)",   border: "rgba(226,75,74,0.3)",   emoji: "⚠️" },
-    hoy:         { label: "Hoy",                  color: "#f59e0b", bg: "rgba(245,158,11,0.1)",  border: "rgba(245,158,11,0.3)",  emoji: "⏰" },
+    hoy:         { label: "Hoy",                  color: "#0891b2", bg: "rgba(8,145,178,0.1)",  border: "rgba(8,145,178,0.3)",  emoji: "⏰" },
     manana:      { label: "Mañana",               color: "#378ADD", bg: "rgba(55,138,221,0.1)",  border: "rgba(55,138,221,0.3)",  emoji: "📅" },
     proximos:    { label: "Próximos 7 días",       color: "#639922", bg: "rgba(99,153,34,0.1)",   border: "rgba(99,153,34,0.3)",   emoji: "🗓️" },
     sin_contacto:{ label: "+7 días sin contacto", color: "#888780", bg: "rgba(136,135,128,0.1)", border: "rgba(136,135,128,0.3)", emoji: "💤" },
@@ -1141,7 +1141,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
   if (loading) return (
     <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
       <div className="flex items-center gap-2">
-        <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"/>
+        <div className="w-2 h-2 rounded-full bg-teal-500 animate-pulse"/>
         <span className="text-sm text-zinc-500">Cargando pendientes...</span>
       </div>
     </div>
@@ -1170,11 +1170,11 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-white">📋 Pendientes</h2>
               <button onClick={cargar} disabled={loading} title="Recargar pendientes"
-                className="text-zinc-600 hover:text-amber-400 transition-colors text-sm disabled:opacity-40">↻</button>
+                className="text-zinc-600 hover:text-teal-400 transition-colors text-sm disabled:opacity-40">↻</button>
             </div>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
               {contadores.vencidos > 0     && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(226,75,74,0.15)",color:"#E24B4A"}}>⚠️ {contadores.vencidos} vencido{contadores.vencidos>1?"s":""}</span>}
-              {contadores.hoy_ > 0         && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(245,158,11,0.15)",color:"#f59e0b"}}>⏰ {contadores.hoy_} hoy</span>}
+              {contadores.hoy_ > 0         && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(8,145,178,0.15)",color:"#0891b2"}}>⏰ {contadores.hoy_} hoy</span>}
               {contadores.manana_ > 0      && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(55,138,221,0.15)",color:"#378ADD"}}>📅 {contadores.manana_} mañana</span>}
           {(contadores.proximos||0) > 0 && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(99,153,34,0.15)",color:"#639922"}}>🗓️ {contadores.proximos} próximos</span>}
               {contadores.sinContacto_ > 0 && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(136,135,128,0.15)",color:"#888780"}}>💤 {contadores.sinContacto_} sin contacto</span>}
@@ -1216,7 +1216,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                   <button onClick={() => p.interaccion ? setModalPendiente(p) : onAbrirEmpresa(p.empresa)}
-                    className="text-sm font-medium text-amber-400 hover:text-amber-300 truncate block text-left transition-colors">
+                    className="text-sm font-medium text-teal-400 hover:text-teal-300 truncate block text-left transition-colors">
                     {p.empresa.nombre}
                   </button>
                   {p.tipo !== "sin_contacto" && p.interaccion && (
@@ -1241,7 +1241,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
                   {tab === "activos" && (
                     <div className="flex flex-col gap-0.5 mr-1">
                       <button onClick={() => ajustarPrioridad(p, 1)} title="Subir prioridad"
-                        className="text-xs px-1.5 py-0.5 rounded bg-zinc-700/50 hover:bg-amber-500/20 text-zinc-500 hover:text-amber-400 transition-all leading-none">▲</button>
+                        className="text-xs px-1.5 py-0.5 rounded bg-zinc-700/50 hover:bg-teal-500/20 text-zinc-500 hover:text-teal-400 transition-all leading-none">▲</button>
                       <button onClick={() => ajustarPrioridad(p, -1)} title="Bajar prioridad"
                         className="text-xs px-1.5 py-0.5 rounded bg-zinc-700/50 hover:bg-zinc-600 text-zinc-500 hover:text-zinc-300 transition-all leading-none">▼</button>
                     </div>
@@ -1348,7 +1348,7 @@ function WidgetFX() {
 
   if (loading) return (
     <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl px-5 py-4 flex items-center gap-3">
-      <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"/>
+      <div className="w-2 h-2 rounded-full bg-teal-500 animate-pulse"/>
       <span className="text-xs text-zinc-500">Cargando tipo de cambio...</span>
     </div>
   );
@@ -1356,7 +1356,7 @@ function WidgetFX() {
   if (error) return (
     <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl px-5 py-4 flex items-center justify-between">
       <span className="text-xs text-zinc-600">No se pudo obtener el tipo de cambio</span>
-      <button onClick={cargar} className="text-xs text-amber-500 hover:text-amber-400">Reintentar</button>
+      <button onClick={cargar} className="text-xs text-teal-500 hover:text-teal-400">Reintentar</button>
     </div>
   );
 
@@ -1374,16 +1374,16 @@ function WidgetFX() {
             {ultimaAct && <span className="text-xs text-zinc-700">· act. {ultimaAct.toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"})}</span>}
             {datos?.cached && <span className="text-xs text-zinc-700">· caché</span>}
           </div>
-          <p className="text-xs text-amber-500 italic">⚠️ Tipo de cambio informativo, favor de validar en fuentes oficiales antes de pactar operaciones.</p>
+          <p className="text-xs text-teal-500 italic">⚠️ Tipo de cambio informativo, favor de validar en fuentes oficiales antes de pactar operaciones.</p>
         </div>
-        <button onClick={cargar} className="text-zinc-600 hover:text-amber-400 transition-colors shrink-0 text-sm">↻</button>
+        <button onClick={cargar} className="text-zinc-600 hover:text-teal-400 transition-colors shrink-0 text-sm">↻</button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {/* Panel FIX Banxico */}
-        <div className={`rounded-xl p-4 border ${hasFix ? "bg-amber-500/8 border-amber-500/25" : "bg-zinc-800/30 border-zinc-700/40"}`}>
+        <div className={`rounded-xl p-4 border ${hasFix ? "bg-teal-500/8 border-teal-500/25" : "bg-zinc-800/30 border-zinc-700/40"}`}>
           <div className="flex items-center gap-2 mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-400">🏦 FIX Banxico</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-teal-400">🏦 FIX Banxico</span>
             {hasFix
               ? <span className="text-xs text-zinc-500">Oficial · {datos.fixFecha}</span>
               : <span className="text-xs text-zinc-600">No disponible hoy</span>}
@@ -1395,7 +1395,7 @@ function WidgetFX() {
               <div className="text-xs text-zinc-500 mt-0.5">{fmt4(datos.fixUsdMxn)}</div>
               <div className="text-xs text-zinc-600 mt-2 leading-relaxed">Tasa oficial para solventar obligaciones en USD pagaderas en México (DOF)</div>
               <a href="https://www.banxico.org.mx/tipcamb/tipCamMIAction.do?idioma=sp" target="_blank" rel="noreferrer"
-                className="inline-flex items-center gap-1 mt-2 text-xs text-zinc-700 hover:text-amber-400 transition-colors">
+                className="inline-flex items-center gap-1 mt-2 text-xs text-zinc-700 hover:text-teal-400 transition-colors">
                 Ver tabla oficial Banxico →
               </a>
             </>
@@ -1422,7 +1422,7 @@ function WidgetFX() {
           {diferencial !== null && (
             <div className="mt-3 pt-2 border-t border-zinc-700/40 text-xs text-center">
               <span className="text-zinc-600">Diferencial vs FIX: </span>
-              <span className={`font-bold ${Math.abs(diferencial) > 0.3 ? "text-amber-400" : "text-zinc-500"}`}>
+              <span className={`font-bold ${Math.abs(diferencial) > 0.3 ? "text-teal-400" : "text-zinc-500"}`}>
                 {diferencial >= 0 ? "+" : ""}{diferencial.toFixed(4)} MXN
               </span>
             </div>
@@ -1460,7 +1460,7 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
     <div className="space-y-6">
       <div className="flex items-end justify-between">
         <div>
-          <p className="text-xs text-amber-500/70 uppercase tracking-widest font-medium mb-1">Xending Global Payments</p>
+          <p className="text-xs text-teal-500/70 uppercase tracking-widest font-medium mb-1">Xending Global Payments</p>
           <h1 className="text-3xl font-black text-white tracking-tight">Dashboard</h1>
           <p className="text-zinc-500 text-sm mt-1">{new Date().toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"})}</p>
         </div>
@@ -1480,7 +1480,7 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider">📋 Pipeline — Vista rápida</h2>
-          <button onClick={()=>setVista("crm")} className="text-xs text-amber-500 hover:text-amber-400 transition-colors">Ver CRM →</button>
+          <button onClick={()=>setVista("crm")} className="text-xs text-teal-500 hover:text-teal-400 transition-colors">Ver CRM →</button>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {["caliente","frio","contactado","descartado"].map(col=>{
@@ -1543,7 +1543,7 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider">Top prospectos por score IA</h2>
-            <button onClick={()=>setVista("crm")} className="text-xs text-amber-500 hover:text-amber-400">Ver todos →</button>
+            <button onClick={()=>setVista("crm")} className="text-xs text-teal-500 hover:text-teal-400">Ver todos →</button>
           </div>
           <div className="space-y-2">
             {topProspectos.map((e,i) => {
@@ -1567,8 +1567,8 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
 
       {/* CTA */}
       <div className="grid sm:grid-cols-2 gap-3">
-        <button onClick={()=>setVista("ia")} className="flex items-center gap-4 bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 rounded-2xl p-5 text-left transition-all group">
-          <div className="w-12 h-12 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">🤖</div>
+        <button onClick={()=>setVista("ia")} className="flex items-center gap-4 bg-zinc-900 border border-zinc-800 hover:border-teal-500/50 rounded-2xl p-5 text-left transition-all group">
+          <div className="w-12 h-12 bg-teal-500/10 border border-teal-500/20 rounded-xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">🤖</div>
           <div>
             <div className="text-white font-semibold">Calificador IA</div>
             <div className="text-xs text-zinc-500 mt-0.5">Analiza nuevas empresas con IA + búsqueda web</div>
@@ -1771,7 +1771,7 @@ ${mensaje.cuerpo}`
           )}
         </div>
         <button onClick={()=>setAbierto(!abierto)}
-          className="text-xs text-zinc-500 hover:text-amber-400 transition-colors">
+          className="text-xs text-zinc-500 hover:text-teal-400 transition-colors">
           {abierto ? "Ocultar ▲" : "Generar ▼"}
         </button>
       </div>
@@ -1785,7 +1785,7 @@ ${mensaje.cuerpo}`
               <div className="flex rounded-xl overflow-hidden border border-zinc-700">
                 {CANALES.map(c => (
                   <button key={c.key} onClick={()=>setCanal(c.key)}
-                    className={`flex-1 py-2 text-xs font-medium transition-all ${canal===c.key?"bg-amber-500 text-black":"bg-zinc-800 text-zinc-400 hover:text-zinc-200"}`}>
+                    className={`flex-1 py-2 text-xs font-medium transition-all ${canal===c.key?"bg-teal-500 text-black":"bg-zinc-800 text-zinc-400 hover:text-zinc-200"}`}>
                     {c.label}
                   </button>
                 ))}
@@ -1793,10 +1793,10 @@ ${mensaje.cuerpo}`
             </div>
             <div>
               <label className="text-xs text-zinc-600 block mb-1">
-                Objetivo <span className="text-amber-500/60">{override ? "" : "· auto"}</span>
+                Objetivo <span className="text-teal-500/60">{override ? "" : "· auto"}</span>
               </label>
               <select value={objetivo} onChange={e=>setOverride(e.target.value === objetivoAuto ? null : e.target.value)}
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500">
+                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-teal-500">
                 {OBJETIVOS.map(o => (
                   <option key={o.key} value={o.key}>
                     {o.label}{o.key === objetivoAuto ? " ✦" : ""}
@@ -1808,7 +1808,7 @@ ${mensaje.cuerpo}`
 
           {/* Contexto que se va a usar */}
           <div className="bg-zinc-800/40 rounded-xl px-3 py-2 text-xs text-zinc-500 space-y-0.5">
-            {usdMxn && <div>💱 USD/MXN: <span className="text-amber-400 font-medium">{usdMxn}</span></div>}
+            {usdMxn && <div>💱 USD/MXN: <span className="text-teal-400 font-medium">{usdMxn}</span></div>}
             {empresa.etapa && <div>📍 Etapa: <span className="text-zinc-300">{empresa.etapa}</span></div>}
             {interacciones.filter(i=>!i.es_recordatorio).length > 0 && (
               <div>🕐 Última interacción: <span className="text-zinc-300">
@@ -1818,7 +1818,7 @@ ${mensaje.cuerpo}`
           </div>
 
           <button onClick={generar} disabled={generando}
-            className="w-full px-4 py-2.5 text-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold rounded-xl transition-all">
+            className="w-full px-4 py-2.5 text-sm bg-teal-500 hover:bg-orange-500 disabled:opacity-50 text-black font-bold rounded-xl transition-all">
             {generando ? "⏳ Generando..." : `✨ Generar ${canal === "whatsapp" ? "WhatsApp" : "email"}`}
           </button>
 
@@ -1973,10 +1973,10 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">📩 Propuesta de cobertura</span>
-          {usdMxn && <span className="text-xs text-amber-400 font-medium">USD/MXN {usdMxn}</span>}
+          {usdMxn && <span className="text-xs text-teal-400 font-medium">USD/MXN {usdMxn}</span>}
         </div>
         <button onClick={() => setAbierto(!abierto)}
-          className="text-xs text-zinc-500 hover:text-amber-400 transition-colors">
+          className="text-xs text-zinc-500 hover:text-teal-400 transition-colors">
           {abierto ? "Ocultar ▲" : "Generar ▼"}
         </button>
       </div>
@@ -1986,7 +1986,7 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
           <div className="bg-zinc-800/40 rounded-xl px-4 py-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
             <div><span className="text-zinc-600">Perfil FX:</span> <span className="text-zinc-300">{empresa.analisis?.perfil_fx || "—"}</span></div>
             <div><span className="text-zinc-600">Volumen:</span> <span className="text-zinc-300">{empresa.analisis?.fx_volumen_estimado || "—"}</span></div>
-            <div><span className="text-zinc-600">Clase:</span> <span className="text-amber-400 font-bold">{CLASIFICACION_ABC(empresa)?.clase || "—"}</span></div>
+            <div><span className="text-zinc-600">Clase:</span> <span className="text-teal-400 font-bold">{CLASIFICACION_ABC(empresa)?.clase || "—"}</span></div>
             <div><span className="text-zinc-600">Etapa:</span> <span className="text-zinc-300">{empresa.etapa || "—"}</span></div>
             {usdMxn && (
               <>
@@ -1997,13 +1997,13 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
           </div>
 
           <button onClick={generar} disabled={generando}
-            className="w-full px-4 py-2.5 text-sm bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 disabled:opacity-50 text-black font-bold rounded-xl transition-all shadow-lg shadow-amber-500/20">
+            className="w-full px-4 py-2.5 text-sm bg-gradient-to-r from-orange-500 to-orange-400 hover:from-orange-400 hover:to-orange-300 disabled:opacity-50 text-black font-bold rounded-xl transition-all shadow-lg shadow-orange-500/20">
             {generando ? "⏳ Generando propuesta..." : "📩 Generar propuesta de cobertura"}
           </button>
 
           {propuesta && (
-            <div className="bg-zinc-800/50 border border-amber-500/20 rounded-xl overflow-hidden">
-              <div className="px-4 py-3 border-b border-zinc-700/40 bg-amber-500/5">
+            <div className="bg-zinc-800/50 border border-teal-500/20 rounded-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-zinc-700/40 bg-teal-500/5">
                 <div className="text-xs text-zinc-500 mb-0.5">Asunto del correo</div>
                 <div className="text-sm font-bold text-white">{propuesta.asunto}</div>
               </div>
@@ -2013,7 +2013,7 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
               </div>
               <div className="px-4 py-3 border-t border-zinc-700/40 flex gap-2">
                 <button onClick={copiar}
-                  className={"flex-1 px-3 py-2 text-xs font-bold rounded-xl transition-all " + (copiado ? "bg-green-500/20 text-green-400 border border-green-500/30" : "bg-amber-500 hover:bg-amber-400 text-black")}>
+                  className={"flex-1 px-3 py-2 text-xs font-bold rounded-xl transition-all " + (copiado ? "bg-green-500/20 text-green-400 border border-green-500/30" : "bg-teal-500 hover:bg-orange-500 text-black")}>
                   {copiado ? "✅ Copiado — pega en tu correo" : "📋 Copiar asunto + cuerpo"}
                 </button>
                 <button onClick={generar} disabled={generando}
@@ -2084,7 +2084,7 @@ function VolumenEditable({ valor, empresaId, analisis, onGuardado }) {
             ? <span className="text-xs font-semibold" style={{color:"#C9A337"}}>{valor}</span>
             : <span className="text-xs text-zinc-600 italic">sin dato</span>
           }
-          <button onClick={()=>{ setVal(valor||""); setEditando(true); }} className="text-xs text-zinc-600 hover:text-amber-400 ml-1">✏️</button>
+          <button onClick={()=>{ setVal(valor||""); setEditando(true); }} className="text-xs text-zinc-600 hover:text-teal-400 ml-1">✏️</button>
         </>
       )}
     </div>
@@ -2115,7 +2115,7 @@ function SesionAnalisis() {
     hour: "2-digit", minute: "2-digit", hour12: true
   });
 
-  const nivelColor = { alto: "#22c55e", medio: "#f59e0b", bajo: "#ef4444" };
+  const nivelColor = { alto: "#22c55e", medio: "#0891b2", bajo: "#ef4444" };
   const origenCfg = {
     crm:   { label: "CRM",   color: "#378ADD", bg: "rgba(55,138,221,0.12)"  },
     immex: { label: "IMMEX", color: "#7F77DD", bg: "rgba(127,119,221,0.12)" },
@@ -2131,14 +2131,14 @@ function SesionAnalisis() {
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <input type="date" value={fecha} onChange={e => setFecha(e.target.value)}
-              className="text-xs bg-zinc-800 border border-zinc-700 text-zinc-300 rounded-lg px-2 py-1.5 outline-none focus:border-amber-500 transition-colors" />
+              className="text-xs bg-zinc-800 border border-zinc-700 text-zinc-300 rounded-lg px-2 py-1.5 outline-none focus:border-teal-500 transition-colors" />
             <select value={origen} onChange={e => setOrigen(e.target.value)}
-              className="text-xs bg-zinc-800 border border-zinc-700 text-zinc-300 rounded-lg px-2 py-1.5 outline-none focus:border-amber-500 transition-colors">
+              className="text-xs bg-zinc-800 border border-zinc-700 text-zinc-300 rounded-lg px-2 py-1.5 outline-none focus:border-teal-500 transition-colors">
               <option value="todos">Todos</option>
               <option value="crm">CRM</option>
               <option value="immex">IMMEX</option>
             </select>
-            <button onClick={cargar} className="text-zinc-500 hover:text-amber-400 transition-colors text-sm">↻</button>
+            <button onClick={cargar} className="text-zinc-500 hover:text-teal-400 transition-colors text-sm">↻</button>
           </div>
         </div>
       </div>
@@ -2163,7 +2163,7 @@ function SesionAnalisis() {
                 {s.fx_nivel && <span className="text-xs font-medium shrink-0" style={{color: nivelColor[s.fx_nivel] || "#888"}}>{s.fx_nivel}</span>}
                 {s.score !== null && (
                   <span className="text-xs font-bold w-8 text-right shrink-0"
-                    style={{color: s.score>=65?"#22c55e":s.score>=35?"#f59e0b":"#ef4444"}}>{s.score}</span>
+                    style={{color: s.score>=65?"#22c55e":s.score>=35?"#0891b2":"#ef4444"}}>{s.score}</span>
                 )}
                 <span className={`text-xs px-2 py-0.5 rounded-md shrink-0 ${s.guardado_crm?"text-green-400 bg-green-500/10":"text-zinc-600 bg-zinc-800"}`}>
                   {s.guardado_crm ? "✓ CRM" : "sin guardar"}
@@ -2465,14 +2465,14 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
         <div className="flex gap-2">
           <button onClick={()=>fileRef.current.click()} className="px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all">↑ CSV</button>
           <button onClick={exportar} className="px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all">↓ Excel</button>
-          <button onClick={detectarDuplicados} className="px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-amber-400 transition-all" title="Detectar empresas duplicadas">🔍 Duplicados</button>
-          <button onClick={()=>setModal("nueva")} className="px-4 py-2 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl transition-all">+ Nueva</button>
+          <button onClick={detectarDuplicados} className="px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-teal-400 transition-all" title="Detectar empresas duplicadas">🔍 Duplicados</button>
+          <button onClick={()=>setModal("nueva")} className="px-4 py-2 text-xs bg-teal-500 hover:bg-orange-500 text-black font-bold rounded-xl transition-all">+ Nueva</button>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-3">
         <input value={busq} onChange={e=>setBusq(e.target.value)} placeholder="Buscar empresa, contacto, sector..."
-          className="flex-1 min-w-48 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-amber-500"/>
+          className="flex-1 min-w-48 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-teal-500"/>
         <select value={filtroE} onChange={e=>setFiltroE(e.target.value)} className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
           <option value="todos">Todos los estatus</option>
           {Object.entries(ESTATUS_CFG).map(([k,v])=><option key={k} value={k}>{v.emoji} {v.label}</option>)}
@@ -2507,12 +2507,12 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
       </div>
 
       {sel.size > 0 && (
-        <div className="flex items-center gap-3 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-2.5">
-          <span className="text-sm text-amber-300">{sel.size} seleccionadas</span>
+        <div className="flex items-center gap-3 bg-teal-500/10 border border-teal-500/30 rounded-xl px-4 py-2.5">
+          <span className="text-sm text-teal-300">{sel.size} seleccionadas</span>
           <button
             onClick={analizarLote}
             disabled={lote?.corriendo}
-            className="text-sm font-semibold text-amber-400 hover:text-amber-300 disabled:opacity-40 flex items-center gap-1.5">
+            className="text-sm font-semibold text-teal-400 hover:text-teal-300 disabled:opacity-40 flex items-center gap-1.5">
             🤖 Analizar con IA ({empresas.filter(e=>sel.has(e.id)&&e.score===null).length} sin score)
           </button>
           <button onClick={()=>eliminar(sel)} className="text-sm text-red-400 hover:text-red-300">Eliminar</button>
@@ -2527,7 +2527,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
               <thead>
                 <tr className="border-b border-zinc-800/60 text-zinc-500 text-xs uppercase tracking-wider bg-zinc-950/50">
                   <th className="px-4 py-3 text-left w-8">
-                    <input type="checkbox" className="accent-amber-500"
+                    <input type="checkbox" className="accent-teal-500"
                       checked={sel.size===filtradas.length&&filtradas.length>0}
                       onChange={()=>setSel(sel.size===filtradas.length?new Set():new Set(filtradas.map(e=>e.id)))}/>
                   </th>
@@ -2546,9 +2546,9 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 {filtradas.length===0 && <tr><td colSpan={10} className="text-center py-12 text-zinc-700">Sin resultados</td></tr>}
                 {filtradas.map(e=>(
                   <tr key={e.id} className="border-b border-zinc-800/40 hover:bg-zinc-800/25 transition-colors group">
-                    <td className="px-4 py-3"><input type="checkbox" className="accent-amber-500" checked={sel.has(e.id)} onChange={()=>{const n=new Set(sel);n.has(e.id)?n.delete(e.id):n.add(e.id);setSel(n);}}/></td>
+                    <td className="px-4 py-3"><input type="checkbox" className="accent-teal-500" checked={sel.has(e.id)} onChange={()=>{const n=new Set(sel);n.has(e.id)?n.delete(e.id):n.add(e.id);setSel(n);}}/></td>
                     <td className="px-4 py-3">
-                      <div className={`font-medium text-sm ${e.score!==null?"text-amber-400 hover:text-amber-300 cursor-pointer":"text-white"}`}
+                      <div className={`font-medium text-sm ${e.score!==null?"text-teal-400 hover:text-teal-300 cursor-pointer":"text-white"}`}
                         onClick={()=>e.score!==null&&setModalInforme(e)}>{e.nombre}</div>
                       <div className="text-xs text-zinc-600">{e.telefono}</div>
                       {e.notas&&<div className="text-xs text-zinc-700 italic truncate max-w-xs">{e.notas}</div>}
@@ -2571,8 +2571,8 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                     </td>
                     <td className="px-4 py-3"><LinkBtns nombre={e.nombre}/></td>
                     <td className="px-4 py-3 text-right flex gap-2 justify-end">
-                      {e.score!==null&&<button onClick={()=>setModalInforme(e)} className="text-xs text-zinc-600 hover:text-amber-400 opacity-0 group-hover:opacity-100 transition-all">📋 Informe</button>}
-                      <button onClick={()=>setModal(e)} className="text-xs text-zinc-600 hover:text-amber-400 opacity-0 group-hover:opacity-100 transition-all">Editar</button>
+                      {e.score!==null&&<button onClick={()=>setModalInforme(e)} className="text-xs text-zinc-600 hover:text-teal-400 opacity-0 group-hover:opacity-100 transition-all">📋 Informe</button>}
+                      <button onClick={()=>setModal(e)} className="text-xs text-zinc-600 hover:text-teal-400 opacity-0 group-hover:opacity-100 transition-all">Editar</button>
                     </td>
                   </tr>
                 ))}
@@ -2633,12 +2633,12 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
             <div className="px-6 py-3 border-b border-zinc-800 flex gap-4 text-xs">
               <span className="text-green-400 font-medium">✅ {csvPreview.nuevas.length} nuevas</span>
               {csvPreview.duplicadas.length > 0 && (
-                <span className="text-amber-400 font-medium">⚠️ {csvPreview.duplicadas.length} ya existen en CRM</span>
+                <span className="text-teal-400 font-medium">⚠️ {csvPreview.duplicadas.length} ya existen en CRM</span>
               )}
               <button onClick={() => setCsvPreview(p => ({ ...p, seleccion: new Set(p.todas.map(e => e._idx)) }))}
-                className="ml-auto text-zinc-500 hover:text-amber-400 transition-colors">Seleccionar todo</button>
+                className="ml-auto text-zinc-500 hover:text-teal-400 transition-colors">Seleccionar todo</button>
               <button onClick={() => setCsvPreview(p => ({ ...p, seleccion: new Set(p.nuevas.map(e => e._idx)) }))}
-                className="text-zinc-500 hover:text-amber-400 transition-colors">Solo nuevas</button>
+                className="text-zinc-500 hover:text-teal-400 transition-colors">Solo nuevas</button>
               <button onClick={() => setCsvPreview(p => ({ ...p, seleccion: new Set() }))}
                 className="text-zinc-500 hover:text-red-400 transition-colors">Deseleccionar todo</button>
             </div>
@@ -2654,14 +2654,14 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                     checked ? s.delete(emp._idx) : s.add(emp._idx);
                     return { ...p, seleccion: s };
                   })} className={"flex items-center gap-3 px-3 py-2 rounded-xl cursor-pointer transition-colors " + (checked ? "bg-zinc-800/80" : "hover:bg-zinc-800/40 opacity-50")}>
-                    <div className={"w-4 h-4 rounded border flex items-center justify-center shrink-0 " + (checked ? "bg-amber-500 border-amber-500" : "border-zinc-600")}>
+                    <div className={"w-4 h-4 rounded border flex items-center justify-center shrink-0 " + (checked ? "bg-teal-500 border-teal-500" : "border-zinc-600")}>
                       {checked && <span className="text-black text-xs font-bold">✓</span>}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-white text-sm font-medium truncate">{emp.nombre}</div>
                       <div className="text-zinc-500 text-xs truncate">{[emp.sector, emp.ciudad, emp.estado].filter(Boolean).join(" · ")}</div>
                     </div>
-                    {isDup && <span className="text-xs text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-lg shrink-0">duplicada</span>}
+                    {isDup && <span className="text-xs text-teal-400 bg-teal-500/10 px-2 py-0.5 rounded-lg shrink-0">duplicada</span>}
                   </div>
                 );
               })}
@@ -2673,7 +2673,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
               <div className="flex gap-2">
                 <button onClick={()=>setCsvPreview(null)} className="px-4 py-2 text-sm text-zinc-400 hover:text-white transition-colors">Cancelar</button>
                 <button onClick={confirmarImportCSV} disabled={!csvPreview.seleccion.size}
-                  className="px-5 py-2 text-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black font-bold rounded-xl transition-all">
+                  className="px-5 py-2 text-sm bg-teal-500 hover:bg-orange-500 disabled:opacity-40 text-black font-bold rounded-xl transition-all">
                   Importar {csvPreview.seleccion.size} empresas
                 </button>
               </div>
@@ -2705,8 +2705,8 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 </div>
               ) : gruposDuplicados.map((grupo, gi) => (
                 <div key={gi} className="bg-zinc-800/50 border border-zinc-700 rounded-xl overflow-hidden">
-                  <div className="px-4 py-2 bg-amber-500/10 border-b border-zinc-700">
-                    <span className="text-xs font-semibold text-amber-400">Grupo {gi+1} — {grupo.length} registros similares</span>
+                  <div className="px-4 py-2 bg-teal-500/10 border-b border-zinc-700">
+                    <span className="text-xs font-semibold text-teal-400">Grupo {gi+1} — {grupo.length} registros similares</span>
                   </div>
                   <div className="divide-y divide-zinc-700/50">
                     {grupo.map((e, ei) => (
@@ -2760,7 +2760,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 <ClasificacionBadge empresa={modalInforme} showDesc={true}/>
                 <span className="text-xs text-zinc-500">{modalInforme.sector}</span>
                 {modalInforme.analisis?.recomendacion && (
-                  <span className="text-xs text-amber-400 font-medium">🎯 {modalInforme.analisis.recomendacion}</span>
+                  <span className="text-xs text-teal-400 font-medium">🎯 {modalInforme.analisis.recomendacion}</span>
                 )}
               </div>
 
@@ -2786,10 +2786,10 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                       <div key={label} className="bg-zinc-800/40 rounded-xl p-3">
                         <div className="flex justify-between text-xs mb-1">
                           <span className="text-zinc-400">{label}</span>
-                          <span className="text-amber-400 font-bold">{val}/{max}</span>
+                          <span className="text-teal-400 font-bold">{val}/{max}</span>
                         </div>
                         <div className="h-1.5 bg-zinc-700 rounded-full overflow-hidden">
-                          <div className="h-full bg-amber-500 rounded-full" style={{width:`${(val/max)*100}%`}}/>
+                          <div className="h-full bg-teal-500 rounded-full" style={{width:`${(val/max)*100}%`}}/>
                         </div>
                       </div>
                     ))}
@@ -2807,7 +2807,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 };
                 const nivelCfg = {
                   alto:  { color: "#22c55e", label: "Alto"  },
-                  medio: { color: "#f59e0b", label: "Medio" },
+                  medio: { color: "#0891b2", label: "Medio" },
                   bajo:  { color: "#ef4444", label: "Bajo"  },
                 };
                 const pc = perfilCfg[fx.perfil_fx] || perfilCfg.outbound;
@@ -2841,10 +2841,10 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                       <div>
                         <div className="flex justify-between text-xs mb-1">
                           <span className="text-zinc-500">Probabilidad de operar con divisas</span>
-                          <span className="font-bold" style={{color: prob>=65?"#22c55e":prob>=35?"#f59e0b":"#ef4444"}}>{prob}%</span>
+                          <span className="font-bold" style={{color: prob>=65?"#22c55e":prob>=35?"#0891b2":"#ef4444"}}>{prob}%</span>
                         </div>
                         <div className="h-1.5 bg-zinc-700 rounded-full overflow-hidden">
-                          <div className="h-full rounded-full transition-all" style={{width:`${prob}%`, background: prob>=65?"#22c55e":prob>=35?"#f59e0b":"#ef4444"}}/>
+                          <div className="h-full rounded-full transition-all" style={{width:`${prob}%`, background: prob>=65?"#22c55e":prob>=35?"#0891b2":"#ef4444"}}/>
                         </div>
                       </div>
                       {fx.fx_justificacion && (
@@ -2951,7 +2951,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
             <div className="px-6 py-4 border-t border-zinc-800 flex gap-2 flex-wrap">
               {(modalInforme.website || modalInforme.analisis?.website)
                 ? <a href={modalInforme.website || modalInforme.analisis?.website} target="_blank" rel="noreferrer"
-                    className="flex-1 px-3 py-2 text-xs bg-amber-500/20 border border-amber-500/40 hover:bg-amber-500/30 rounded-xl text-amber-400 font-medium transition-all text-center">🌐 Sitio web</a>
+                    className="flex-1 px-3 py-2 text-xs bg-teal-500/20 border border-teal-500/40 hover:bg-teal-500/30 rounded-xl text-teal-400 font-medium transition-all text-center">🌐 Sitio web</a>
                 : <a href={`https://www.google.com/search?q=${encodeURIComponent(modalInforme.nombre)}+pagina+web`} target="_blank" rel="noreferrer"
                     className="flex-1 px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-500 hover:text-zinc-300 transition-all text-center">🌐 No registrado — buscar →</a>
               }
@@ -2962,7 +2962,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
               <button onClick={()=>onAbrirIA(modalInforme.nombre)}
                 className="flex-1 px-3 py-2 text-xs border border-zinc-700 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all">Re-analizar</button>
               <button onClick={()=>{setModal(modalInforme);setModalInforme(null);}}
-                className="flex-1 px-3 py-2 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl transition-all">Editar</button>
+                className="flex-1 px-3 py-2 text-xs bg-teal-500 hover:bg-orange-500 text-black font-bold rounded-xl transition-all">Editar</button>
             </div>
           </div>
         </div>
@@ -2971,14 +2971,14 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
       {/* ── BARRA UNIFICADA CRM: analizando / completado / selección (sticky, no sube al top) ── */}
       {(lote || sel.size > 0) && (
         <div className="sticky bottom-4 z-30 w-full mt-4">
-          <div className={`bg-zinc-900/95 border rounded-2xl shadow-2xl shadow-black/70 backdrop-blur overflow-hidden ${lote?.corriendo ? "border-amber-500/50" : lote ? "border-amber-500/30" : "border-amber-500/20"}`}>
+          <div className={`bg-zinc-900/95 border rounded-2xl shadow-2xl shadow-black/70 backdrop-blur overflow-hidden ${lote?.corriendo ? "border-teal-500/50" : lote ? "border-teal-500/30" : "border-teal-500/20"}`}>
 
             {/* Analizando */}
             {lote?.corriendo && (
               <div className="px-5 py-3">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"/>
+                    <div className="w-2.5 h-2.5 rounded-full bg-teal-500 animate-pulse"/>
                     <span className="text-sm font-semibold text-white">Analizando {lote.actual}/{lote.total}</span>
                     <span className="text-green-400 text-xs">✅ {lote.completados}</span>
                     {lote.errores > 0 && <span className="text-red-400 text-xs">❌ {lote.errores}</span>}
@@ -2987,7 +2987,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                     className="px-3 py-1 text-xs bg-red-500/20 border border-red-500/40 text-red-400 rounded-lg hover:bg-red-500/30 transition-all">⏹ Detener</button>
                 </div>
                 <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                  <div className="h-full bg-amber-500 rounded-full transition-all duration-500" style={{width:`${(lote.actual/lote.total)*100}%`}}/>
+                  <div className="h-full bg-teal-500 rounded-full transition-all duration-500" style={{width:`${(lote.actual/lote.total)*100}%`}}/>
                 </div>
                 {lote.nombreActual && <div className="text-xs text-zinc-600 mt-1.5 truncate">⟳ {lote.nombreActual}</div>}
               </div>
@@ -3010,7 +3010,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                   </div>
                 </div>
                 <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden mb-2">
-                  <div className="h-full bg-amber-500 rounded-full" style={{width:"100%"}}/>
+                  <div className="h-full bg-teal-500 rounded-full" style={{width:"100%"}}/>
                 </div>
                 {lote.resultados?.length > 0 && (
                   <div className="space-y-1 max-h-36 overflow-y-auto border-t border-zinc-800 pt-2">
@@ -3021,11 +3021,11 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                       return (
                         <div key={i} className="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-zinc-800/50 transition-colors">
                           <button onClick={()=> emp?.score !== null && setModalInforme(emp)}
-                            className={`text-xs font-medium flex-1 truncate text-left ${emp?.score !== null ? "text-amber-400 hover:text-amber-300 cursor-pointer" : "text-white cursor-default"}`}>
+                            className={`text-xs font-medium flex-1 truncate text-left ${emp?.score !== null ? "text-teal-400 hover:text-teal-300 cursor-pointer" : "text-white cursor-default"}`}>
                             {r.nombre}{emp?.score !== null && <span className="text-zinc-600 ml-1">→ ver informe</span>}
                           </button>
                           <span className="text-xs shrink-0" style={{color:cfg.text}}>{cfg.emoji} {cfg.label}</span>
-                          <span className="text-xs font-bold shrink-0" style={{color:r.score>=65?"#22c55e":r.score>=35?"#f59e0b":"#ef4444"}}>{r.score}</span>
+                          <span className="text-xs font-bold shrink-0" style={{color:r.score>=65?"#22c55e":r.score>=35?"#0891b2":"#ef4444"}}>{r.score}</span>
                         </div>
                       );
                     })}
@@ -3037,8 +3037,8 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
             {/* Selección activa */}
             {sel.size > 0 && !lote && (
               <div className="px-5 py-3 flex items-center gap-3 flex-wrap">
-                <span className="text-sm text-amber-300 font-medium">{sel.size} seleccionadas</span>
-                <button onClick={analizarLote} className="text-sm font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1.5 transition-colors">
+                <span className="text-sm text-teal-300 font-medium">{sel.size} seleccionadas</span>
+                <button onClick={analizarLote} className="text-sm font-bold text-teal-400 hover:text-teal-300 flex items-center gap-1.5 transition-colors">
                   🤖 Analizar con IA ({empresas.filter(e=>sel.has(e.id)&&e.score===null).length} sin score)
                 </button>
                 <button onClick={()=>eliminar(sel)} className="text-sm text-red-400 hover:text-red-300 transition-colors">Eliminar</button>
@@ -3130,9 +3130,9 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
           <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&analizar("rapido")}
             placeholder="NOMBRE DE EMPRESA SA DE CV..."
             disabled={loading}
-            className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white text-sm placeholder-zinc-600 focus:outline-none focus:border-amber-500 disabled:opacity-50"/>
+            className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white text-sm placeholder-zinc-600 focus:outline-none focus:border-teal-500 disabled:opacity-50"/>
           <button onClick={()=>analizar("rapido")} disabled={loading||!input.trim()}
-            className="px-4 py-3 bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-40 text-amber-300 font-bold text-sm rounded-xl transition-all whitespace-nowrap border border-amber-500/30">
+            className="px-4 py-3 bg-teal-500/20 hover:bg-teal-500/30 disabled:opacity-40 text-teal-300 font-bold text-sm rounded-xl transition-all whitespace-nowrap border border-teal-500/30">
             {loading&&modoIA==="rapido"?"Analizando...":"⚡ Rápido"}
           </button>
           <button onClick={()=>analizar("completo")} disabled={loading||!input.trim()}
@@ -3147,7 +3147,7 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-10 flex flex-col items-center gap-4">
           <div className="relative w-14 h-14">
             <div className="absolute inset-0 rounded-full border-2 border-zinc-800"/>
-            <div className="absolute inset-0 rounded-full border-2 border-t-amber-500 animate-spin"/>
+            <div className="absolute inset-0 rounded-full border-2 border-t-teal-500 animate-spin"/>
             <div className="absolute inset-0 flex items-center justify-center text-xl">🔍</div>
           </div>
           <div className="text-center">
@@ -3183,7 +3183,7 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
               <span className="font-bold text-sm" style={{color:l.color}}>{l.emoji} {resultado.recomendacion}</span>
               <div className="flex gap-2">
                 <button onClick={()=>setModalResultado(resultado)} className="px-3 py-1.5 text-xs border border-zinc-700 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all">Ver detalle</button>
-                <button onClick={()=>guardarEnCRM(resultado)} className="px-4 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl transition-all">+ Guardar en CRM</button>
+                <button onClick={()=>guardarEnCRM(resultado)} className="px-4 py-1.5 text-xs bg-teal-500 hover:bg-orange-500 text-black font-bold rounded-xl transition-all">+ Guardar en CRM</button>
               </div>
             </div>
           </div>
@@ -3541,7 +3541,7 @@ Responde SOLO con JSON válido sin explicaciones:
             🌐 Descargar IMMEX
           </a>
           <button onClick={()=>fileRef.current?.click()}
-            className="px-4 py-2 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl transition-all">
+            className="px-4 py-2 text-xs bg-teal-500 hover:bg-orange-500 text-black font-bold rounded-xl transition-all">
             ↑ Importar CSV
           </button>
           <input ref={fileRef} type="file" accept=".csv" className="hidden" onChange={importarIMMEX}/>
@@ -3568,7 +3568,7 @@ Responde SOLO con JSON válido sin explicaciones:
             <div className="text-white font-bold text-sm">{immexMeta.archivo}</div>
           </div>
           <div className="text-center">
-            <div className="text-2xl font-black text-amber-400">{immexData.length.toLocaleString()}</div>
+            <div className="text-2xl font-black text-teal-400">{immexData.length.toLocaleString()}</div>
             <div className="text-xs text-zinc-500">empresas</div>
           </div>
           <div className="text-center">
@@ -3589,7 +3589,7 @@ Responde SOLO con JSON válido sin explicaciones:
           <div className="flex gap-2 justify-center">
             <a href="https://www.snice.gob.mx/cs/avi/snice/transparencia.programasfomento.html" target="_blank" rel="noreferrer"
               className="px-4 py-2 text-sm border border-zinc-700 hover:bg-zinc-800 text-zinc-400 rounded-xl">🌐 Ir a SNICE</a>
-            <button onClick={()=>fileRef.current?.click()} className="px-4 py-2 text-sm bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl">↑ Importar CSV</button>
+            <button onClick={()=>fileRef.current?.click()} className="px-4 py-2 text-sm bg-teal-500 hover:bg-orange-500 text-black font-bold rounded-xl">↑ Importar CSV</button>
           </div>
         </div>
       )}
@@ -3604,7 +3604,7 @@ Responde SOLO con JSON válido sin explicaciones:
               <div className="text-zinc-500 text-xs mt-0.5">Empresas IMMEX similares a tus {calientes.length} prospectos calientes · Se guardan por fecha</div>
             </div>
             <button onClick={() => generarSugerencias(false)} disabled={cargandoSuger}
-              className="px-4 py-2 text-xs bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold rounded-xl transition-all">
+              className="px-4 py-2 text-xs bg-teal-500 hover:bg-orange-500 disabled:opacity-50 text-black font-bold rounded-xl transition-all">
               {cargandoSuger ? "Analizando..." : "✨ Generar"}
             </button>
           </div>
@@ -3616,7 +3616,7 @@ Responde SOLO con JSON válido sin explicaciones:
                 <div key={h.id} className="flex items-center gap-1 shrink-0">
                   <button
                     onClick={() => setVistaHistorial(vistaHistorial === h.id ? null : h.id)}
-                    className={`px-3 py-1.5 text-xs rounded-lg transition-all font-medium ${vistaHistorial === h.id ? "bg-amber-500/20 border border-amber-500/40 text-amber-400" : "bg-zinc-800 border border-zinc-700 text-zinc-400 hover:text-white"}`}>
+                    className={`px-3 py-1.5 text-xs rounded-lg transition-all font-medium ${vistaHistorial === h.id ? "bg-teal-500/20 border border-teal-500/40 text-teal-400" : "bg-zinc-800 border border-zinc-700 text-zinc-400 hover:text-white"}`}>
                     📅 {h.fecha} {h.hora} · {h.sugerencias.length} emp.
                   </button>
                   <button onClick={() => eliminarAnalisis(h.id)}
@@ -3637,11 +3637,11 @@ Responde SOLO con JSON válido sin explicaciones:
                     const yaEnCRM = enCRM.has(s.nombre?.toLowerCase().trim());
                     return (
                       <div key={i} className="bg-zinc-800/60 border border-zinc-700/40 rounded-xl p-3 flex items-start gap-3">
-                        <div className="w-7 h-7 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400 font-bold text-xs flex-shrink-0">{i + 1}</div>
+                        <div className="w-7 h-7 rounded-lg bg-teal-500/20 flex items-center justify-center text-teal-400 font-bold text-xs flex-shrink-0">{i + 1}</div>
                         <div className="flex-1 min-w-0">
                           <div className="text-white text-sm font-medium truncate">{s.nombre}</div>
                           <div className="text-xs text-zinc-500">{s.sector}{s.estado && ` · ${s.estado}`}</div>
-                          <div className="text-xs text-amber-400/80 mt-1 italic">{s.razon}</div>
+                          <div className="text-xs text-teal-400/80 mt-1 italic">{s.razon}</div>
                         </div>
                         <div className="flex flex-col gap-1">
                           {yaEnCRM
@@ -3678,17 +3678,17 @@ Responde SOLO con JSON válido sin explicaciones:
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
           <div className="p-4 border-b border-zinc-800 flex gap-2 flex-wrap items-center">
             <input value={busq} onChange={e=>setBusq(e.target.value)} placeholder="Buscar empresa o RFC..."
-              className="flex-1 min-w-40 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+              className="flex-1 min-w-40 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
             {sectoresUnicos.length > 0 && (
               <select value={filtroSector} onChange={e=>setFiltroSector(e.target.value)}
-                className="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                className="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-teal-500">
                 <option value="todos">Todos los sectores</option>
                 {sectoresUnicos.map(s=><option key={s} value={s}>{s}</option>)}
               </select>
             )}
             {estadosUnicos.length > 0 && (
               <select value={filtroEstado} onChange={e=>setFiltroEstado(e.target.value)}
-                className="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                className="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-teal-500">
                 <option value="todos">Todos los estados</option>
                 {estadosUnicos.map(s=><option key={s} value={s}>{s}</option>)}
               </select>
@@ -3700,7 +3700,7 @@ Responde SOLO con JSON válido sin explicaciones:
               <thead>
                 <tr className="border-b border-zinc-800 text-xs text-zinc-500 uppercase tracking-wider">
                   <th className="px-4 py-3 text-left w-8">
-                    <input type="checkbox" className="accent-amber-500"
+                    <input type="checkbox" className="accent-teal-500"
                       checked={selImmex.size === filtradas.filter(e=>!enCRM.has(e.nombre?.toLowerCase().trim())).length && filtradas.filter(e=>!enCRM.has(e.nombre?.toLowerCase().trim())).length > 0}
                       onChange={() => {
                         const noEnCRM = filtradas.filter(e=>!enCRM.has(e.nombre?.toLowerCase().trim())).map(e=>e.nombre);
@@ -3720,10 +3720,10 @@ Responde SOLO con JSON válido sin explicaciones:
                   const yaEnCRM = enCRM.has(e.nombre?.toLowerCase().trim());
                   const seleccionada = selImmex.has(e.nombre);
                   return (
-                    <tr key={i} className={`border-b border-zinc-800/50 hover:bg-zinc-800/20 transition-colors group ${seleccionada?"bg-amber-500/5":""}`}>
+                    <tr key={i} className={`border-b border-zinc-800/50 hover:bg-zinc-800/20 transition-colors group ${seleccionada?"bg-teal-500/5":""}`}>
                       <td className="px-4 py-3">
                         {!yaEnCRM && (
-                          <input type="checkbox" className="accent-amber-500" checked={seleccionada}
+                          <input type="checkbox" className="accent-teal-500" checked={seleccionada}
                             onChange={() => {
                               const n = new Set(selImmex);
                               n.has(e.nombre) ? n.delete(e.nombre) : n.add(e.nombre);
@@ -3746,21 +3746,21 @@ Responde SOLO con JSON válido sin explicaciones:
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-3">
                           {analizandoImmex === e.nombre || analizandoImmex === e.nombre + "_rapido"
-                            ? <span className="text-xs text-amber-400 animate-pulse">
+                            ? <span className="text-xs text-teal-400 animate-pulse">
                                 {analizandoImmex === e.nombre + "_rapido" ? "⚡ Analizando..." : "🔬 Analizando..."}
                               </span>
                             : e._analisis
                               ? <div className="flex items-center gap-2">
                                   {e._analisis.modo === "rapido" && (
-                                    <span className="text-xs px-1.5 py-0.5 rounded" style={{background:"rgba(251,191,36,0.15)",color:"#F59E0B"}}>⚡ Rápido</span>
+                                    <span className="text-xs px-1.5 py-0.5 rounded" style={{background:"rgba(34,211,238,0.15)",color:"#F59E0B"}}>⚡ Rápido</span>
                                   )}
-                                  <button onClick={()=>setInformeImmex({empresa:e, analisis:e._analisis})} className="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">Ver →</button>
+                                  <button onClick={()=>setInformeImmex({empresa:e, analisis:e._analisis})} className="text-xs text-teal-400 hover:text-teal-300 font-medium transition-colors">Ver →</button>
                                   <button onClick={()=>analizarIndividualImmex({...e,_analisis:null})} title="Análisis completo" className="text-xs text-zinc-600 hover:text-purple-400 transition-colors">🔬</button>
                                 </div>
                               : <div className="flex items-center gap-2">
                                   <button onClick={()=>analizarIndividualImmexRapido(e)}
                                     className="text-xs font-medium px-2 py-0.5 rounded transition-all"
-                                    style={{background:"rgba(251,191,36,0.12)",color:"#F59E0B",border:"1px solid rgba(251,191,36,0.25)"}}>
+                                    style={{background:"rgba(34,211,238,0.12)",color:"#F59E0B",border:"1px solid rgba(34,211,238,0.25)"}}>
                                     ⚡ Rápido
                                   </button>
                                   <button onClick={()=>analizarIndividualImmex(e)}
@@ -3802,9 +3802,9 @@ Responde SOLO con JSON válido sin explicaciones:
               <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <div className="text-xs text-amber-500/70 uppercase tracking-widest">Análisis IA · Explorador IMMEX</div>
+                    <div className="text-xs text-teal-500/70 uppercase tracking-widest">Análisis IA · Explorador IMMEX</div>
                     {r.modo === "rapido"
-                      ? <span className="text-xs font-medium px-2 py-0.5 rounded-md" style={{background:"rgba(251,191,36,0.15)",color:"#F59E0B",border:"1px solid rgba(251,191,36,0.3)"}}>⚡ Modo rápido · ~$0.03</span>
+                      ? <span className="text-xs font-medium px-2 py-0.5 rounded-md" style={{background:"rgba(34,211,238,0.15)",color:"#F59E0B",border:"1px solid rgba(34,211,238,0.3)"}}>⚡ Modo rápido · ~$0.03</span>
                       : <span className="text-xs font-medium px-2 py-0.5 rounded-md" style={{background:"rgba(167,139,250,0.12)",color:"#A78BFA",border:"1px solid rgba(167,139,250,0.25)"}}>🔬 Análisis completo · ~$0.10</span>
                     }
                   </div>
@@ -3814,7 +3814,7 @@ Responde SOLO con JSON válido sin explicaciones:
                 <div className="flex items-center gap-2 shrink-0">
                   {!yaEnCRM
                     ? <button onClick={()=>{ onGuardarEnCRM({ id:Date.now(), nombre:empresa.nombre, sector:r.sectores?.[0]||empresa.sector||"Otro", estado:empresa.estado||"", ciudad:empresa.municipio||"", estatus:r.estatus_sugerido||"frio", score:r.score, veritrade:false, notas:r.resumen||"", correo:empresa.correo||"", contacto:r.cargo_objetivo||"", fecha:new Date().toISOString().split("T")[0], hora:"09:00", website:r.website||null, analisis:r }); alert("✅ Guardado en CRM"); }}
-                        className="px-3 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl">+ Guardar en CRM</button>
+                        className="px-3 py-1.5 text-xs bg-teal-500 hover:bg-orange-500 text-black font-bold rounded-xl">+ Guardar en CRM</button>
                     : <span className="text-xs text-green-400 border border-green-500/30 px-3 py-1.5 rounded-xl">✅ En CRM</span>
                   }
                   {r.modo === "rapido" && (
@@ -3847,7 +3847,7 @@ Responde SOLO con JSON válido sin explicaciones:
                       <span className="text-lg">{l.emoji}</span>
                       <span className="font-bold text-sm" style={{color:l.color}}>{l.label} potencial</span>
                       {r.website
-                        ? <a href={r.website} target="_blank" rel="noreferrer" className="px-2 py-0.5 text-xs bg-amber-500/20 border border-amber-500/40 text-amber-400 rounded-lg hover:bg-amber-500/30">🌐 Sitio web</a>
+                        ? <a href={r.website} target="_blank" rel="noreferrer" className="px-2 py-0.5 text-xs bg-teal-500/20 border border-teal-500/40 text-teal-400 rounded-lg hover:bg-teal-500/30">🌐 Sitio web</a>
                         : <a href={`https://www.google.com/search?q=${encodeURIComponent(empresa.nombre)}+pagina+web`} target="_blank" rel="noreferrer" className="px-2 py-0.5 text-xs border border-zinc-700 text-zinc-500 hover:text-zinc-300 rounded-lg">🌐 Buscar web →</a>
                       }
                     </div>
@@ -3863,7 +3863,7 @@ Responde SOLO con JSON válido sin explicaciones:
                     <div key={lbl}>
                       <div className="flex justify-between text-xs mb-1"><span className="text-zinc-500">{lbl}</span><span className="text-zinc-600">{val}/{mx}</span></div>
                       <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                        <div className="h-full bg-amber-500 rounded-full" style={{width:`${(val/mx)*100}%`,transition:"width 0.8s ease"}}/>
+                        <div className="h-full bg-teal-500 rounded-full" style={{width:`${(val/mx)*100}%`,transition:"width 0.8s ease"}}/>
                       </div>
                     </div>
                   ))}
@@ -3875,7 +3875,7 @@ Responde SOLO con JSON válido sin explicaciones:
                     outbound: { label:"FX Outbound", desc:"Realiza pagos en divisas",       color:"#378ADD", bg:"rgba(55,138,221,0.12)",  border:"rgba(55,138,221,0.3)",  emoji:"📤" },
                     mixto:    { label:"FX Mixto",    desc:"Ingresos y pagos en divisas",    color:"#7F77DD", bg:"rgba(127,119,221,0.12)", border:"rgba(127,119,221,0.3)", emoji:"🔄" },
                   };
-                  const nivelCfg = { alto:{color:"#22c55e",label:"Alto"}, medio:{color:"#f59e0b",label:"Medio"}, bajo:{color:"#ef4444",label:"Bajo"} };
+                  const nivelCfg = { alto:{color:"#22c55e",label:"Alto"}, medio:{color:"#0891b2",label:"Medio"}, bajo:{color:"#ef4444",label:"Bajo"} };
                   const pc = perfilCfg[r.perfil_fx] || perfilCfg.outbound;
                   const nc = nivelCfg[r.fx_nivel] || nivelCfg.bajo;
                   const prob = r.fx_probabilidad ?? 0;
@@ -3903,10 +3903,10 @@ Responde SOLO con JSON válido sin explicaciones:
                         <div>
                           <div className="flex justify-between text-xs mb-1">
                             <span className="text-zinc-500">Probabilidad de operar con divisas</span>
-                            <span className="font-bold" style={{color:prob>=65?"#22c55e":prob>=35?"#f59e0b":"#ef4444"}}>{prob}%</span>
+                            <span className="font-bold" style={{color:prob>=65?"#22c55e":prob>=35?"#0891b2":"#ef4444"}}>{prob}%</span>
                           </div>
                           <div className="h-1.5 bg-zinc-700 rounded-full overflow-hidden">
-                            <div className="h-full rounded-full" style={{width:`${prob}%`, background:prob>=65?"#22c55e":prob>=35?"#f59e0b":"#ef4444", transition:"width 0.8s ease"}}/>
+                            <div className="h-full rounded-full" style={{width:`${prob}%`, background:prob>=65?"#22c55e":prob>=35?"#0891b2":"#ef4444", transition:"width 0.8s ease"}}/>
                           </div>
                         </div>
                         {r.fx_justificacion && (
@@ -3970,14 +3970,14 @@ Responde SOLO con JSON válido sin explicaciones:
                     <div className="text-xs text-zinc-600 uppercase tracking-wider">📝 Notas internas (solo IMMEX)</div>
                     {editImmex?.nombre !== empresa.nombre && (
                       <button onClick={()=>setEditImmex({nombre:empresa.nombre, notas:empresa._notasImmex||""})}
-                        className="text-xs text-zinc-500 hover:text-amber-400 transition-colors">✎ Editar</button>
+                        className="text-xs text-zinc-500 hover:text-teal-400 transition-colors">✎ Editar</button>
                     )}
                   </div>
                   {editImmex?.nombre === empresa.nombre
                     ? <div className="space-y-2">
                         <textarea value={editImmex.notas} onChange={e=>setEditImmex(p=>({...p,notas:e.target.value}))}
                           placeholder="Agrega notas sobre esta empresa..." rows={3}
-                          className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 resize-none"/>
+                          className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 resize-none"/>
                         <div className="flex gap-2 justify-end">
                           <button onClick={()=>setEditImmex(null)} className="px-3 py-1.5 text-xs text-zinc-400 hover:text-white">Cancelar</button>
                           <button onClick={()=>guardarEdicionImmex(empresa.nombre,{_notasImmex:editImmex.notas})}
@@ -3992,7 +3992,7 @@ Responde SOLO con JSON válido sin explicaciones:
                   <div className="flex gap-2 flex-wrap">
                     {(empresa._analisis?.website || empresa.website)
                       ? <a href={empresa._analisis?.website || empresa.website} target="_blank" rel="noreferrer"
-                          className="px-3 py-1.5 text-xs bg-amber-500/20 border border-amber-500/40 text-amber-400 hover:bg-amber-500/30 rounded-xl transition-all">🌐 Sitio web</a>
+                          className="px-3 py-1.5 text-xs bg-teal-500/20 border border-teal-500/40 text-teal-400 hover:bg-teal-500/30 rounded-xl transition-all">🌐 Sitio web</a>
                       : <a href={`https://www.google.com/search?q=${encodeURIComponent(empresa.nombre)}+pagina+web`} target="_blank" rel="noreferrer"
                           className="px-3 py-1.5 text-xs border border-zinc-700 rounded-xl text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 transition-all">🌐 No registrado — buscar →</a>
                     }
@@ -4038,9 +4038,9 @@ Responde SOLO con JSON válido sin explicaciones:
                       <div className="flex items-center gap-2 shrink-0">
                         {enCRMCompleta.score !== null && (
                           <span className="text-xs font-bold px-2 py-0.5 rounded-md border"
-                            style={{color: enCRMCompleta.score>=65?"#22c55e":enCRMCompleta.score>=35?"#f59e0b":"#ef4444",
-                                    background: (enCRMCompleta.score>=65?"#22c55e":enCRMCompleta.score>=35?"#f59e0b":"#ef4444")+"18",
-                                    borderColor: (enCRMCompleta.score>=65?"#22c55e":enCRMCompleta.score>=35?"#f59e0b":"#ef4444")+"40"}}>
+                            style={{color: enCRMCompleta.score>=65?"#22c55e":enCRMCompleta.score>=35?"#0891b2":"#ef4444",
+                                    background: (enCRMCompleta.score>=65?"#22c55e":enCRMCompleta.score>=35?"#0891b2":"#ef4444")+"18",
+                                    borderColor: (enCRMCompleta.score>=65?"#22c55e":enCRMCompleta.score>=35?"#0891b2":"#ef4444")+"40"}}>
                             {enCRMCompleta.score}
                           </span>
                         )}
@@ -4061,14 +4061,14 @@ Responde SOLO con JSON válido sin explicaciones:
       {/* ── BARRA FLOTANTE LOTE IMMEX ── */}
       {(loteImmex || selImmex.size > 0) && (
         <div className="sticky bottom-4 z-30 w-full mt-4">
-          <div className={`bg-zinc-900/95 border rounded-2xl shadow-2xl shadow-black/70 backdrop-blur overflow-hidden ${loteImmex?.corriendo ? "border-amber-500/50" : loteImmex ? "border-amber-500/30" : "border-amber-500/20"}`}>
+          <div className={`bg-zinc-900/95 border rounded-2xl shadow-2xl shadow-black/70 backdrop-blur overflow-hidden ${loteImmex?.corriendo ? "border-teal-500/50" : loteImmex ? "border-teal-500/30" : "border-teal-500/20"}`}>
 
             {/* Analizando */}
             {loteImmex?.corriendo && (
               <div className="px-5 py-3">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"/>
+                    <div className="w-2.5 h-2.5 rounded-full bg-teal-500 animate-pulse"/>
                     <span className="text-sm font-semibold text-white">Analizando IMMEX {loteImmex.actual}/{loteImmex.total}</span>
                     <span className="text-green-400 text-xs">✅ {loteImmex.completados}</span>
                     {loteImmex.errores > 0 && <span className="text-red-400 text-xs">❌ {loteImmex.errores}</span>}
@@ -4077,7 +4077,7 @@ Responde SOLO con JSON válido sin explicaciones:
                     className="px-3 py-1 text-xs bg-red-500/20 border border-red-500/40 text-red-400 rounded-lg hover:bg-red-500/30 transition-all">⏹ Detener</button>
                 </div>
                 <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                  <div className="h-full bg-amber-500 rounded-full transition-all duration-500" style={{width:`${(loteImmex.actual/loteImmex.total)*100}%`}}/>
+                  <div className="h-full bg-teal-500 rounded-full transition-all duration-500" style={{width:`${(loteImmex.actual/loteImmex.total)*100}%`}}/>
                 </div>
                 {loteImmex.nombreActual && <div className="text-xs text-zinc-600 mt-1.5 truncate">⟳ {loteImmex.nombreActual}</div>}
               </div>
@@ -4104,12 +4104,12 @@ Responde SOLO con JSON válido sin explicaciones:
                         <div key={i} className="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-zinc-800/50 transition-colors">
                           <button
                             onClick={() => empCompleta?._analisis && setInformeImmex({empresa: empCompleta, analisis: empCompleta._analisis})}
-                            className={`text-xs font-medium flex-1 truncate text-left ${empCompleta?._analisis ? "text-amber-400 hover:text-amber-300 cursor-pointer" : "text-white cursor-default"}`}>
+                            className={`text-xs font-medium flex-1 truncate text-left ${empCompleta?._analisis ? "text-teal-400 hover:text-teal-300 cursor-pointer" : "text-white cursor-default"}`}>
                             {r.nombre}
                             {empCompleta?._analisis && <span className="text-zinc-600 ml-1">→ ver informe</span>}
                           </button>
                           <span className="text-xs shrink-0" style={{color:cfg.text}}>{cfg.emoji} {cfg.label}</span>
-                          <span className="text-xs font-bold shrink-0" style={{color: r.score>=65?"#22c55e":r.score>=35?"#f59e0b":"#ef4444"}}>{r.score}</span>
+                          <span className="text-xs font-bold shrink-0" style={{color: r.score>=65?"#22c55e":r.score>=35?"#0891b2":"#ef4444"}}>{r.score}</span>
                         </div>
                       );
                     })}
@@ -4121,9 +4121,9 @@ Responde SOLO con JSON válido sin explicaciones:
             {/* Selección activa */}
             {selImmex.size > 0 && !loteImmex && (
               <div className="px-5 py-3 flex items-center gap-3">
-                <span className="text-sm text-amber-300 font-medium">{selImmex.size} seleccionadas</span>
+                <span className="text-sm text-teal-300 font-medium">{selImmex.size} seleccionadas</span>
                 <button onClick={analizarLoteImmex}
-                  className="text-sm font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1.5 transition-colors">
+                  className="text-sm font-bold text-teal-400 hover:text-teal-300 flex items-center gap-1.5 transition-colors">
                   🤖 Analizar con IA → guardar en CRM
                 </button>
                 <button onClick={()=>setSelImmex(new Set())} className="text-sm text-zinc-500 hover:text-zinc-400 ml-auto">Cancelar</button>
@@ -4207,26 +4207,26 @@ function ModalEventoEditable({ evento, onClose, onUpdate, onDelete }) {
       <div>
         <div className="text-xs text-zinc-600 mb-1">Nota</div>
         <textarea value={nota} onChange={e=>setNota(e.target.value)} rows={3}
-          className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 resize-none"/>
+          className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 resize-none"/>
       </div>
       {/* Fecha y hora */}
       <div className="grid grid-cols-2 gap-3">
         <div>
           <div className="text-xs text-zinc-600 mb-1">Fecha</div>
           <input type="date" value={fecha} onChange={e=>setFecha(e.target.value)}
-            className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+            className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
         </div>
         <div>
           <div className="text-xs text-zinc-600 mb-1">Hora</div>
           <input type="time" value={hora} onChange={e=>setHora(e.target.value)}
-            className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+            className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
         </div>
       </div>
       {/* Guardar */}
       <div className="flex gap-2 justify-end">
         <button onClick={onClose} className="px-3 py-1.5 text-xs text-zinc-400 hover:text-white transition-colors">Cancelar</button>
         <button onClick={guardar} disabled={guardando}
-          className="px-4 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-xl disabled:opacity-50 transition-all">
+          className="px-4 py-1.5 text-xs bg-teal-500 hover:bg-orange-500 text-black font-bold rounded-xl disabled:opacity-50 transition-all">
           {guardando ? "Guardando..." : "Guardar cambios"}
         </button>
       </div>
@@ -4342,7 +4342,7 @@ function CalendarioView({ empresas }) {
     if (ev.completado) return { bg: "rgba(34,197,94,0.15)", border: "rgba(34,197,94,0.4)", text: "#4ade80" };
     const f = new Date(ev.fecha_programada);
     if (f < new Date()) return { bg: "rgba(226,75,74,0.15)", border: "rgba(226,75,74,0.4)", text: "#f87171" };
-    return { bg: "rgba(245,158,11,0.15)", border: "rgba(245,158,11,0.4)", text: "#fbbf24" };
+    return { bg: "rgba(8,145,178,0.15)", border: "rgba(8,145,178,0.4)", text: "#22d3ee" };
   };
 
   const fmtHora = iso => new Date(iso).toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit", hour12:true });
@@ -4385,10 +4385,10 @@ function CalendarioView({ empresas }) {
                 <div className="flex items-center justify-between mb-1">
                   <button
                     onClick={e => { e.stopPropagation(); esMesActual && abrirNuevo(dia); }}
-                    className={`w-5 h-5 flex items-center justify-center rounded hover:text-amber-400 hover:bg-zinc-700 transition-all text-xs font-bold ${esMesActual ? "text-zinc-600" : "invisible"}`}
+                    className={`w-5 h-5 flex items-center justify-center rounded hover:text-teal-400 hover:bg-zinc-700 transition-all text-xs font-bold ${esMesActual ? "text-zinc-600" : "invisible"}`}
                     title="Agregar recordatorio">+</button>
                   <div className={`w-7 h-7 flex items-center justify-center rounded-full text-xs font-bold ${
-                    esHoy ? "bg-amber-500 text-black" : "text-zinc-400"
+                    esHoy ? "bg-teal-500 text-black" : "text-zinc-400"
                   }`}>{dia.getDate()}</div>
                 </div>
                 {eventos.slice(0, 3).map((ev, j) => {
@@ -4403,7 +4403,7 @@ function CalendarioView({ empresas }) {
                 })}
                 {eventos.length > 3 && (
                   <button onClick={e => { e.stopPropagation(); setModalDia({ dia, eventos }); }}
-                    className="text-xs text-amber-400/70 hover:text-amber-400 px-1 text-left transition-colors">
+                    className="text-xs text-teal-400/70 hover:text-teal-400 px-1 text-left transition-colors">
                     +{eventos.length - 3} más →
                   </button>
                 )}
@@ -4435,7 +4435,7 @@ function CalendarioView({ empresas }) {
               return (
                 <div key={i} className="text-center py-2">
                   <div className="text-xs text-zinc-500 uppercase tracking-wider">{DIAS[i]}</div>
-                  <div className={`w-8 h-8 mx-auto flex items-center justify-center rounded-full text-sm font-bold mt-0.5 ${esHoy ? "bg-amber-500 text-black" : "text-zinc-300"}`}>
+                  <div className={`w-8 h-8 mx-auto flex items-center justify-center rounded-full text-sm font-bold mt-0.5 ${esHoy ? "bg-teal-500 text-black" : "text-zinc-300"}`}>
                     {d.getDate()}
                   </div>
                 </div>
@@ -4471,7 +4471,7 @@ function CalendarioView({ empresas }) {
                           abrirNuevo(f);
                           setNuevaHora(`${hora.toString().padStart(2,"0")}:00`);
                         }}
-                          className="w-full h-full absolute inset-0 flex items-center justify-center text-zinc-700 hover:text-amber-400 transition-all text-xs font-bold">
+                          className="w-full h-full absolute inset-0 flex items-center justify-center text-zinc-700 hover:text-teal-400 transition-all text-xs font-bold">
                           +
                         </button>
                       )}
@@ -4511,7 +4511,7 @@ function CalendarioView({ empresas }) {
           <h1 className="text-3xl font-black text-white tracking-tight">Calendario</h1>
           <div className="flex items-center gap-3 mt-1 flex-wrap">
             {vencidos > 0 && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(226,75,74,0.15)",color:"#f87171"}}>⚠️ {vencidos} vencido{vencidos>1?"s":""}</span>}
-            {pendientes > 0 && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(245,158,11,0.15)",color:"#fbbf24"}}>⏰ {pendientes} próximo{pendientes>1?"s":""}</span>}
+            {pendientes > 0 && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(8,145,178,0.15)",color:"#22d3ee"}}>⏰ {pendientes} próximo{pendientes>1?"s":""}</span>}
             <span className="text-xs text-zinc-600">{totalEventos} recordatorios totales</span>
           </div>
         </div>
@@ -4543,7 +4543,7 @@ function CalendarioView({ empresas }) {
 
       {/* Leyenda */}
       <div className="flex items-center gap-4 text-xs">
-        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-400/70"/><span className="text-zinc-500">Pendiente</span></span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-orange-500/70"/><span className="text-zinc-500">Pendiente</span></span>
         <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-red-400/70"/><span className="text-zinc-500">Vencido</span></span>
         <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-green-400/70"/><span className="text-zinc-500">Completado</span></span>
       </div>
@@ -4551,7 +4551,7 @@ function CalendarioView({ empresas }) {
       {/* Calendario */}
       {loading ? (
         <div className="flex items-center gap-2 py-12 justify-center">
-          <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"/>
+          <div className="w-2 h-2 rounded-full bg-teal-500 animate-pulse"/>
           <span className="text-zinc-500 text-sm">Cargando recordatorios...</span>
         </div>
       ) : (
@@ -4569,7 +4569,7 @@ function CalendarioView({ empresas }) {
               </div>
               <div className="flex items-center gap-2">
                 <button onClick={()=>{setModalDia(null); abrirNuevo(modalDia.dia);}}
-                  className="text-xs text-amber-400 hover:text-amber-300 transition-colors">+ Agregar</button>
+                  className="text-xs text-teal-400 hover:text-teal-300 transition-colors">+ Agregar</button>
                 <button onClick={()=>setModalDia(null)} className="text-zinc-500 hover:text-white text-xl ml-2">×</button>
               </div>
             </div>
@@ -4637,7 +4637,7 @@ function CalendarioView({ empresas }) {
                   value={busqEmpresa}
                   onChange={e => { setBusqEmpresa(e.target.value); setNuevoEmpresaId(""); }}
                   placeholder="Buscar empresa..."
-                  className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 mb-1.5"/>
+                  className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 mb-1.5"/>
                 {empresasFiltradas.length > 0 && !nuevoEmpresaId && (
                   <div className="bg-zinc-800 border border-zinc-700 rounded-xl overflow-hidden max-h-40 overflow-y-auto">
                     {empresasFiltradas.map(e => (
@@ -4650,8 +4650,8 @@ function CalendarioView({ empresas }) {
                   </div>
                 )}
                 {nuevoEmpresaId && (
-                  <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-500/10 border border-amber-500/30 rounded-xl">
-                    <span className="text-xs text-amber-400 font-medium">✓ {busqEmpresa}</span>
+                  <div className="flex items-center gap-2 px-3 py-1.5 bg-teal-500/10 border border-teal-500/30 rounded-xl">
+                    <span className="text-xs text-teal-400 font-medium">✓ {busqEmpresa}</span>
                     <button onClick={() => { setNuevoEmpresaId(""); setBusqEmpresa(""); }} className="ml-auto text-zinc-500 hover:text-white text-xs">×</button>
                   </div>
                 )}
@@ -4660,7 +4660,7 @@ function CalendarioView({ empresas }) {
               <div>
                 <label className="text-xs text-zinc-500 block mb-1.5">Hora</label>
                 <input type="time" value={nuevaHora} onChange={e=>setNuevaHora(e.target.value)}
-                  className="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"/>
+                  className="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
               </div>
               {/* Nota */}
               <div>
@@ -4668,7 +4668,7 @@ function CalendarioView({ empresas }) {
                 <textarea value={nuevaNota} onChange={e=>setNuevaNota(e.target.value)}
                   placeholder="¿De qué trata este recordatorio?"
                   rows={3}
-                  className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 resize-none"/>
+                  className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 resize-none"/>
               </div>
             </div>
             <div className="px-5 py-4 border-t border-zinc-800 flex gap-3 justify-end">
@@ -4676,7 +4676,7 @@ function CalendarioView({ empresas }) {
               <button
                 onClick={guardarRecordatorio}
                 disabled={!nuevoEmpresaId || !nuevaNota.trim() || guardando}
-                className="px-5 py-2 text-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black font-bold rounded-xl transition-all">
+                className="px-5 py-2 text-sm bg-teal-500 hover:bg-orange-500 disabled:opacity-40 text-black font-bold rounded-xl transition-all">
                 {guardando ? "Guardando..." : "Guardar recordatorio"}
               </button>
             </div>
@@ -4807,10 +4807,10 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
   @page { size: A4; margin: 18mm; }
   * { box-sizing: border-box; }
   body { font-family: Arial, sans-serif; font-size: 10px; color: #1a1a1a; margin: 0; }
-  .header { background: #0f0f0f; color: #f59e0b; padding: 14px 18px; margin-bottom: 20px; }
+  .header { background: #0f0f0f; color: #0891b2; padding: 14px 18px; margin-bottom: 20px; }
   .header h1 { margin: 0; font-size: 20px; }
   .header p { margin: 4px 0 0; color: #aaa; font-size: 9px; }
-  .section-title { font-size: 12px; font-weight: bold; color: #1a1a1a; border-bottom: 2px solid #f59e0b; padding-bottom: 4px; margin: 16px 0 10px; }
+  .section-title { font-size: 12px; font-weight: bold; color: #1a1a1a; border-bottom: 2px solid #0891b2; padding-bottom: 4px; margin: 16px 0 10px; }
   .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
   .stat-card { background: #f5f5f5; border-radius: 6px; padding: 10px; text-align: center; }
   .stat-card .val { font-size: 22px; font-weight: bold; color: #0f0f0f; }
@@ -4833,7 +4833,7 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
   <div class="stat-card"><div class="val">${stats.total}</div><div class="lbl">Total empresas</div></div>
   <div class="stat-card"><div class="val" style="color:#ea580c">${stats.calientes}</div><div class="lbl">Calientes 🔥</div></div>
   <div class="stat-card"><div class="val" style="color:#16a34a">${stats.claseA}</div><div class="lbl">Clase A ⭐</div></div>
-  <div class="stat-card"><div class="val" style="color:#d97706">${stats.avgScore ?? "—"}</div><div class="lbl">Score promedio</div></div>
+  <div class="stat-card"><div class="val" style="color:#0e7490">${stats.avgScore ?? "—"}</div><div class="lbl">Score promedio</div></div>
   <div class="stat-card"><div class="val" style="color:#0891b2">${stats.fxInbound}</div><div class="lbl">FX Inbound 📥</div></div>
   <div class="stat-card"><div class="val" style="color:#7c3aed">${stats.fxOutbound}</div><div class="lbl">FX Outbound 📤</div></div>
 </div>
@@ -4879,7 +4879,7 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
           { label: "Total", val: stats.total, color: "text-white" },
           { label: "Calientes 🔥", val: stats.calientes, color: "text-orange-400" },
           { label: "Clase A ⭐", val: stats.claseA, color: "text-green-400" },
-          { label: "Score prom.", val: stats.avgScore ?? "—", color: "text-amber-400" },
+          { label: "Score prom.", val: stats.avgScore ?? "—", color: "text-teal-400" },
           { label: "FX Inbound 📥", val: stats.fxInbound, color: "text-teal-400" },
           { label: "FX Outbound 📤", val: stats.fxOutbound, color: "text-blue-400" },
         ].map(({label, val, color}) => (
@@ -4920,7 +4920,7 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
             <p className="text-xs text-zinc-500 mt-0.5">~$0.02 USD por generación · solo cuando lo solicites</p>
           </div>
           <button onClick={generarResumenIA} disabled={generando}
-            className="px-5 py-2.5 text-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold rounded-xl transition-all">
+            className="px-5 py-2.5 text-sm bg-teal-500 hover:bg-orange-500 disabled:opacity-50 text-black font-bold rounded-xl transition-all">
             {generando ? "⏳ Analizando..." : "✨ Generar análisis"}
           </button>
         </div>
@@ -4985,13 +4985,13 @@ function KanbanCard({ empresa, onCambiarEtapa, onAbrirModal }) {
         {empresa.analisis?.riesgo_legal && <span title="Alerta riesgo legal" className="text-xs px-1.5 py-0.5 rounded-md font-medium" style={{background:"rgba(239,68,68,0.15)",color:"#f87171"}}>🚨 Riesgo</span>}
         {sc!==null&&scColor&&<span className="text-xs px-1.5 py-0.5 rounded-md font-medium" style={{background:scColor+"18",color:scColor}}>{sc}</span>}
       </div>
-      {proxRec&&<div className="text-xs text-amber-400 bg-amber-500/10 rounded-lg px-2 py-1 mb-2 truncate">⏰ {new Date(proxRec.fecha_programada).toLocaleString("es-MX",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:true})}</div>}
+      {proxRec&&<div className="text-xs text-teal-400 bg-teal-500/10 rounded-lg px-2 py-1 mb-2 truncate">⏰ {new Date(proxRec.fecha_programada).toLocaleString("es-MX",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:true})}</div>}
       {alerta&&<div className="text-xs text-red-400 bg-red-500/10 rounded-lg px-2 py-1 mb-2">⚠️ {dias} días sin actividad</div>}
       {dias!==null&&!alerta&&<div className="text-xs text-zinc-700 mb-2">{dias===0?"Hoy":dias===1?"Hace 1 día":`Hace ${dias} días`}</div>}
       <select value={empresa.etapa||"sin_contactar"}
         onChange={e=>{e.stopPropagation();onCambiarEtapa(empresa,e.target.value);}}
         onClick={e=>e.stopPropagation()}
-        className="w-full text-xs bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-zinc-400 focus:outline-none focus:border-amber-500 cursor-pointer">
+        className="w-full text-xs bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-zinc-400 focus:outline-none focus:border-teal-500 cursor-pointer">
         {ETAPAS.map(et=><option key={et.key} value={et.key}>{et.label}</option>)}
       </select>
     </div>
@@ -5025,7 +5025,7 @@ function PipelineView({ empresas, setEmpresas, onAbrirModal, userId }) {
         </div>
         {userId && (
           <button onClick={() => setVerTodo(!verTodo)}
-            className={"text-xs px-3 py-1.5 rounded-xl border font-medium transition-all mt-1 " + (verTodo ? "bg-zinc-700 border-zinc-600 text-zinc-300" : "bg-amber-500/10 border-amber-500/30 text-amber-400")}>
+            className={"text-xs px-3 py-1.5 rounded-xl border font-medium transition-all mt-1 " + (verTodo ? "bg-zinc-700 border-zinc-600 text-zinc-300" : "bg-teal-500/10 border-teal-500/30 text-teal-400")}>
             {verTodo ? `👁 Todo (${empresas.length})` : `👤 Mis empresas (${miasCount})`}
           </button>
         )}
@@ -5033,7 +5033,7 @@ function PipelineView({ empresas, setEmpresas, onAbrirModal, userId }) {
       <div className="mb-4">
         <input value={busqueda} onChange={e=>setBusqueda(e.target.value)}
           placeholder="Buscar empresa por nombre..."
-          className="w-full bg-zinc-900 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-amber-500/50 transition-colors placeholder-zinc-600"/>
+          className="w-full bg-zinc-900 border border-zinc-800/60 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-teal-500/50 transition-colors placeholder-zinc-600"/>
       </div>
       <div className="overflow-x-auto pb-4">
         <div className="flex gap-3" style={{minWidth:"max-content"}}>
@@ -5126,7 +5126,7 @@ function LoginScreen({ onLogin }) {
               onKeyDown={e => e.key === "Enter" && intentarLogin()}
               placeholder="usuario@xendinglobal.com"
               autoFocus
-              className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-amber-500 transition-colors placeholder-zinc-600"/>
+              className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-teal-500 transition-colors placeholder-zinc-600"/>
           </div>
           <div>
             <label className="text-xs text-zinc-500 block mb-1.5">Contraseña</label>
@@ -5137,9 +5137,9 @@ function LoginScreen({ onLogin }) {
                 onChange={e => setPassword(e.target.value)}
                 onKeyDown={e => e.key === "Enter" && intentarLogin()}
                 placeholder="••••••••••••"
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 pr-12 text-white text-sm focus:outline-none focus:border-amber-500 transition-colors"/>
+                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 pr-12 text-white text-sm focus:outline-none focus:border-teal-500 transition-colors"/>
               <button type="button" onClick={() => setVerPass(!verPass)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-amber-400 transition-colors text-sm select-none">
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-teal-400 transition-colors text-sm select-none">
                 {verPass ? "🙈" : "👁"}
               </button>
             </div>
@@ -5152,7 +5152,7 @@ function LoginScreen({ onLogin }) {
           <button
             onClick={intentarLogin}
             disabled={cargando || !email.trim() || !password.trim()}
-            className="w-full py-3 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black font-bold rounded-xl transition-all text-sm">
+            className="w-full py-3 bg-teal-500 hover:bg-orange-500 disabled:opacity-40 text-black font-bold rounded-xl transition-all text-sm">
             {cargando ? "Verificando..." : "Entrar"}
           </button>
         </div>
@@ -5392,7 +5392,7 @@ export default function App() {
               onChange={e => { setBusquedaGlobal(e.target.value); setBusquedaAbierta(true); }}
               onFocus={() => setBusquedaAbierta(true)}
               placeholder="Buscar... (Ctrl+K)"
-              className="w-full bg-zinc-800/80 border border-zinc-700/60 rounded-xl pl-7 pr-3 py-1.5 text-white text-xs focus:outline-none focus:border-amber-500/60 placeholder-zinc-600 transition-colors"/>
+              className="w-full bg-zinc-800/80 border border-zinc-700/60 rounded-xl pl-7 pr-3 py-1.5 text-white text-xs focus:outline-none focus:border-teal-500/60 placeholder-zinc-600 transition-colors"/>
             {busquedaGlobal && (
               <button onClick={()=>{setBusquedaGlobal("");setBusquedaAbierta(false);}} className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white text-xs">✕</button>
             )}
@@ -5422,12 +5422,12 @@ export default function App() {
             <button key={n.id} onClick={()=>setVista(n.id)}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                 vista===n.id
-                  ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                  ? "bg-teal-500/10 text-teal-400 border border-teal-500/20"
                   : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent"
               }`}>
               <span className="text-base">{n.icon}</span>
               {n.label}
-              {n.id==="crm"&&<span className={`ml-auto text-xs px-1.5 py-0.5 rounded-md ${vista==="crm"?"bg-amber-500/20 text-amber-400":"bg-zinc-800 text-zinc-500"}`}>{empresas.length}</span>}
+              {n.id==="crm"&&<span className={`ml-auto text-xs px-1.5 py-0.5 rounded-md ${vista==="crm"?"bg-teal-500/20 text-teal-400":"bg-zinc-800 text-zinc-500"}`}>{empresas.length}</span>}
             </button>
           ))}
         </nav>
@@ -5449,7 +5449,7 @@ export default function App() {
         <div className="flex">
           {NAV.map(n=>(
             <button key={n.id} onClick={()=>setVista(n.id)}
-              className={`flex-1 flex flex-col items-center gap-1 py-3 text-xs transition-all ${vista===n.id?"text-amber-400":"text-zinc-600 hover:text-zinc-400"}`}>
+              className={`flex-1 flex flex-col items-center gap-1 py-3 text-xs transition-all ${vista===n.id?"text-teal-400":"text-zinc-600 hover:text-zinc-400"}`}>
               <span className={`text-lg transition-transform ${vista===n.id?"scale-110":""}`}>{n.icon}</span>
               <span className="font-medium">{n.label}</span>
             </button>
@@ -5486,7 +5486,7 @@ export default function App() {
         ::-webkit-scrollbar-track{background:rgba(39,39,42,0.6);border-radius:99px}
         ::-webkit-scrollbar-thumb{background:#52525b;border-radius:99px}
         ::-webkit-scrollbar-thumb:hover{background:#a16207}
-        input[type="checkbox"]{accent-color:#f59e0b}
+        input[type="checkbox"]{accent-color:#0891b2}
         select{cursor:pointer}
       `}</style>
     </div>
