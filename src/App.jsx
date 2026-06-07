@@ -450,11 +450,11 @@ function LinkBtns({ nombre }) {
 
 function StatCard({ icon, label, value, sub }) {
   return (
-    <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl p-5 flex flex-col gap-2 hover:border-zinc-700/60 transition-colors">
+    <div className="bg-white border border-teal-100/80 rounded-2xl shadow-sm p-5 flex flex-col gap-2 hover:border-zinc-700/60 transition-colors">
       <div className="text-xl">{icon}</div>
-      <div className="text-3xl font-black text-white tracking-tight">{value}</div>
+      <div className="text-3xl font-black text-teal-700 tracking-tight">{value}</div>
       <div className="text-xs text-zinc-400 font-medium">{label}</div>
-      {sub && <div className="text-xs text-zinc-600">{sub}</div>}
+      {sub && <div className="text-xs text-slate-400">{sub}</div>}
     </div>
   );
 }
@@ -594,14 +594,14 @@ Xending Global Payments`
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4" onClick={onClose}>
       <div className="w-full max-w-lg bg-zinc-900 border border-zinc-700/60 rounded-2xl shadow-2xl shadow-black/60 overflow-hidden" onClick={e=>e.stopPropagation()}>
         <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
-          <h2 className="text-white font-bold">{empresa ? "Editar empresa" : "Nueva empresa"}</h2>
+          <h2 className="text-slate-900 font-bold">{empresa ? "Editar empresa" : "Nueva empresa"}</h2>
           <button onClick={onClose} className="text-zinc-500 hover:text-white text-2xl leading-none">×</button>
         </div>
         {empresa && (
-          <div className="flex border-b border-zinc-800">
+          <div className="flex border-b border-teal-100">
             {[["datos","📋 Datos"],["historial","🕐 Historial"]].map(([k,lb])=>(
               <button key={k} onClick={()=>setTab(k)}
-                className={`flex-1 py-2.5 text-sm font-medium transition-colors ${tab===k ? "text-teal-400 border-b-2 border-teal-400" : "text-zinc-500 hover:text-zinc-300"}`}>
+                className={`flex-1 py-2.5 text-sm font-medium transition-colors ${tab===k ? "text-teal-400 border-b-2 border-teal-400" : "text-zinc-500 hover:text-teal-700"}`}>
                 {lb}
               </button>
             ))}
@@ -612,7 +612,7 @@ Xending Global Payments`
             <div key={k}>
               <label className="text-xs text-zinc-500 block mb-1">{lb}</label>
               <input type={t} value={f[k]||""} onChange={e=>set(k,e.target.value)}
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
+                className="w-full bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
             </div>
           ))}
 
@@ -621,9 +621,9 @@ Xending Global Payments`
             <label className="text-xs text-zinc-500 block mb-1">Fecha y hora de seguimiento</label>
             <div className="flex gap-2">
               <input type="date" value={f.fecha||""} onChange={e=>set("fecha",e.target.value)}
-                className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
+                className="flex-1 bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
               <input type="time" value={f.hora||"09:00"} onChange={e=>set("hora",e.target.value)}
-                className="w-28 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
+                className="w-28 bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
               <button onClick={agendarOutlook} title="Agendar en Outlook"
                 className="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition-all whitespace-nowrap">
                 📅 Outlook
@@ -634,7 +634,7 @@ Xending Global Payments`
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-zinc-500 block mb-1">Sector</label>
-              <select value={f.sector} onChange={e=>set("sector",e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500">
+              <select value={f.sector} onChange={e=>set("sector",e.target.value)} className="w-full bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500">
                 {SECTORES.map(s=><option key={s}>{s}</option>)}
               </select>
             </div>
@@ -642,13 +642,13 @@ Xending Global Payments`
               <label className="text-xs text-zinc-500 block mb-1">Estado</label>
               <input type="text" value={f.estado||""} onChange={e=>set("estado",e.target.value)}
                 placeholder="Ej: Jalisco"
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
+                className="w-full bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-zinc-500 block mb-1">Estatus</label>
-              <select value={f.estatus} onChange={e=>set("estatus",e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500">
+              <select value={f.estatus} onChange={e=>set("estatus",e.target.value)} className="w-full bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500">
                 {Object.entries(ESTATUS_CFG).map(([k,v])=><option key={k} value={k}>{v.emoji} {v.label}</option>)}
               </select>
             </div>
@@ -656,19 +656,19 @@ Xending Global Payments`
               <label className="text-xs text-zinc-500 block mb-1">Ciudad / Municipio</label>
               <input type="text" value={f.ciudad||""} onChange={e=>set("ciudad",e.target.value)}
                 placeholder="Ej: Guadalajara"
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
+                className="w-full bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
             </div>
           </div>
           <div>
             <label className="text-xs text-zinc-500 block mb-1">Notas</label>
-            <textarea value={f.notas||""} onChange={e=>set("notas",e.target.value)} rows={3} className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 resize-none"/>
+            <textarea value={f.notas||""} onChange={e=>set("notas",e.target.value)} rows={3} className="w-full bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 resize-none"/>
           </div>
           <div>
             <label className="text-xs text-zinc-500 block mb-1">🌐 Sitio web</label>
             <div className="flex gap-2">
               <input type="url" value={f.website||""} onChange={e=>set("website",e.target.value)}
                 placeholder="https://www.empresa.com"
-                className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
+                className="flex-1 bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
               {f.website && (
                 <a href={f.website} target="_blank" rel="noreferrer"
                   className="px-3 py-2 bg-teal-500/20 border border-teal-500/40 text-teal-400 hover:bg-teal-500/30 rounded-xl text-xs font-medium transition-all whitespace-nowrap">
@@ -681,7 +681,7 @@ Xending Global Payments`
             <div onClick={()=>set("veritrade",!f.veritrade)} className={`w-10 h-5 rounded-full relative transition-colors ${f.veritrade?"bg-teal-500":"bg-zinc-700"}`}>
               <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${f.veritrade?"translate-x-5":"translate-x-0.5"}`}/>
             </div>
-            <span className="text-sm text-zinc-300">Verificado en Veritrade</span>
+            <span className="text-sm text-teal-700">Verificado en Veritrade</span>
           </label>
         </div>}
         {tab === "datos" && (
@@ -713,7 +713,7 @@ Xending Global Payments`
                 <input value={nuevaNota} onChange={e=>setNuevaNota(e.target.value)}
                   onKeyDown={e=>e.key==="Enter"&&!e.shiftKey&&agregarInteraccion()}
                   placeholder={esRecordatorio ? "Descripción del recordatorio..." : "Escribe una nota... (Enter para guardar)"}
-                  className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
+                  className="flex-1 bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
                 <button onClick={agregarInteraccion} disabled={guardandoInter||!nuevaNota.trim()}
                   className="px-4 py-2 bg-teal-500 hover:bg-orange-500 disabled:opacity-40 text-black text-sm font-bold rounded-xl transition-all">
                   {guardandoInter ? "..." : "+"}
@@ -740,7 +740,7 @@ Xending Global Payments`
                             {futuro?"⏰ ":vencido?"⚠️ ":""}{fmtFecha(inter.fecha_programada)}
                           </span>
                         )}
-                        {!inter.es_recordatorio && <span className="text-xs text-zinc-600">{fmtFecha(inter.fecha)}</span>}
+                        {!inter.es_recordatorio && <span className="text-xs text-slate-400">{fmtFecha(inter.fecha)}</span>}
                       </div>
                       {editandoId === inter.id ? (
                         <div className="space-y-1.5 mt-1">
@@ -761,7 +761,7 @@ Xending Global Payments`
                           </div>
                         </div>
                       ) : (
-                        <p className={`text-sm leading-relaxed ${inter.completado?"line-through text-zinc-600":"text-zinc-300"}`}
+                        <p className={`text-sm leading-relaxed ${inter.completado?"line-through text-slate-400":"text-teal-700"}`}
                           onDoubleClick={()=>{
                             setEditandoId(inter.id);
                             setEditTexto(inter.nota);
@@ -792,7 +792,7 @@ Xending Global Payments`
             </div>
             {/* Historial de cambios */}
             {cambios.length > 0 && (
-              <div className="px-6 py-3 border-t border-zinc-800/60">
+              <div className="px-6 py-3 border-t border-teal-100/80">
                 <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2">📋 Cambios registrados</div>
                 <div className="space-y-1.5 max-h-32 overflow-y-auto">
                   {cambios.map((c, i) => {
@@ -801,9 +801,9 @@ Xending Global Payments`
                     return (
                       <div key={i} className="flex items-center gap-2 text-xs">
                         <span className="text-zinc-600 shrink-0">{fmtFecha(c.fecha)}</span>
-                        <span className="text-zinc-500">{LABELS[c.campo] || c.campo}:</span>
+                        <span className="text-slate-500">{LABELS[c.campo] || c.campo}:</span>
                         {c.valor_anterior && <span className="text-zinc-600 line-through">{c.valor_anterior}</span>}
-                        {c.valor_anterior && <span className="text-zinc-600">→</span>}
+                        {c.valor_anterior && <span className="text-slate-400">→</span>}
                         <span className="text-teal-400 font-medium">{c.valor_nuevo}</span>
                       </div>
                     );
@@ -861,8 +861,8 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
                   style={{transition:"stroke-dasharray 1s ease"}}/>
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-black text-white">{r.score}</span>
-                <span className="text-xs text-zinc-600">score</span>
+                <span className="text-2xl font-black text-teal-700">{r.score}</span>
+                <span className="text-xs text-slate-400">score</span>
               </div>
             </div>
             <div className="flex-1">
@@ -881,8 +881,8 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
               ["Tamaño empresa", r.señales?.tamaño_empresa??0, 20]].map(([lbl,val,mx])=>(
               <div key={lbl}>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="text-zinc-500">{lbl}</span>
-                  <span className="text-zinc-600">{val}/{mx}</span>
+                  <span className="text-slate-500">{lbl}</span>
+                  <span className="text-slate-400">{val}/{mx}</span>
                 </div>
                 <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
                   <div className="h-full bg-teal-500 rounded-full" style={{width:`${(val/mx)*100}%`,transition:"width 0.8s ease"}}/>
@@ -910,7 +910,7 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
             </div>
           </div>
           {/* Estrategia */}
-          <div className="px-6 py-4 border-b border-zinc-800">
+          <div className="px-6 py-4 border-b border-teal-100">
             <div className="text-xs text-zinc-600 uppercase tracking-wider mb-3">🎯 Estrategia de contacto</div>
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="bg-zinc-800 rounded-xl px-4 py-3">
@@ -926,7 +926,7 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
           {/* Recomendación */}
           <div className="px-6 py-4 flex items-center justify-between">
             <div>
-              <span className="text-xs text-zinc-600">Recomendación: </span>
+              <span className="text-xs text-slate-400">Recomendación: </span>
               <span className="font-bold text-sm" style={{color:l.color}}>{l.emoji} {r.recomendacion}</span>
             </div>
             <div className="flex gap-2">
@@ -1139,16 +1139,16 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
   };
 
   if (loading) return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+    <div className="bg-white border border-teal-100 rounded-2xl shadow-sm p-5">
       <div className="flex items-center gap-2">
         <div className="w-2 h-2 rounded-full bg-teal-500 animate-pulse"/>
-        <span className="text-sm text-zinc-500">Cargando pendientes...</span>
+        <span className="text-sm text-slate-500">Cargando pendientes...</span>
       </div>
     </div>
   );
 
   if (pendientes.length === 0) return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 flex items-center gap-4">
+    <div className="bg-white border border-teal-100 rounded-2xl shadow-sm p-5 flex items-center gap-4">
       <div className="text-3xl">✅</div>
       <div>
         <div className="text-white font-semibold text-sm">Sin pendientes</div>
@@ -1162,9 +1162,9 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
     .sort((a, b) => getPrioridad(b) - getPrioridad(a));
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white border border-teal-100 rounded-2xl shadow-sm overflow-hidden">
       {/* Header */}
-      <div className="px-5 py-4 border-b border-zinc-800">
+      <div className="px-5 py-4 border-b border-teal-100">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
             <div className="flex items-center gap-2">
@@ -1183,11 +1183,11 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
           {/* Tabs */}
           <div className="flex border border-zinc-700 rounded-xl overflow-hidden text-xs">
             <button onClick={()=>setTab("activos")}
-              className={`px-3 py-1.5 transition-colors ${tab==="activos"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-zinc-300"}`}>
+              className={`px-3 py-1.5 transition-colors ${tab==="activos"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-teal-700"}`}>
               🔍 Activos ({activos.length})
             </button>
             <button onClick={()=>setTab("compactados")}
-              className={`px-3 py-1.5 transition-colors ${tab==="compactados"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-zinc-300"}`}>
+              className={`px-3 py-1.5 transition-colors ${tab==="compactados"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-teal-700"}`}>
               📦 Archivados ({compactados.length})
             </button>
           </div>
@@ -1207,7 +1207,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
           {listaActual.map((p, i) => {
             const tc = tipoCfg[p.tipo];
             return (
-              <div key={i} className={`flex items-start gap-3 px-5 py-3 transition-colors group ${tab==="compactados"?"opacity-60 hover:opacity-100":"hover:bg-zinc-800/30"}`}>
+              <div key={i} className={`flex items-start gap-3 px-5 py-3 transition-colors group ${tab==="compactados"?"opacity-60 hover:opacity-100":"hover:bg-teal-50/60"}`}>
                 {/* Badge tipo */}
                 <span className="text-xs px-2 py-0.5 rounded-full shrink-0 mt-0.5 font-medium"
                   style={{background: tc.bg, border: `1px solid ${tc.border}`, color: tc.color}}>
@@ -1347,15 +1347,15 @@ function WidgetFX() {
   const fmt2 = (n) => n != null ? n.toFixed(2) : "—";
 
   if (loading) return (
-    <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl px-5 py-4 flex items-center gap-3">
+    <div className="bg-white border border-teal-100/80 rounded-2xl shadow-sm px-5 py-4 flex items-center gap-3">
       <div className="w-2 h-2 rounded-full bg-teal-500 animate-pulse"/>
-      <span className="text-xs text-zinc-500">Cargando tipo de cambio...</span>
+      <span className="text-xs text-slate-500">Cargando tipo de cambio...</span>
     </div>
   );
 
   if (error) return (
-    <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl px-5 py-4 flex items-center justify-between">
-      <span className="text-xs text-zinc-600">No se pudo obtener el tipo de cambio</span>
+    <div className="bg-white border border-teal-100/80 rounded-2xl shadow-sm px-5 py-4 flex items-center justify-between">
+      <span className="text-xs text-slate-400">No se pudo obtener el tipo de cambio</span>
       <button onClick={cargar} className="text-xs text-teal-500 hover:text-teal-400">Reintentar</button>
     </div>
   );
@@ -1365,7 +1365,7 @@ function WidgetFX() {
   const diferencial = hasFix && hasMercado ? (datos.usdMxn - datos.fixUsdMxn) : null;
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl px-5 py-4 space-y-4">
+    <div className="bg-white border border-teal-100/80 rounded-2xl shadow-sm px-5 py-4 space-y-4">
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -1385,13 +1385,13 @@ function WidgetFX() {
           <div className="flex items-center gap-2 mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-teal-400">🏦 FIX Banxico</span>
             {hasFix
-              ? <span className="text-xs text-zinc-500">Oficial · {datos.fixFecha}</span>
-              : <span className="text-xs text-zinc-600">No disponible hoy</span>}
+              ? <span className="text-xs text-slate-500">Oficial · {datos.fixFecha}</span>
+              : <span className="text-xs text-slate-400">No disponible hoy</span>}
           </div>
           {hasFix ? (
             <>
               <div className="text-xs text-zinc-500 mb-0.5">USD / MXN</div>
-              <div className="text-3xl font-black text-white">{fmt2(datos.fixUsdMxn)}</div>
+              <div className="text-3xl font-black text-teal-700">{fmt2(datos.fixUsdMxn)}</div>
               <div className="text-xs text-zinc-500 mt-0.5">{fmt4(datos.fixUsdMxn)}</div>
               <div className="text-xs text-zinc-600 mt-2 leading-relaxed">Tasa oficial para solventar obligaciones en USD pagaderas en México (DOF)</div>
               <a href="https://www.banxico.org.mx/tipcamb/tipCamMIAction.do?idioma=sp" target="_blank" rel="noreferrer"
@@ -1400,15 +1400,15 @@ function WidgetFX() {
               </a>
             </>
           ) : (
-            <div className="text-xs text-zinc-600">Banxico publica el FIX en días hábiles bancarios</div>
+            <div className="text-xs text-slate-400">Banxico publica el FIX en días hábiles bancarios</div>
           )}
         </div>
 
         {/* Panel referencia mercado */}
         <div className="bg-zinc-800/30 border border-zinc-700/40 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">📊 Referencia mercado</span>
-            <span className="text-xs text-zinc-600">Intradía</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-teal-600">📊 Referencia mercado</span>
+            <span className="text-xs text-slate-400">Intradía</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
             {[["USD/MXN", datos?.usdMxn], ["EUR/MXN", datos?.eurMxn], ["USD/EUR", datos?.usdEur]].map(([label, val]) => (
@@ -1421,8 +1421,8 @@ function WidgetFX() {
           </div>
           {diferencial !== null && (
             <div className="mt-3 pt-2 border-t border-zinc-700/40 text-xs text-center">
-              <span className="text-zinc-600">Diferencial vs FIX: </span>
-              <span className={`font-bold ${Math.abs(diferencial) > 0.3 ? "text-teal-400" : "text-zinc-500"}`}>
+              <span className="text-slate-400">Diferencial vs FIX: </span>
+              <span className={`font-bold ${Math.abs(diferencial) > 0.3 ? "text-teal-400" : "text-slate-500"}`}>
                 {diferencial >= 0 ? "+" : ""}{diferencial.toFixed(4)} MXN
               </span>
             </div>
@@ -1461,12 +1461,12 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
       <div className="flex items-end justify-between">
         <div>
           <p className="text-xs text-teal-500/70 uppercase tracking-widest font-medium mb-1">Xending Global Payments</p>
-          <h1 className="text-3xl font-black text-white tracking-tight">Dashboard</h1>
+          <h1 className="text-3xl font-black text-teal-700 tracking-tight">Dashboard</h1>
           <p className="text-zinc-500 text-sm mt-1">{new Date().toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"})}</p>
         </div>
         <div className="text-right hidden sm:block">
-          <div className="text-xs text-zinc-600">Total empresas CRM</div>
-          <div className="text-2xl font-black text-white">{empresas.length} <span className="text-sm font-normal text-zinc-500">registradas</span></div>
+          <div className="text-xs text-slate-400">Total empresas CRM</div>
+          <div className="text-2xl font-black text-teal-700">{empresas.length} <span className="text-sm font-normal text-slate-500">registradas</span></div>
         </div>
       </div>
 
@@ -1477,7 +1477,7 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
       <WidgetFX />
 
       {/* Kanban resumen */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+      <div className="bg-white border border-teal-100 rounded-2xl shadow-sm p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider">📋 Pipeline — Vista rápida</h2>
           <button onClick={()=>setVista("crm")} className="text-xs text-teal-500 hover:text-teal-400 transition-colors">Ver CRM →</button>
@@ -1522,7 +1522,7 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
       </div>
 
       {/* Pipeline */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+      <div className="bg-white border border-teal-100 rounded-2xl shadow-sm p-5">
         <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-4">Pipeline por estatus</h2>
         <div className="space-y-3">
           {pipeline.map(p => (
@@ -1540,7 +1540,7 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
 
       {/* Top prospectos */}
       {topProspectos.length > 0 && (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+        <div className="bg-white border border-teal-100 rounded-2xl shadow-sm p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider">Top prospectos por score IA</h2>
             <button onClick={()=>setVista("crm")} className="text-xs text-teal-500 hover:text-teal-400">Ver todos →</button>
@@ -1553,7 +1553,7 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
                   <div className="w-6 text-xs text-zinc-600 font-bold">#{i+1}</div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm text-white font-medium truncate">{e.nombre}</div>
-                    <div className="text-xs text-zinc-600">{e.sector}</div>
+                    <div className="text-xs text-slate-400">{e.sector}</div>
                   </div>
                   <ClasificacionBadge empresa={e} />
                   <ScorePill score={e.score} />
@@ -1762,12 +1762,12 @@ ${mensaje.cuerpo}`
   if (!empresa.analisis && !empresa.score) return null;
 
   return (
-    <div className="px-6 py-4 border-t border-zinc-800">
+    <div className="px-6 py-4 border-t border-teal-100">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">✨ Generador de mensaje IA</span>
           {empresa.analisis?.cargo_objetivo && (
-            <span className="text-xs text-zinc-600">→ {empresa.analisis.cargo_objetivo}</span>
+            <span className="text-xs text-slate-400">→ {empresa.analisis.cargo_objetivo}</span>
           )}
         </div>
         <button onClick={()=>setAbierto(!abierto)}
@@ -1782,7 +1782,7 @@ ${mensaje.cuerpo}`
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-zinc-600 block mb-1">Canal</label>
-              <div className="flex rounded-xl overflow-hidden border border-zinc-700">
+              <div className="flex rounded-xl overflow-hidden border border-teal-200">
                 {CANALES.map(c => (
                   <button key={c.key} onClick={()=>setCanal(c.key)}
                     className={`flex-1 py-2 text-xs font-medium transition-all ${canal===c.key?"bg-teal-500 text-black":"bg-zinc-800 text-zinc-400 hover:text-zinc-200"}`}>
@@ -1796,7 +1796,7 @@ ${mensaje.cuerpo}`
                 Objetivo <span className="text-teal-500/60">{override ? "" : "· auto"}</span>
               </label>
               <select value={objetivo} onChange={e=>setOverride(e.target.value === objetivoAuto ? null : e.target.value)}
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-teal-500">
+                className="w-full bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-teal-500">
                 {OBJETIVOS.map(o => (
                   <option key={o.key} value={o.key}>
                     {o.label}{o.key === objetivoAuto ? " ✦" : ""}
@@ -1809,9 +1809,9 @@ ${mensaje.cuerpo}`
           {/* Contexto que se va a usar */}
           <div className="bg-zinc-800/40 rounded-xl px-3 py-2 text-xs text-zinc-500 space-y-0.5">
             {usdMxn && <div>💱 USD/MXN: <span className="text-teal-400 font-medium">{usdMxn}</span></div>}
-            {empresa.etapa && <div>📍 Etapa: <span className="text-zinc-300">{empresa.etapa}</span></div>}
+            {empresa.etapa && <div>📍 Etapa: <span className="text-teal-700">{empresa.etapa}</span></div>}
             {interacciones.filter(i=>!i.es_recordatorio).length > 0 && (
-              <div>🕐 Última interacción: <span className="text-zinc-300">
+              <div>🕐 Última interacción: <span className="text-teal-700">
                 {Math.floor((Date.now() - new Date([...interacciones].filter(i=>!i.es_recordatorio).sort((a,b)=>new Date(b.fecha)-new Date(a.fecha))[0]?.fecha)) / (1000*60*60*24))} días
               </span></div>
             )}
@@ -1969,7 +1969,7 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
   };
 
   return (
-    <div className="px-6 py-4 border-t border-zinc-800">
+    <div className="px-6 py-4 border-t border-teal-100">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">📩 Propuesta de cobertura</span>
@@ -1984,14 +1984,14 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
       {abierto && (
         <div className="space-y-3">
           <div className="bg-zinc-800/40 rounded-xl px-4 py-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-            <div><span className="text-zinc-600">Perfil FX:</span> <span className="text-zinc-300">{empresa.analisis?.perfil_fx || "—"}</span></div>
-            <div><span className="text-zinc-600">Volumen:</span> <span className="text-zinc-300">{empresa.analisis?.fx_volumen_estimado || "—"}</span></div>
-            <div><span className="text-zinc-600">Clase:</span> <span className="text-teal-400 font-bold">{CLASIFICACION_ABC(empresa)?.clase || "—"}</span></div>
-            <div><span className="text-zinc-600">Etapa:</span> <span className="text-zinc-300">{empresa.etapa || "—"}</span></div>
+            <div><span className="text-slate-400">Perfil FX:</span> <span className="text-teal-700">{empresa.analisis?.perfil_fx || "—"}</span></div>
+            <div><span className="text-slate-400">Volumen:</span> <span className="text-teal-700">{empresa.analisis?.fx_volumen_estimado || "—"}</span></div>
+            <div><span className="text-slate-400">Clase:</span> <span className="text-teal-400 font-bold">{CLASIFICACION_ABC(empresa)?.clase || "—"}</span></div>
+            <div><span className="text-slate-400">Etapa:</span> <span className="text-teal-700">{empresa.etapa || "—"}</span></div>
             {usdMxn && (
               <>
-                <div><span className="text-zinc-600">Spot:</span> <span className="text-white font-mono">{usdMxn}</span></div>
-                <div><span className="text-zinc-600">Fwd 90d est.:</span> <span className="text-white font-mono">{(parseFloat(usdMxn)+0.15).toFixed(4)}</span></div>
+                <div><span className="text-slate-400">Spot:</span> <span className="text-white font-mono">{usdMxn}</span></div>
+                <div><span className="text-slate-400">Fwd 90d est.:</span> <span className="text-white font-mono">{(parseFloat(usdMxn)+0.15).toFixed(4)}</span></div>
               </>
             )}
           </div>
@@ -2067,7 +2067,7 @@ function VolumenEditable({ valor, empresaId, analisis, onGuardado }) {
   };
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs text-zinc-500">Volumen estimado:</span>
+      <span className="text-xs text-slate-500">Volumen estimado:</span>
       {editando ? (
         <>
           <input autoFocus value={val} onChange={e=>setVal(e.target.value)}
@@ -2122,8 +2122,8 @@ function SesionAnalisis() {
   };
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-      <div className="px-5 py-4 border-b border-zinc-800">
+    <div className="bg-white border border-teal-100 rounded-2xl shadow-sm overflow-hidden">
+      <div className="px-5 py-4 border-b border-teal-100">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
             <h2 className="text-sm font-semibold text-white">🔬 Sesión de análisis</h2>
@@ -2131,9 +2131,9 @@ function SesionAnalisis() {
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <input type="date" value={fecha} onChange={e => setFecha(e.target.value)}
-              className="text-xs bg-zinc-800 border border-zinc-700 text-zinc-300 rounded-lg px-2 py-1.5 outline-none focus:border-teal-500 transition-colors" />
+              className="text-xs bg-gray-50 border border-teal-200 text-zinc-300 rounded-lg px-2 py-1.5 outline-none focus:border-teal-500 transition-colors" />
             <select value={origen} onChange={e => setOrigen(e.target.value)}
-              className="text-xs bg-zinc-800 border border-zinc-700 text-zinc-300 rounded-lg px-2 py-1.5 outline-none focus:border-teal-500 transition-colors">
+              className="text-xs bg-gray-50 border border-teal-200 text-zinc-300 rounded-lg px-2 py-1.5 outline-none focus:border-teal-500 transition-colors">
               <option value="todos">Todos</option>
               <option value="crm">CRM</option>
               <option value="immex">IMMEX</option>
@@ -2154,7 +2154,7 @@ function SesionAnalisis() {
           {sesiones.map((s, i) => {
             const oc = origenCfg[s.origen] || origenCfg.crm;
             return (
-              <div key={i} className="flex items-center gap-3 px-5 py-3 hover:bg-zinc-800/30 transition-colors">
+              <div key={i} className="flex items-center gap-3 px-5 py-3 hover:bg-teal-50/60 transition-colors">
                 <span className="text-xs text-zinc-600 w-16 shrink-0">{fmtHora(s.created_at)}</span>
                 <span className="text-xs font-medium px-2 py-0.5 rounded-md shrink-0"
                   style={{background: oc.bg, color: oc.color}}>{oc.label}</span>
@@ -2165,7 +2165,7 @@ function SesionAnalisis() {
                   <span className="text-xs font-bold w-8 text-right shrink-0"
                     style={{color: s.score>=65?"#22c55e":s.score>=35?"#0891b2":"#ef4444"}}>{s.score}</span>
                 )}
-                <span className={`text-xs px-2 py-0.5 rounded-md shrink-0 ${s.guardado_crm?"text-green-400 bg-green-500/10":"text-zinc-600 bg-zinc-800"}`}>
+                <span className={`text-xs px-2 py-0.5 rounded-md shrink-0 ${s.guardado_crm?"text-green-400 bg-green-500/10":"text-zinc-600 bg-gray-100"}`}>
                   {s.guardado_crm ? "✓ CRM" : "sin guardar"}
                 </span>
               </div>
@@ -2459,7 +2459,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-black text-white tracking-tight">CRM</h1>
+          <h1 className="text-3xl font-black text-teal-700 tracking-tight">CRM</h1>
           <p className="text-zinc-500 text-sm mt-0.5">{empresas.length} empresas registradas</p>
         </div>
         <div className="flex gap-2">
@@ -2472,37 +2472,37 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
 
       <div className="flex flex-wrap gap-3">
         <input value={busq} onChange={e=>setBusq(e.target.value)} placeholder="Buscar empresa, contacto, sector..."
-          className="flex-1 min-w-48 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-teal-500"/>
-        <select value={filtroE} onChange={e=>setFiltroE(e.target.value)} className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
+          className="flex-1 min-w-48 bg-white border border-teal-100 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-teal-500"/>
+        <select value={filtroE} onChange={e=>setFiltroE(e.target.value)} className="bg-white border border-teal-100 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
           <option value="todos">Todos los estatus</option>
           {Object.entries(ESTATUS_CFG).map(([k,v])=><option key={k} value={k}>{v.emoji} {v.label}</option>)}
         </select>
         {sectoresUnicos.length > 0 && (
-          <select value={filtroSector} onChange={e=>setFiltroSector(e.target.value)} className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
+          <select value={filtroSector} onChange={e=>setFiltroSector(e.target.value)} className="bg-white border border-teal-100 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
             <option value="todos">Todos los sectores</option>
             {sectoresUnicos.map(s=><option key={s} value={s}>{s}</option>)}
           </select>
         )}
         {estadosUnicos.length > 0 && (
-          <select value={filtroEstado} onChange={e=>setFiltroEstado(e.target.value)} className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
+          <select value={filtroEstado} onChange={e=>setFiltroEstado(e.target.value)} className="bg-white border border-teal-100 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
             <option value="todos">Todos los estados</option>
             {estadosUnicos.map(s=><option key={s} value={s}>{s}</option>)}
           </select>
         )}
-        <select value={filtroV} onChange={e=>setFiltroV(e.target.value)} className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
+        <select value={filtroV} onChange={e=>setFiltroV(e.target.value)} className="bg-white border border-teal-100 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
           <option value="todos">Veritrade: todos</option>
           <option value="si">✅ Verificados</option>
           <option value="no">⬜ Sin verificar</option>
         </select>
-        <select value={filtroClase} onChange={e=>setFiltroClase(e.target.value)} className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
+        <select value={filtroClase} onChange={e=>setFiltroClase(e.target.value)} className="bg-white border border-teal-100 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none">
           <option value="todos">Clase: todas</option>
           <option value="A">⭐ Clase A</option>
           <option value="B">🔶 Clase B</option>
           <option value="C">🔹 Clase C</option>
         </select>
         <div className="flex border border-zinc-800 rounded-xl overflow-hidden">
-          <button onClick={()=>setVistaK(false)} className={`px-3 py-2 text-xs transition-colors ${!vistaK?"bg-zinc-700 text-white":"bg-zinc-900 text-zinc-600"}`}>Tabla</button>
-          <button onClick={()=>setVistaK(true)} className={`px-3 py-2 text-xs transition-colors ${vistaK?"bg-zinc-700 text-white":"bg-zinc-900 text-zinc-600"}`}>Kanban</button>
+          <button onClick={()=>setVistaK(false)} className={`px-3 py-2 text-xs transition-colors ${!vistaK?"bg-zinc-700 text-white":"bg-zinc-900 text-slate-400"}`}>Tabla</button>
+          <button onClick={()=>setVistaK(true)} className={`px-3 py-2 text-xs transition-colors ${vistaK?"bg-zinc-700 text-white":"bg-zinc-900 text-slate-400"}`}>Kanban</button>
         </div>
       </div>
 
@@ -2521,11 +2521,11 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
       )}
 
       {!vistaK ? (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+        <div className="bg-white border border-teal-100 rounded-2xl shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-zinc-800/60 text-zinc-500 text-xs uppercase tracking-wider bg-zinc-950/50">
+                <tr className="border-b border-zinc-800/60 text-teal-600 text-xs uppercase tracking-wider bg-teal-50/80">
                   <th className="px-4 py-3 text-left w-8">
                     <input type="checkbox" className="accent-teal-500"
                       checked={sel.size===filtradas.length&&filtradas.length>0}
@@ -2550,7 +2550,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                     <td className="px-4 py-3">
                       <div className={`font-medium text-sm ${e.score!==null?"text-teal-400 hover:text-teal-300 cursor-pointer":"text-white"}`}
                         onClick={()=>e.score!==null&&setModalInforme(e)}>{e.nombre}</div>
-                      <div className="text-xs text-zinc-600">{e.telefono}</div>
+                      <div className="text-xs text-slate-400">{e.telefono}</div>
                       {e.notas&&<div className="text-xs text-zinc-700 italic truncate max-w-xs">{e.notas}</div>}
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell text-zinc-500 text-sm">{e.contacto||"—"}</td>
@@ -2587,14 +2587,14 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
             const items = filtradas.filter(e=>e.estatus===col);
             const cfg = ESTATUS_CFG[col];
             return (
-              <div key={col} className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+              <div key={col} className="bg-white border border-teal-100 rounded-2xl shadow-sm overflow-hidden">
                 <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
                   <span className="text-xs font-semibold" style={{color:cfg.text}}>{cfg.emoji} {cfg.label}</span>
                   <span className="text-xs text-zinc-700 bg-zinc-800 px-1.5 py-0.5 rounded">{items.length}</span>
                 </div>
                 <div className="p-3 space-y-2 min-h-24 max-h-[55vh] overflow-y-auto">
                   {items.map(e=>(
-                    <div key={e.id} onClick={()=>setModal(e)} className="bg-zinc-800/60 hover:bg-zinc-800 border border-zinc-700/40 rounded-xl p-3 cursor-pointer transition-all group">
+                    <div key={e.id} onClick={()=>setModal(e)} className="bg-zinc-800/60 hover:bg-gray-50 border border-teal-200/40 rounded-xl p-3 cursor-pointer transition-all group">
                       <div className="text-xs font-semibold text-white leading-snug">{e.nombre}</div>
                       {e.contacto&&<div className="text-xs text-zinc-600 mt-0.5">{e.contacto}</div>}
                       <div className="flex items-center gap-2 mt-2">
@@ -2669,7 +2669,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
 
             {/* Footer */}
             <div className="px-6 py-4 border-t border-zinc-800 flex items-center justify-between gap-3">
-              <div className="text-xs text-zinc-500">{csvPreview.seleccion.size} empresas serán importadas</div>
+              <div className="text-xs text-slate-500">{csvPreview.seleccion.size} empresas serán importadas</div>
               <div className="flex gap-2">
                 <button onClick={()=>setCsvPreview(null)} className="px-4 py-2 text-sm text-zinc-400 hover:text-white transition-colors">Cancelar</button>
                 <button onClick={confirmarImportCSV} disabled={!csvPreview.seleccion.size}
@@ -2687,7 +2687,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
           <div className="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col" onClick={e=>e.stopPropagation()}>
             <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
               <div>
-                <h2 className="text-white font-bold">🔍 Detección de duplicados</h2>
+                <h2 className="text-slate-900 font-bold">🔍 Detección de duplicados</h2>
                 <p className="text-zinc-500 text-xs mt-0.5">
                   {gruposDuplicados.length === 0
                     ? "No se encontraron empresas duplicadas"
@@ -2705,7 +2705,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 </div>
               ) : gruposDuplicados.map((grupo, gi) => (
                 <div key={gi} className="bg-zinc-800/50 border border-zinc-700 rounded-xl overflow-hidden">
-                  <div className="px-4 py-2 bg-teal-500/10 border-b border-zinc-700">
+                  <div className="px-4 py-2 bg-teal-500/10 border-b border-teal-200">
                     <span className="text-xs font-semibold text-teal-400">Grupo {gi+1} — {grupo.length} registros similares</span>
                   </div>
                   <div className="divide-y divide-zinc-700/50">
@@ -2735,7 +2735,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
               ))}
             </div>
             <div className="px-6 py-3 border-t border-zinc-800 flex justify-between items-center">
-              <span className="text-xs text-zinc-600">Revisa cada grupo y elimina el registro menos completo</span>
+              <span className="text-xs text-slate-400">Revisa cada grupo y elimina el registro menos completo</span>
               <button onClick={()=>setModalDuplicados(false)} className="px-4 py-2 text-sm bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl transition-all">Cerrar</button>
             </div>
           </div>
@@ -2758,7 +2758,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 <ScorePill score={modalInforme.score}/>
                 <EstatusBadge estatus={modalInforme.estatus}/>
                 <ClasificacionBadge empresa={modalInforme} showDesc={true}/>
-                <span className="text-xs text-zinc-500">{modalInforme.sector}</span>
+                <span className="text-xs text-slate-500">{modalInforme.sector}</span>
                 {modalInforme.analisis?.recomendacion && (
                   <span className="text-xs text-teal-400 font-medium">🎯 {modalInforme.analisis.recomendacion}</span>
                 )}
@@ -2785,7 +2785,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                     ].map(([label, val, max]) => val !== undefined && (
                       <div key={label} className="bg-zinc-800/40 rounded-xl p-3">
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="text-zinc-400">{label}</span>
+                          <span className="text-teal-600">{label}</span>
                           <span className="text-teal-400 font-bold">{val}/{max}</span>
                         </div>
                         <div className="h-1.5 bg-zinc-700 rounded-full overflow-hidden">
@@ -2822,7 +2822,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                           style={{background: pc.bg, borderColor: pc.border, color: pc.color}}>
                           {pc.emoji} {pc.label}
                         </span>
-                        <span className="text-xs text-zinc-500">{pc.desc}</span>
+                        <span className="text-xs text-slate-500">{pc.desc}</span>
                         <span className="ml-auto inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-bold"
                           style={{background: nc.color+"18", color: nc.color}}>
                           Volumen {nc.label}
@@ -2840,7 +2840,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                       />
                       <div>
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="text-zinc-500">Probabilidad de operar con divisas</span>
+                          <span className="text-slate-500">Probabilidad de operar con divisas</span>
                           <span className="font-bold" style={{color: prob>=65?"#22c55e":prob>=35?"#0891b2":"#ef4444"}}>{prob}%</span>
                         </div>
                         <div className="h-1.5 bg-zinc-700 rounded-full overflow-hidden">
@@ -2912,7 +2912,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                     {modalInforme.analisis?.cargo_objetivo && (
                       <div className="bg-zinc-800/60 rounded-xl p-3">
                         <div className="text-xs text-zinc-500 mb-1">Cargo objetivo</div>
-                        <div className="text-sm text-white font-bold">{modalInforme.analisis.cargo_objetivo}</div>
+                        <div className="text-sm text-slate-900 font-bold">{modalInforme.analisis.cargo_objetivo}</div>
                       </div>
                     )}
                     {modalInforme.analisis?.opener && (
@@ -2999,7 +2999,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-white">✅ Lote completado</span>
-                    <span className="text-xs text-zinc-500">{lote.completados} calificadas · ~${(lote.completados*0.02).toFixed(2)} USD</span>
+                    <span className="text-xs text-slate-500">{lote.completados} calificadas · ~${(lote.completados*0.02).toFixed(2)} USD</span>
                     {lote.errores > 0 && <span className="text-red-400 text-xs">❌ {lote.errores}</span>}
                   </div>
                   <div className="flex items-center gap-2">
@@ -3019,7 +3019,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                       const cfg = ESTATUS_CFG[r.estatus] || ESTATUS_CFG.frio;
                       const emp = empresas.find(e => e.nombre === r.nombre);
                       return (
-                        <div key={i} className="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-zinc-800/50 transition-colors">
+                        <div key={i} className="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-teal-50 transition-colors">
                           <button onClick={()=> emp?.score !== null && setModalInforme(emp)}
                             className={`text-xs font-medium flex-1 truncate text-left ${emp?.score !== null ? "text-teal-400 hover:text-teal-300 cursor-pointer" : "text-white cursor-default"}`}>
                             {r.nombre}{emp?.score !== null && <span className="text-zinc-600 ml-1">→ ver informe</span>}
@@ -3121,16 +3121,16 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-black text-white">Calificador IA</h1>
+        <h1 className="text-2xl font-black text-teal-700">Calificador IA</h1>
         <p className="text-zinc-500 text-sm mt-1">La IA busca en internet y evalúa si la empresa opera en USD</p>
       </div>
 
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+      <div className="bg-white border border-teal-100 rounded-2xl shadow-sm p-6">
         <div className="flex gap-3">
           <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&analizar("rapido")}
             placeholder="NOMBRE DE EMPRESA SA DE CV..."
             disabled={loading}
-            className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white text-sm placeholder-zinc-600 focus:outline-none focus:border-teal-500 disabled:opacity-50"/>
+            className="flex-1 bg-gray-50 border border-teal-200 rounded-xl px-4 py-3 text-white text-sm placeholder-zinc-600 focus:outline-none focus:border-teal-500 disabled:opacity-50"/>
           <button onClick={()=>analizar("rapido")} disabled={loading||!input.trim()}
             className="px-4 py-3 bg-teal-500/20 hover:bg-teal-500/30 disabled:opacity-40 text-teal-300 font-bold text-sm rounded-xl transition-all whitespace-nowrap border border-teal-500/30">
             {loading&&modoIA==="rapido"?"Analizando...":"⚡ Rápido"}
@@ -3144,9 +3144,9 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
       </div>
 
       {loading && (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-10 flex flex-col items-center gap-4">
+        <div className="bg-white border border-teal-100 rounded-2xl shadow-sm p-10 flex flex-col items-center gap-4">
           <div className="relative w-14 h-14">
-            <div className="absolute inset-0 rounded-full border-2 border-zinc-800"/>
+            <div className="absolute inset-0 rounded-full border-2 border-teal-100"/>
             <div className="absolute inset-0 rounded-full border-2 border-t-teal-500 animate-spin"/>
             <div className="absolute inset-0 flex items-center justify-center text-xl">🔍</div>
           </div>
@@ -3162,13 +3162,13 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
       {resultado && !loading && (() => {
         const l = SCORE_LEVEL(resultado.score);
         return (
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden" style={{animation:"fadeUp 0.4s ease"}}>
+          <div className="bg-white border border-teal-100 rounded-2xl shadow-sm overflow-hidden" style={{animation:"fadeUp 0.4s ease"}}>
             <div className="px-6 py-5 border-b border-zinc-800 flex items-center justify-between">
               <div>
                 <div className="text-xs text-zinc-600 uppercase tracking-widest mb-0.5">Resultado</div>
                 <h3 className="text-white font-bold text-lg">{resultado.empresa}</h3>
                 <div className="flex gap-2 mt-1.5">
-                  {resultado.sectores?.map(s=><span key={s} className="px-2 py-0.5 text-xs bg-zinc-800 border border-zinc-700 text-zinc-400 rounded-lg">{s}</span>)}
+                  {resultado.sectores?.map(s=><span key={s} className="px-2 py-0.5 text-xs bg-gray-50 border border-teal-200 text-zinc-400 rounded-lg">{s}</span>)}
                 </div>
               </div>
               <div className="text-center">
@@ -3176,7 +3176,7 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
                 <div className="text-xs mt-0.5" style={{color:l.color}}>{l.emoji} {l.label}</div>
               </div>
             </div>
-            <div className="px-6 py-4 border-b border-zinc-800">
+            <div className="px-6 py-4 border-b border-teal-100">
               <p className="text-zinc-300 text-sm leading-relaxed">{resultado.resumen}</p>
             </div>
             <div className="px-6 py-4 flex items-center justify-between">
@@ -3198,10 +3198,10 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
       )}
 
       {historial.length > 0 && (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+        <div className="bg-white border border-teal-100 rounded-2xl shadow-sm overflow-hidden">
           <div className="px-5 py-3 border-b border-zinc-800 flex items-center justify-between">
             <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Historial de análisis</span>
-            <button onClick={()=>setHistorial([])} className="text-xs text-zinc-700 hover:text-zinc-500">Limpiar</button>
+            <button onClick={()=>setHistorial([])} className="text-xs text-zinc-700 hover:text-slate-500">Limpiar</button>
           </div>
           <div className="divide-y divide-zinc-800/50">
             {historial.map((item,i)=>{
@@ -3532,7 +3532,7 @@ Responde SOLO con JSON válido sin explicaciones:
       {/* Header */}
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-black text-white">Explorador IMMEX</h1>
+          <h1 className="text-2xl font-black text-teal-700">Explorador IMMEX</h1>
           <p className="text-zinc-500 text-sm mt-1">Directorio oficial de empresas exportadoras/importadoras certificadas</p>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -3562,22 +3562,22 @@ Responde SOLO con JSON válido sin explicaciones:
 
       {/* Meta info del directorio */}
       {immexMeta ? (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center gap-4 flex-wrap">
+        <div className="bg-white border border-teal-100 rounded-2xl shadow-sm p-4 flex items-center gap-4 flex-wrap">
           <div className="flex-1">
-            <div className="text-xs text-zinc-500">Directorio cargado</div>
+            <div className="text-xs text-slate-500">Directorio cargado</div>
             <div className="text-white font-bold text-sm">{immexMeta.archivo}</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-black text-teal-400">{immexData.length.toLocaleString()}</div>
-            <div className="text-xs text-zinc-500">empresas</div>
+            <div className="text-xs text-slate-500">empresas</div>
           </div>
           <div className="text-center">
             <div className="text-lg font-bold text-white">{immexMeta.fecha}</div>
-            <div className="text-xs text-zinc-500">importado</div>
+            <div className="text-xs text-slate-500">importado</div>
           </div>
           <button className="text-center group" onClick={() => duplicados.length && setModalDuplicados(true)}>
             <div className={`text-lg font-bold ${duplicados.length ? "text-green-400 group-hover:text-green-300 underline decoration-dotted cursor-pointer" : "text-green-400"}`}>{duplicados.length}</div>
-            <div className="text-xs text-zinc-500">{duplicados.length ? "ya en CRM — ver ▾" : "ya en tu CRM"}</div>
+            <div className="text-xs text-slate-500">{duplicados.length ? "ya en CRM — ver ▾" : "ya en tu CRM"}</div>
           </button>
         </div>
 
@@ -3596,11 +3596,11 @@ Responde SOLO con JSON válido sin explicaciones:
 
       {/* Sugerencias IA — con historial por fecha */}
       {immexData.length > 0 && (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+        <div className="bg-white border border-teal-100 rounded-2xl shadow-sm overflow-hidden">
           {/* Header */}
           <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <div className="text-white font-bold">🤖 Sugerencias IA</div>
+              <div className="text-slate-900 font-bold">🤖 Sugerencias IA</div>
               <div className="text-zinc-500 text-xs mt-0.5">Empresas IMMEX similares a tus {calientes.length} prospectos calientes · Se guardan por fecha</div>
             </div>
             <button onClick={() => generarSugerencias(false)} disabled={cargandoSuger}
@@ -3616,7 +3616,7 @@ Responde SOLO con JSON válido sin explicaciones:
                 <div key={h.id} className="flex items-center gap-1 shrink-0">
                   <button
                     onClick={() => setVistaHistorial(vistaHistorial === h.id ? null : h.id)}
-                    className={`px-3 py-1.5 text-xs rounded-lg transition-all font-medium ${vistaHistorial === h.id ? "bg-teal-500/20 border border-teal-500/40 text-teal-400" : "bg-zinc-800 border border-zinc-700 text-zinc-400 hover:text-white"}`}>
+                    className={`px-3 py-1.5 text-xs rounded-lg transition-all font-medium ${vistaHistorial === h.id ? "bg-teal-500/20 border border-teal-500/40 text-teal-400" : "bg-gray-50 border border-teal-200 text-zinc-400 hover:text-white"}`}>
                     📅 {h.fecha} {h.hora} · {h.sugerencias.length} emp.
                   </button>
                   <button onClick={() => eliminarAnalisis(h.id)}
@@ -3640,7 +3640,7 @@ Responde SOLO con JSON válido sin explicaciones:
                         <div className="w-7 h-7 rounded-lg bg-teal-500/20 flex items-center justify-center text-teal-400 font-bold text-xs flex-shrink-0">{i + 1}</div>
                         <div className="flex-1 min-w-0">
                           <div className="text-white text-sm font-medium truncate">{s.nombre}</div>
-                          <div className="text-xs text-zinc-500">{s.sector}{s.estado && ` · ${s.estado}`}</div>
+                          <div className="text-xs text-slate-500">{s.sector}{s.estado && ` · ${s.estado}`}</div>
                           <div className="text-xs text-teal-400/80 mt-1 italic">{s.razon}</div>
                         </div>
                         <div className="flex flex-col gap-1">
@@ -3675,20 +3675,20 @@ Responde SOLO con JSON válido sin explicaciones:
 
       {/* Explorador / buscador */}
       {immexData.length > 0 && (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+        <div className="bg-white border border-teal-100 rounded-2xl shadow-sm overflow-hidden">
           <div className="p-4 border-b border-zinc-800 flex gap-2 flex-wrap items-center">
             <input value={busq} onChange={e=>setBusq(e.target.value)} placeholder="Buscar empresa o RFC..."
-              className="flex-1 min-w-40 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
+              className="flex-1 min-w-40 bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
             {sectoresUnicos.length > 0 && (
               <select value={filtroSector} onChange={e=>setFiltroSector(e.target.value)}
-                className="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-teal-500">
+                className="bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-teal-500">
                 <option value="todos">Todos los sectores</option>
                 {sectoresUnicos.map(s=><option key={s} value={s}>{s}</option>)}
               </select>
             )}
             {estadosUnicos.length > 0 && (
               <select value={filtroEstado} onChange={e=>setFiltroEstado(e.target.value)}
-                className="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-teal-500">
+                className="bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-teal-500">
                 <option value="todos">Todos los estados</option>
                 {estadosUnicos.map(s=><option key={s} value={s}>{s}</option>)}
               </select>
@@ -3732,8 +3732,8 @@ Responde SOLO con JSON válido sin explicaciones:
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="font-medium text-white text-sm">{e.nombre}</div>
-                        {e.tipo && <div className="text-xs text-zinc-600">{e.tipo}</div>}
+                        <div className="font-medium text-slate-800 text-sm">{e.nombre}</div>
+                        {e.tipo && <div className="text-xs text-slate-400">{e.tipo}</div>}
                       </td>
                       <td className="px-4 py-3 hidden md:table-cell text-zinc-500 text-xs font-mono">{e.rfc||"—"}</td>
                       <td className="px-4 py-3 hidden lg:table-cell text-zinc-500 text-xs">{e.sector||"—"}</td>
@@ -3838,8 +3838,8 @@ Responde SOLO con JSON válido sin explicaciones:
                         style={{transition:"stroke-dasharray 1s ease"}}/>
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-2xl font-black text-white">{r.score}</span>
-                      <span className="text-xs text-zinc-600">score</span>
+                      <span className="text-2xl font-black text-teal-700">{r.score}</span>
+                      <span className="text-xs text-slate-400">score</span>
                     </div>
                   </div>
                   <div className="flex-1">
@@ -3861,7 +3861,7 @@ Responde SOLO con JSON válido sin explicaciones:
                     ["Sector favorable",r.señales?.sector_favorable??0,20],
                     ["Tamaño empresa",r.señales?.tamaño_empresa??0,20]].map(([lbl,val,mx])=>(
                     <div key={lbl}>
-                      <div className="flex justify-between text-xs mb-1"><span className="text-zinc-500">{lbl}</span><span className="text-zinc-600">{val}/{mx}</span></div>
+                      <div className="flex justify-between text-xs mb-1"><span className="text-slate-500">{lbl}</span><span className="text-slate-400">{val}/{mx}</span></div>
                       <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
                         <div className="h-full bg-teal-500 rounded-full" style={{width:`${(val/mx)*100}%`,transition:"width 0.8s ease"}}/>
                       </div>
@@ -3880,7 +3880,7 @@ Responde SOLO con JSON válido sin explicaciones:
                   const nc = nivelCfg[r.fx_nivel] || nivelCfg.bajo;
                   const prob = r.fx_probabilidad ?? 0;
                   return (
-                    <div className="px-6 py-4 border-b border-zinc-800">
+                    <div className="px-6 py-4 border-b border-teal-100">
                       <div className="text-xs text-zinc-600 uppercase tracking-wider mb-3">🌍 Perfil FX</div>
                       <div className="bg-zinc-800/40 rounded-xl p-4 space-y-3">
                         <div className="flex items-center gap-3 flex-wrap">
@@ -3888,7 +3888,7 @@ Responde SOLO con JSON válido sin explicaciones:
                             style={{background:pc.bg, borderColor:pc.border, color:pc.color}}>
                             {pc.emoji} {pc.label}
                           </span>
-                          <span className="text-xs text-zinc-500">{pc.desc}</span>
+                          <span className="text-xs text-slate-500">{pc.desc}</span>
                           <span className="ml-auto inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-bold"
                             style={{background:nc.color+"18", color:nc.color}}>
                             Volumen {nc.label}
@@ -3896,13 +3896,13 @@ Responde SOLO con JSON válido sin explicaciones:
                         </div>
                         {r.fx_volumen_estimado && (
                           <div className="flex items-center gap-2">
-                            <span className="text-xs text-zinc-500">Volumen estimado:</span>
+                            <span className="text-xs text-slate-500">Volumen estimado:</span>
                             <span className="text-xs text-white font-semibold">{r.fx_volumen_estimado}</span>
                           </div>
                         )}
                         <div>
                           <div className="flex justify-between text-xs mb-1">
-                            <span className="text-zinc-500">Probabilidad de operar con divisas</span>
+                            <span className="text-slate-500">Probabilidad de operar con divisas</span>
                             <span className="font-bold" style={{color:prob>=65?"#22c55e":prob>=35?"#0891b2":"#ef4444"}}>{prob}%</span>
                           </div>
                           <div className="h-1.5 bg-zinc-700 rounded-full overflow-hidden">
@@ -3951,7 +3951,7 @@ Responde SOLO con JSON válido sin explicaciones:
                   </div>
                 </div>
                 {/* Estrategia */}
-                <div className="px-6 py-4 border-b border-zinc-800">
+                <div className="px-6 py-4 border-b border-teal-100">
                   <div className="text-xs text-zinc-600 uppercase tracking-wider mb-3">🎯 Estrategia de contacto</div>
                   <div className="grid sm:grid-cols-2 gap-3">
                     <div className="bg-zinc-800 rounded-xl px-4 py-3">
@@ -3965,7 +3965,7 @@ Responde SOLO con JSON válido sin explicaciones:
                   </div>
                 </div>
                 {/* Notas locales editables */}
-                <div className="px-6 py-4 border-b border-zinc-800">
+                <div className="px-6 py-4 border-b border-teal-100">
                   <div className="flex items-center justify-between mb-2">
                     <div className="text-xs text-zinc-600 uppercase tracking-wider">📝 Notas internas (solo IMMEX)</div>
                     {editImmex?.nombre !== empresa.nombre && (
@@ -3977,7 +3977,7 @@ Responde SOLO con JSON válido sin explicaciones:
                     ? <div className="space-y-2">
                         <textarea value={editImmex.notas} onChange={e=>setEditImmex(p=>({...p,notas:e.target.value}))}
                           placeholder="Agrega notas sobre esta empresa..." rows={3}
-                          className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 resize-none"/>
+                          className="w-full bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 resize-none"/>
                         <div className="flex gap-2 justify-end">
                           <button onClick={()=>setEditImmex(null)} className="px-3 py-1.5 text-xs text-zinc-400 hover:text-white">Cancelar</button>
                           <button onClick={()=>guardarEdicionImmex(empresa.nombre,{_notasImmex:editImmex.notas})}
@@ -4020,7 +4020,7 @@ Responde SOLO con JSON válido sin explicaciones:
           <div className="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-xl max-h-[80vh] flex flex-col" onClick={e=>e.stopPropagation()}>
             <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
               <div>
-                <div className="text-white font-bold">✅ Empresas IMMEX en tu CRM</div>
+                <div className="text-slate-900 font-bold">✅ Empresas IMMEX en tu CRM</div>
                 <div className="text-zinc-500 text-xs mt-0.5">{duplicados.length} empresas del directorio ya están registradas</div>
               </div>
               <button onClick={()=>setModalDuplicados(false)} className="text-zinc-500 hover:text-white text-xl">×</button>
@@ -4032,7 +4032,7 @@ Responde SOLO con JSON válido sin explicaciones:
                   <div key={i} className="px-5 py-3 flex items-center gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="text-white text-sm font-medium truncate">{d.nombre}</div>
-                      <div className="text-xs text-zinc-600">{d.sector} · {d.estado}</div>
+                      <div className="text-xs text-slate-400">{d.sector} · {d.estado}</div>
                     </div>
                     {enCRMCompleta && (
                       <div className="flex items-center gap-2 shrink-0">
@@ -4089,7 +4089,7 @@ Responde SOLO con JSON válido sin explicaciones:
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-white">✅ Lote IMMEX completado</span>
-                    <span className="text-xs text-zinc-500">{loteImmex.completados} agregadas al CRM</span>
+                    <span className="text-xs text-slate-500">{loteImmex.completados} agregadas al CRM</span>
                     {loteImmex.errores > 0 && <span className="text-red-400 text-xs">❌ {loteImmex.errores}</span>}
                   </div>
                   <button onClick={()=>setLoteImmex(null)} className="px-3 py-1 text-xs bg-zinc-800 text-zinc-400 rounded-lg hover:bg-zinc-700">Cerrar</button>
@@ -4101,7 +4101,7 @@ Responde SOLO con JSON válido sin explicaciones:
                       const cfg = ESTATUS_CFG[r.estatus] || ESTATUS_CFG.frio;
                       const empCompleta = immexData.find(e => e.nombre === r.nombre);
                       return (
-                        <div key={i} className="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-zinc-800/50 transition-colors">
+                        <div key={i} className="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-teal-50 transition-colors">
                           <button
                             onClick={() => empCompleta?._analisis && setInformeImmex({empresa: empCompleta, analisis: empCompleta._analisis})}
                             className={`text-xs font-medium flex-1 truncate text-left ${empCompleta?._analisis ? "text-teal-400 hover:text-teal-300 cursor-pointer" : "text-white cursor-default"}`}>
@@ -4201,25 +4201,25 @@ function ModalEventoEditable({ evento, onClose, onUpdate, onDelete }) {
     <div className="px-5 py-4 space-y-3">
       <div>
         <div className="text-xs text-zinc-600 mb-0.5">Empresa</div>
-        <div className="text-white font-bold">{evento.empresaNombre}</div>
+        <div className="text-slate-900 font-bold">{evento.empresaNombre}</div>
       </div>
       {/* Nota */}
       <div>
         <div className="text-xs text-zinc-600 mb-1">Nota</div>
         <textarea value={nota} onChange={e=>setNota(e.target.value)} rows={3}
-          className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 resize-none"/>
+          className="w-full bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 resize-none"/>
       </div>
       {/* Fecha y hora */}
       <div className="grid grid-cols-2 gap-3">
         <div>
           <div className="text-xs text-zinc-600 mb-1">Fecha</div>
           <input type="date" value={fecha} onChange={e=>setFecha(e.target.value)}
-            className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
+            className="w-full bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
         </div>
         <div>
           <div className="text-xs text-zinc-600 mb-1">Hora</div>
           <input type="time" value={hora} onChange={e=>setHora(e.target.value)}
-            className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
+            className="w-full bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
         </div>
       </div>
       {/* Guardar */}
@@ -4231,7 +4231,7 @@ function ModalEventoEditable({ evento, onClose, onUpdate, onDelete }) {
         </button>
       </div>
       {/* Toggle completado + eliminar */}
-      <div className="flex items-center justify-between pt-2 border-t border-zinc-800">
+      <div className="flex items-center justify-between pt-2 border-t border-teal-100">
         <button onClick={toggleCompletado}
           className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
             evento.completado
@@ -4381,14 +4381,14 @@ function CalendarioView({ empresas }) {
             return (
               <div key={i}
                 onClick={() => esMesActual && eventos.length === 0 && abrirNuevo(dia)}
-                className={`bg-zinc-900 min-h-24 p-2 flex flex-col gap-1 ${!esMesActual ? "opacity-30" : "cursor-pointer hover:bg-zinc-800/30 transition-colors"}`}>
+                className={`bg-zinc-900 min-h-24 p-2 flex flex-col gap-1 ${!esMesActual ? "opacity-30" : "cursor-pointer hover:bg-teal-50/60 transition-colors"}`}>
                 <div className="flex items-center justify-between mb-1">
                   <button
                     onClick={e => { e.stopPropagation(); esMesActual && abrirNuevo(dia); }}
-                    className={`w-5 h-5 flex items-center justify-center rounded hover:text-teal-400 hover:bg-zinc-700 transition-all text-xs font-bold ${esMesActual ? "text-zinc-600" : "invisible"}`}
+                    className={`w-5 h-5 flex items-center justify-center rounded hover:text-teal-400 hover:bg-zinc-700 transition-all text-xs font-bold ${esMesActual ? "text-slate-400" : "invisible"}`}
                     title="Agregar recordatorio">+</button>
                   <div className={`w-7 h-7 flex items-center justify-center rounded-full text-xs font-bold ${
-                    esHoy ? "bg-teal-500 text-black" : "text-zinc-400"
+                    esHoy ? "bg-teal-500 text-black" : "text-teal-600"
                   }`}>{dia.getDate()}</div>
                 </div>
                 {eventos.slice(0, 3).map((ev, j) => {
@@ -4435,7 +4435,7 @@ function CalendarioView({ empresas }) {
               return (
                 <div key={i} className="text-center py-2">
                   <div className="text-xs text-zinc-500 uppercase tracking-wider">{DIAS[i]}</div>
-                  <div className={`w-8 h-8 mx-auto flex items-center justify-center rounded-full text-sm font-bold mt-0.5 ${esHoy ? "bg-teal-500 text-black" : "text-zinc-300"}`}>
+                  <div className={`w-8 h-8 mx-auto flex items-center justify-center rounded-full text-sm font-bold mt-0.5 ${esHoy ? "bg-teal-500 text-black" : "text-teal-700"}`}>
                     {d.getDate()}
                   </div>
                 </div>
@@ -4508,18 +4508,18 @@ function CalendarioView({ empresas }) {
       {/* Header */}
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-3xl font-black text-white tracking-tight">Calendario</h1>
+          <h1 className="text-3xl font-black text-teal-700 tracking-tight">Calendario</h1>
           <div className="flex items-center gap-3 mt-1 flex-wrap">
             {vencidos > 0 && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(226,75,74,0.15)",color:"#f87171"}}>⚠️ {vencidos} vencido{vencidos>1?"s":""}</span>}
             {pendientes > 0 && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(8,145,178,0.15)",color:"#22d3ee"}}>⏰ {pendientes} próximo{pendientes>1?"s":""}</span>}
-            <span className="text-xs text-zinc-600">{totalEventos} recordatorios totales</span>
+            <span className="text-xs text-slate-400">{totalEventos} recordatorios totales</span>
           </div>
         </div>
         {/* Switcher vista */}
         <div className="flex items-center gap-2">
           <div className="flex border border-zinc-700/60 rounded-xl overflow-hidden text-xs">
-            <button onClick={()=>setVistaCalendario("mes")} className={`px-3 py-1.5 transition-colors ${vistaCalendario==="mes"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-zinc-300"}`}>Mes</button>
-            <button onClick={()=>setVistaCalendario("semana")} className={`px-3 py-1.5 transition-colors ${vistaCalendario==="semana"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-zinc-300"}`}>Semana</button>
+            <button onClick={()=>setVistaCalendario("mes")} className={`px-3 py-1.5 transition-colors ${vistaCalendario==="mes"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-teal-700"}`}>Mes</button>
+            <button onClick={()=>setVistaCalendario("semana")} className={`px-3 py-1.5 transition-colors ${vistaCalendario==="semana"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-teal-700"}`}>Semana</button>
           </div>
         </div>
       </div>
@@ -4543,9 +4543,9 @@ function CalendarioView({ empresas }) {
 
       {/* Leyenda */}
       <div className="flex items-center gap-4 text-xs">
-        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-orange-500/70"/><span className="text-zinc-500">Pendiente</span></span>
-        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-red-400/70"/><span className="text-zinc-500">Vencido</span></span>
-        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-green-400/70"/><span className="text-zinc-500">Completado</span></span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-orange-500/70"/><span className="text-slate-500">Pendiente</span></span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-red-400/70"/><span className="text-slate-500">Vencido</span></span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-green-400/70"/><span className="text-slate-500">Completado</span></span>
       </div>
 
       {/* Calendario */}
@@ -4564,7 +4564,7 @@ function CalendarioView({ empresas }) {
           <div className="bg-zinc-900 border border-zinc-700/60 rounded-2xl w-full max-w-sm shadow-2xl max-h-[80vh] flex flex-col" onClick={e=>e.stopPropagation()}>
             <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
               <div>
-                <div className="text-white font-bold">{modalDia.dia.toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"})}</div>
+                <div className="text-slate-900 font-bold">{modalDia.dia.toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"})}</div>
                 <div className="text-xs text-zinc-500 mt-0.5">{modalDia.eventos.length} recordatorios</div>
               </div>
               <div className="flex items-center gap-2">
@@ -4622,7 +4622,7 @@ function CalendarioView({ empresas }) {
           <div className="bg-zinc-900 border border-zinc-700/60 rounded-2xl w-full max-w-md shadow-2xl" onClick={e=>e.stopPropagation()}>
             <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
               <div>
-                <div className="text-white font-bold">⏰ Nuevo recordatorio</div>
+                <div className="text-slate-900 font-bold">⏰ Nuevo recordatorio</div>
                 <div className="text-zinc-500 text-xs mt-0.5">
                   {modalNuevo.fecha.toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
                 </div>
@@ -4637,9 +4637,9 @@ function CalendarioView({ empresas }) {
                   value={busqEmpresa}
                   onChange={e => { setBusqEmpresa(e.target.value); setNuevoEmpresaId(""); }}
                   placeholder="Buscar empresa..."
-                  className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 mb-1.5"/>
+                  className="w-full bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 mb-1.5"/>
                 {empresasFiltradas.length > 0 && !nuevoEmpresaId && (
-                  <div className="bg-zinc-800 border border-zinc-700 rounded-xl overflow-hidden max-h-40 overflow-y-auto">
+                  <div className="bg-gray-50 border border-teal-200 rounded-xl overflow-hidden max-h-40 overflow-y-auto">
                     {empresasFiltradas.map(e => (
                       <button key={e.id} onClick={() => { setNuevoEmpresaId(String(e.id)); setBusqEmpresa(e.nombre); }}
                         className="w-full text-left px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-700 hover:text-white transition-colors border-b border-zinc-700/50 last:border-0">
@@ -4660,7 +4660,7 @@ function CalendarioView({ empresas }) {
               <div>
                 <label className="text-xs text-zinc-500 block mb-1.5">Hora</label>
                 <input type="time" value={nuevaHora} onChange={e=>setNuevaHora(e.target.value)}
-                  className="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
+                  className="bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500"/>
               </div>
               {/* Nota */}
               <div>
@@ -4668,7 +4668,7 @@ function CalendarioView({ empresas }) {
                 <textarea value={nuevaNota} onChange={e=>setNuevaNota(e.target.value)}
                   placeholder="¿De qué trata este recordatorio?"
                   rows={3}
-                  className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 resize-none"/>
+                  className="w-full bg-gray-50 border border-teal-200 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 resize-none"/>
               </div>
             </div>
             <div className="px-5 py-4 border-t border-zinc-800 flex gap-3 justify-end">
@@ -4862,13 +4862,13 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
       {/* Header */}
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-3xl font-black text-white tracking-tight">Reporte</h1>
+          <h1 className="text-3xl font-black text-teal-700 tracking-tight">Reporte</h1>
           <p className="text-zinc-500 text-sm mt-0.5">Resumen ejecutivo de tu pipeline · generación manual</p>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex border border-zinc-700/60 rounded-xl overflow-hidden text-xs">
-            <button onClick={()=>setPeriodo("semana")} className={`px-3 py-1.5 transition-colors ${periodo==="semana"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-zinc-300"}`}>Semana</button>
-            <button onClick={()=>setPeriodo("mes")} className={`px-3 py-1.5 transition-colors ${periodo==="mes"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-zinc-300"}`}>Mes</button>
+            <button onClick={()=>setPeriodo("semana")} className={`px-3 py-1.5 transition-colors ${periodo==="semana"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-teal-700"}`}>Semana</button>
+            <button onClick={()=>setPeriodo("mes")} className={`px-3 py-1.5 transition-colors ${periodo==="mes"?"bg-zinc-700 text-white":"text-zinc-500 hover:text-teal-700"}`}>Mes</button>
           </div>
         </div>
       </div>
@@ -4883,7 +4883,7 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
           { label: "FX Inbound 📥", val: stats.fxInbound, color: "text-teal-400" },
           { label: "FX Outbound 📤", val: stats.fxOutbound, color: "text-blue-400" },
         ].map(({label, val, color}) => (
-          <div key={label} className="bg-zinc-900 border border-zinc-800/60 rounded-2xl p-4 text-center">
+          <div key={label} className="bg-white border border-teal-100/80 rounded-2xl shadow-sm p-4 text-center">
             <div className={`text-2xl font-black ${color}`}>{val}</div>
             <div className="text-xs text-zinc-500 mt-1">{label}</div>
           </div>
@@ -4891,7 +4891,7 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
       </div>
 
       {/* Top 5 */}
-      <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl p-5">
+      <div className="bg-white border border-teal-100/80 rounded-2xl shadow-sm p-5">
         <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-4">Top 5 prospectos por score</h2>
         <div className="space-y-2">
           {stats.top5.map((e, i) => {
@@ -4901,7 +4901,7 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
                 <div className="text-xs text-zinc-600 font-bold w-5">#{i+1}</div>
                 <div className="flex-1 min-w-0">
                   <div className="text-sm text-white font-medium truncate">{e.nombre}</div>
-                  <div className="text-xs text-zinc-600">{e.sector} · {e.estado || "—"}</div>
+                  <div className="text-xs text-slate-400">{e.sector} · {e.estado || "—"}</div>
                 </div>
                 {clase && <ClasificacionBadge empresa={e}/>}
                 <ScorePill score={e.score}/>
@@ -4913,7 +4913,7 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
       </div>
 
       {/* Generador IA */}
-      <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl p-5 space-y-4">
+      <div className="bg-white border border-teal-100/80 rounded-2xl shadow-sm p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold text-white">🤖 Análisis IA del pipeline</h2>
@@ -4933,7 +4933,7 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
       </div>
 
       {/* Exportar PDF */}
-      <div className="bg-zinc-900 border border-zinc-800/60 rounded-2xl p-5">
+      <div className="bg-white border border-teal-100/80 rounded-2xl shadow-sm p-5">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold text-white">📄 Exportar PDF</h2>
@@ -4991,7 +4991,7 @@ function KanbanCard({ empresa, onCambiarEtapa, onAbrirModal }) {
       <select value={empresa.etapa||"sin_contactar"}
         onChange={e=>{e.stopPropagation();onCambiarEtapa(empresa,e.target.value);}}
         onClick={e=>e.stopPropagation()}
-        className="w-full text-xs bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-zinc-400 focus:outline-none focus:border-teal-500 cursor-pointer">
+        className="w-full text-xs bg-gray-50 border border-teal-200 rounded-lg px-2 py-1.5 text-zinc-400 focus:outline-none focus:border-teal-500 cursor-pointer">
         {ETAPAS.map(et=><option key={et.key} value={et.key}>{et.label}</option>)}
       </select>
     </div>
@@ -5020,12 +5020,12 @@ function PipelineView({ empresas, setEmpresas, onAbrirModal, userId }) {
     <div>
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black text-white tracking-tight">Pipeline</h1>
+          <h1 className="text-3xl font-black text-teal-700 tracking-tight">Pipeline</h1>
           <p className="text-zinc-500 text-sm mt-0.5">{filtradas.length} empresas · {filtradas.filter(e=>e.estatus==="caliente").length} calientes</p>
         </div>
         {userId && (
           <button onClick={() => setVerTodo(!verTodo)}
-            className={"text-xs px-3 py-1.5 rounded-xl border font-medium transition-all mt-1 " + (verTodo ? "bg-zinc-700 border-zinc-600 text-zinc-300" : "bg-teal-500/10 border-teal-500/30 text-teal-400")}>
+            className={"text-xs px-3 py-1.5 rounded-xl border font-medium transition-all mt-1 " + (verTodo ? "bg-zinc-700 border-zinc-600 text-teal-700" : "bg-teal-500/10 border-teal-500/30 text-teal-400")}>
             {verTodo ? `👁 Todo (${empresas.length})` : `👤 Mis empresas (${miasCount})`}
           </button>
         )}
@@ -5113,10 +5113,10 @@ function LoginScreen({ onLogin }) {
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <img src="data:image/jpeg;base64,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" alt="Xending" className="w-20 h-20 rounded-2xl object-contain mx-auto mb-4 bg-white p-1.5" />
-          <h1 className="text-2xl font-black text-white tracking-tight">Ágata CRM</h1>
+          <h1 className="text-2xl font-black text-teal-700 tracking-tight">Ágata CRM</h1>
           <p className="text-zinc-500 text-sm mt-1">Xending Global Payments</p>
         </div>
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-4">
+        <div className="bg-white border border-teal-100 rounded-2xl shadow-sm p-6 space-y-4">
           <div>
             <label className="text-xs text-zinc-500 block mb-1.5">Correo electrónico</label>
             <input
@@ -5126,7 +5126,7 @@ function LoginScreen({ onLogin }) {
               onKeyDown={e => e.key === "Enter" && intentarLogin()}
               placeholder="usuario@xendinglobal.com"
               autoFocus
-              className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-teal-500 transition-colors placeholder-zinc-600"/>
+              className="w-full bg-gray-50 border border-teal-200 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-teal-500 transition-colors placeholder-zinc-600"/>
           </div>
           <div>
             <label className="text-xs text-zinc-500 block mb-1.5">Contraseña</label>
@@ -5137,7 +5137,7 @@ function LoginScreen({ onLogin }) {
                 onChange={e => setPassword(e.target.value)}
                 onKeyDown={e => e.key === "Enter" && intentarLogin()}
                 placeholder="••••••••••••"
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 pr-12 text-white text-sm focus:outline-none focus:border-teal-500 transition-colors"/>
+                className="w-full bg-gray-50 border border-teal-200 rounded-xl px-4 py-3 pr-12 text-white text-sm focus:outline-none focus:border-teal-500 transition-colors"/>
               <button type="button" onClick={() => setVerPass(!verPass)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-teal-400 transition-colors text-sm select-none">
                 {verPass ? "🙈" : "👁"}
@@ -5406,7 +5406,7 @@ export default function App() {
                   <div className="text-zinc-500 text-xs truncate">{[e.sector, e.ciudad, e.contacto].filter(Boolean).join(" · ")}</div>
                 </button>
               ))}
-              <div className="px-3 py-1.5 text-zinc-600 text-xs border-t border-zinc-800">
+              <div className="px-3 py-1.5 text-zinc-600 text-xs border-t border-teal-100">
                 {resultadosBusqueda.length} resultado{resultadosBusqueda.length !== 1 ? "s" : ""}
               </div>
             </div>
@@ -5427,13 +5427,13 @@ export default function App() {
               }`}>
               <span className="text-base">{n.icon}</span>
               {n.label}
-              {n.id==="crm"&&<span className={`ml-auto text-xs px-1.5 py-0.5 rounded-md ${vista==="crm"?"bg-white/20 text-white":"bg-zinc-800 text-zinc-500"}`}>{empresas.length}</span>}
+              {n.id==="crm"&&<span className={`ml-auto text-xs px-1.5 py-0.5 rounded-md ${vista==="crm"?"bg-white/20 text-white":"bg-zinc-800 text-slate-500"}`}>{empresas.length}</span>}
             </button>
           ))}
         </nav>
         <div className="px-5 py-4 border-t border-orange-700/40">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-zinc-700 flex items-center justify-center text-xs font-bold text-zinc-300">
+            <div className="w-7 h-7 rounded-lg bg-zinc-700 flex items-center justify-center text-xs font-bold text-teal-700">
               {currentUser.email ? currentUser.email.substring(0,2).toUpperCase() : "FA"}
             </div>
             <div>
@@ -5449,7 +5449,7 @@ export default function App() {
         <div className="flex">
           {NAV.map(n=>(
             <button key={n.id} onClick={()=>setVista(n.id)}
-              className={`flex-1 flex flex-col items-center gap-1 py-3 text-xs transition-all ${vista===n.id?"text-teal-400":"text-zinc-600 hover:text-zinc-400"}`}>
+              className={`flex-1 flex flex-col items-center gap-1 py-3 text-xs transition-all ${vista===n.id?"text-teal-400":"text-zinc-600 hover:text-teal-600"}`}>
               <span className={`text-lg transition-transform ${vista===n.id?"scale-110":""}`}>{n.icon}</span>
               <span className="font-medium">{n.label}</span>
             </button>
