@@ -5369,7 +5369,7 @@ export default function App() {
   if (!autenticado) return <LoginScreen onLogin={(u) => { setCurrentUser(u || { email: "", user_id: null }); setAutenticado(true); }} />;
 
   return (
-    <div className="min-h-screen" style={{background:"#13171f"}} style={{fontFamily:"'DM Sans',system-ui,sans-serif"}}
+    <div className="min-h-screen" style={{background:"#13171f",fontFamily:"'DM Sans',system-ui,sans-serif"}}
       onClick={(e) => { if (busquedaAbierta && !e.target.closest('[data-busqueda]')) { setBusquedaAbierta(false); } }}>
       {/* Sidebar */}
       <div className="fixed left-0 top-0 h-full w-56 border-r border-white/5 z-20 flex flex-col hidden lg:flex" style={{background:"#1a1f2e"}}>
