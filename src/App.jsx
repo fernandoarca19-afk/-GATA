@@ -3616,7 +3616,7 @@ Responde SOLO con JSON válido sin explicaciones:
                 <div key={h.id} className="flex items-center gap-1 shrink-0">
                   <button
                     onClick={() => setVistaHistorial(vistaHistorial === h.id ? null : h.id)}
-                    className={`px-3 py-1.5 text-xs rounded-lg transition-all font-medium ${vistaHistorial === h.id ? "bg-teal-500/20 border border-teal-500/40 text-teal-400" : "border border-white/10 text-zinc-400 hover:text-white" style={{background:"#1e2433"}}}`}>
+                    className={`px-3 py-1.5 text-xs rounded-lg transition-all font-medium ${vistaHistorial === h.id ? "bg-teal-500/20 border border-teal-500/40 text-teal-400" : "border border-white/10 text-zinc-400 hover:text-white"}`}>
                     📅 {h.fecha} {h.hora} · {h.sugerencias.length} emp.
                   </button>
                   <button onClick={() => eliminarAnalisis(h.id)}
