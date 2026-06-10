@@ -1065,7 +1065,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
       const recs = await apiFetch('/api/recordatorios-pendientes');
       (Array.isArray(recs) ? recs : []).forEach(i => {
         // Filtrar por usuario del recordatorio
-        if (userId && i.user_id && i.user_id !== userId && i.user_id !== null) return;
+        if (userId && i.user_id && i.user_id !== userId) return;
         const empresa = { id: i.empresa_id, nombre: i.empresaNombre, estatus: i.empresaEstatus };
         const f = new Date(i.fecha_programada);
         if (f < hoy)       items.push({ tipo: "vencido", empresa, interaccion: i, fecha: f });
@@ -1085,7 +1085,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
         if (empresa.estatus === "descartado") return;
         if (empresasConRecFuturo.has(empresa.id)) return; // ya tiene recordatorio futuro
         // Solo mostrar empresas asignadas al usuario actual
-        if (userId && empresa.asignado_a !== userId) return;
+        if (userId && empresa.asignado_a && empresa.asignado_a !== userId) return;
         const ultimaFecha = ultimaActividad[empresa.id] ? new Date(ultimaActividad[empresa.id]) : null;
         const sinActividad = !ultimaFecha || ultimaFecha < hace7;
         if (sinActividad) {

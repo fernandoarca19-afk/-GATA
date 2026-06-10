@@ -162,7 +162,7 @@ function supabaseRequest(method, path, body = null) {
 app.get('/api/empresas', async (req, res) => {
   try {
     let path = '/empresas?order=created_at.desc';
-    if (req.userId) path += `&asignado_a=eq.${req.userId}`;
+    if (req.userId) path += `&or=(asignado_a.eq.${req.userId},asignado_a.is.null)`;
     const r = await supabaseRequest('GET', path);
     res.status(r.status).json(r.data || []);
   } catch (e) {
@@ -243,7 +243,8 @@ app.delete('/api/interacciones/:id', async (req, res) => {
 app.get('/api/recordatorios-pendientes', async (req, res) => {
   try {
     let path = '/interacciones?es_recordatorio=eq.true&completado=eq.false&fecha_programada=not.is.null&select=*,empresas(id,nombre,estatus)&order=fecha_programada.asc';
-    // Sin filtro por user_id — el frontend filtra por asignado_a de la empresa
+    // Filtrar por usuario si está autenticado y tiene user_id
+    if (req.userId) path += `&user_id=eq.${req.userId}`;
     const r = await supabaseRequest('GET', path);
     if (r.status !== 200) return res.status(r.status).json(r.data);
     const result = (r.data || []).map(i => ({
