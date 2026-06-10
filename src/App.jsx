@@ -405,7 +405,7 @@ function EstatusBadge({ estatus }) {
 }
 
 function ScorePill({ score }) {
-  if (score === null || score === undefined) return <span className="text-xs text-zinc-700">—</span>;
+  if (score === null || score === undefined) return <span className="text-xs text-gray-400">—</span>;
   const l = SCORE_LEVEL(score);
   return (
     <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-bold border"
@@ -454,7 +454,7 @@ function StatCard({ icon, label, value, sub }) {
       <div className="text-xl">{icon}</div>
       <div className="text-3xl font-black text-white tracking-tight">{value}</div>
       <div className="text-xs text-zinc-400 font-medium">{label}</div>
-      {sub && <div className="text-xs text-gray-600">{sub}</div>}
+      {sub && <div className="text-xs text-gray-300">{sub}</div>}
     </div>
   );
 }
@@ -610,7 +610,7 @@ Xending Global Payments`
         {tab === "datos" && <div className="px-6 py-5 space-y-3 max-h-[65vh] overflow-y-auto">
           {[["Nombre / Razón social *","nombre","text"],["Teléfono","telefono","text"],["Correo","correo","email"],["Contacto","contacto","text"]].map(([lb,k,t])=>(
             <div key={k}>
-              <label className="text-xs text-zinc-500 block mb-1">{lb}</label>
+              <label className="text-xs text-gray-300 block mb-1">{lb}</label>
               <input type={t} value={f[k]||""} onChange={e=>set(k,e.target.value)}
                 className="w-full border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500" style={{background:"#1e2433"}}/>
             </div>
@@ -618,7 +618,7 @@ Xending Global Payments`
 
           {/* Fecha + Hora + Botón Outlook */}
           <div>
-            <label className="text-xs text-zinc-500 block mb-1">Fecha y hora de seguimiento</label>
+            <label className="text-xs text-gray-300 block mb-1">Fecha y hora de seguimiento</label>
             <div className="flex gap-2">
               <input type="date" value={f.fecha||""} onChange={e=>set("fecha",e.target.value)}
                 className="flex-1 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500" style={{background:"#1e2433"}}/>
@@ -633,13 +633,13 @@ Xending Global Payments`
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-zinc-500 block mb-1">Sector</label>
+              <label className="text-xs text-gray-300 block mb-1">Sector</label>
               <select value={f.sector} onChange={e=>set("sector",e.target.value)} className="w-full border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500" style={{background:"#1e2433"}}>
                 {SECTORES.map(s=><option key={s}>{s}</option>)}
               </select>
             </div>
             <div>
-              <label className="text-xs text-zinc-500 block mb-1">Estado</label>
+              <label className="text-xs text-gray-300 block mb-1">Estado</label>
               <input type="text" value={f.estado||""} onChange={e=>set("estado",e.target.value)}
                 placeholder="Ej: Jalisco"
                 className="w-full border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500" style={{background:"#1e2433"}}/>
@@ -647,24 +647,24 @@ Xending Global Payments`
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-zinc-500 block mb-1">Estatus</label>
+              <label className="text-xs text-gray-300 block mb-1">Estatus</label>
               <select value={f.estatus} onChange={e=>set("estatus",e.target.value)} className="w-full border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500" style={{background:"#1e2433"}}>
                 {Object.entries(ESTATUS_CFG).map(([k,v])=><option key={k} value={k}>{v.emoji} {v.label}</option>)}
               </select>
             </div>
             <div>
-              <label className="text-xs text-zinc-500 block mb-1">Ciudad / Municipio</label>
+              <label className="text-xs text-gray-300 block mb-1">Ciudad / Municipio</label>
               <input type="text" value={f.ciudad||""} onChange={e=>set("ciudad",e.target.value)}
                 placeholder="Ej: Guadalajara"
                 className="w-full border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500" style={{background:"#1e2433"}}/>
             </div>
           </div>
           <div>
-            <label className="text-xs text-zinc-500 block mb-1">Notas</label>
+            <label className="text-xs text-gray-300 block mb-1">Notas</label>
             <textarea value={f.notas||""} onChange={e=>set("notas",e.target.value)} rows={3} className="w-full border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 resize-none" style={{background:"#1e2433"}}/>
           </div>
           <div>
-            <label className="text-xs text-zinc-500 block mb-1">🌐 Sitio web</label>
+            <label className="text-xs text-gray-300 block mb-1">🌐 Sitio web</label>
             <div className="flex gap-2">
               <input type="url" value={f.website||""} onChange={e=>set("website",e.target.value)}
                 placeholder="https://www.empresa.com"
@@ -740,7 +740,7 @@ Xending Global Payments`
                             {futuro?"⏰ ":vencido?"⚠️ ":""}{fmtFecha(inter.fecha_programada)}
                           </span>
                         )}
-                        {!inter.es_recordatorio && <span className="text-xs text-gray-600">{fmtFecha(inter.fecha)}</span>}
+                        {!inter.es_recordatorio && <span className="text-xs text-gray-300">{fmtFecha(inter.fecha)}</span>}
                       </div>
                       {editandoId === inter.id ? (
                         <div className="space-y-1.5 mt-1">
@@ -757,7 +757,7 @@ Xending Global Payments`
                               onKeyDown={e=>e.key==="Enter"&&guardarEdicion(inter.id)}
                               className="flex-1 bg-zinc-700 border border-teal-500 rounded-lg px-2 py-1 text-white text-sm focus:outline-none" autoFocus/>
                             <button onClick={()=>guardarEdicion(inter.id)} className="text-xs text-teal-400 hover:text-teal-300 font-medium">✓</button>
-                            <button onClick={()=>{setEditandoId(null);setEditTexto("");setEditFecha("");setEditHora("09:00");}} className="text-xs text-zinc-500 hover:text-white">✕</button>
+                            <button onClick={()=>{setEditandoId(null);setEditTexto("");setEditFecha("");setEditHora("09:00");}} className="text-xs text-gray-300 hover:text-white">✕</button>
                           </div>
                         </div>
                       ) : (
@@ -774,7 +774,7 @@ Xending Global Payments`
                           {inter.nota}
                         </p>
                       )}
-                      {editandoId !== inter.id && <p className="text-xs text-zinc-700 mt-0.5">Doble clic para editar</p>}
+                      {editandoId !== inter.id && <p className="text-xs text-gray-400 mt-0.5">Doble clic para editar</p>}
                     </div>
                     <div className="flex flex-col gap-1 items-end shrink-0">
                       {inter.es_recordatorio && (
@@ -793,7 +793,7 @@ Xending Global Payments`
             {/* Historial de cambios */}
             {cambios.length > 0 && (
               <div className="px-6 py-3 border-t border-white/5">
-                <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2">📋 Cambios registrados</div>
+                <div className="text-xs text-gray-300 uppercase tracking-wider mb-2">📋 Cambios registrados</div>
                 <div className="space-y-1.5 max-h-32 overflow-y-auto">
                   {cambios.map((c, i) => {
                     const LABELS = { estatus: 'Estatus', etapa: 'Etapa', score: 'Score IA' };
@@ -812,7 +812,7 @@ Xending Global Payments`
               </div>
             )}
             <div className="px-6 py-3 border-t border-zinc-800 flex items-center justify-between">
-              <button onClick={()=>setTab("datos")} className="px-3 py-1.5 text-xs text-zinc-500 hover:text-teal-400 transition-colors">📋 Ver datos</button>
+              <button onClick={()=>setTab("datos")} className="px-3 py-1.5 text-xs text-gray-300 hover:text-teal-400 transition-colors">📋 Ver datos</button>
               <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-400 hover:text-white">Cerrar</button>
             </div>
           </div>
@@ -835,7 +835,7 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
       <div className="w-full max-w-2xl bg-zinc-900 border border-zinc-700 rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col" onClick={e=>e.stopPropagation()}>
         <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
           <div>
-            <div className="text-xs text-zinc-600 uppercase tracking-widest mb-0.5">Análisis IA</div>
+            <div className="text-xs text-gray-300 uppercase tracking-widest mb-0.5">Análisis IA</div>
             <h2 className="text-white font-bold text-lg leading-tight">{empresa}</h2>
           </div>
           <button onClick={onClose} className="text-zinc-500 hover:text-white text-2xl leading-none">×</button>
@@ -862,7 +862,7 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-2xl font-black text-gray-300">{r.score}</span>
-                <span className="text-xs text-gray-600">score</span>
+                <span className="text-xs text-gray-300">score</span>
               </div>
             </div>
             <div className="flex-1">
@@ -893,7 +893,7 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
           {/* Indicios */}
           <div className="px-6 py-4 border-b border-zinc-800 grid sm:grid-cols-2 gap-4">
             <div>
-              <div className="text-xs text-zinc-600 uppercase tracking-wider mb-2">✅ Positivos</div>
+              <div className="text-xs text-gray-300 uppercase tracking-wider mb-2">✅ Positivos</div>
               <div className="flex flex-wrap gap-1.5">
                 {r.indicios_positivos?.map((t,i)=>(
                   <span key={i} className="px-2 py-1 rounded-lg text-xs border" style={{background:"rgba(34,197,94,0.1)",borderColor:"rgba(34,197,94,0.3)",color:"#4ade80"}}>{t}</span>
@@ -901,7 +901,7 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
               </div>
             </div>
             <div>
-              <div className="text-xs text-zinc-600 uppercase tracking-wider mb-2">⚠️ Negativos</div>
+              <div className="text-xs text-gray-300 uppercase tracking-wider mb-2">⚠️ Negativos</div>
               <div className="flex flex-wrap gap-1.5">
                 {r.indicios_negativos?.map((t,i)=>(
                   <span key={i} className="px-2 py-1 rounded-lg text-xs border" style={{background:"rgba(239,68,68,0.1)",borderColor:"rgba(239,68,68,0.3)",color:"#f87171"}}>{t}</span>
@@ -911,14 +911,14 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
           </div>
           {/* Estrategia */}
           <div className="px-6 py-4 border-b border-white/5">
-            <div className="text-xs text-zinc-600 uppercase tracking-wider mb-3">🎯 Estrategia de contacto</div>
+            <div className="text-xs text-gray-300 uppercase tracking-wider mb-3">🎯 Estrategia de contacto</div>
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="bg-zinc-800 rounded-xl px-4 py-3">
-                <div className="text-xs text-zinc-600 mb-1">Cargo objetivo</div>
+                <div className="text-xs text-gray-300 mb-1">Cargo objetivo</div>
                 <div className="text-white font-semibold text-sm">{r.cargo_objetivo||"Director de Finanzas"}</div>
               </div>
               <div className="bg-zinc-800 rounded-xl px-4 py-3">
-                <div className="text-xs text-zinc-600 mb-1">Apertura sugerida</div>
+                <div className="text-xs text-gray-300 mb-1">Apertura sugerida</div>
                 <div className="text-zinc-300 text-sm italic">"{r.opener}"</div>
               </div>
             </div>
@@ -926,7 +926,7 @@ function ModalAnalisis({ empresa, resultado, onClose, onGuardar }) {
           {/* Recomendación */}
           <div className="px-6 py-4 flex items-center justify-between">
             <div>
-              <span className="text-xs text-gray-600">Recomendación: </span>
+              <span className="text-xs text-gray-300">Recomendación: </span>
               <span className="font-bold text-sm" style={{color:l.color}}>{l.emoji} {r.recomendacion}</span>
             </div>
             <div className="flex gap-2">
@@ -1142,7 +1142,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
     <div className="rounded-2xl border border-white/5 p-5" style={{background:"#1e2433"}}>
       <div className="flex items-center gap-2">
         <div className="w-2 h-2 rounded-full bg-teal-500 animate-pulse"/>
-        <span className="text-sm text-gray-500">Cargando pendientes...</span>
+        <span className="text-sm text-gray-300">Cargando pendientes...</span>
       </div>
     </div>
   );
@@ -1220,10 +1220,10 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
                     {p.empresa.nombre}
                   </button>
                   {p.tipo !== "sin_contacto" && p.interaccion && (
-                    <p className="text-xs text-zinc-500 truncate mt-0.5">{p.interaccion.nota}</p>
+                    <p className="text-xs text-gray-300 truncate mt-0.5">{p.interaccion.nota}</p>
                   )}
                   {p.tipo === "sin_contacto" && (
-                    <p className="text-xs text-zinc-600 mt-0.5">
+                    <p className="text-xs text-gray-300 mt-0.5">
                       {p.diasSin !== null ? `Hace ${p.diasSin} días` : "Sin interacciones registradas"}
                       {" · "}{p.empresa.estatus}
                     </p>
@@ -1232,7 +1232,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
                 {/* Urgencia + Fecha */}
                 <div className="flex flex-col items-end gap-1 shrink-0">
                   <UrgenciaBadge score={p.urgencia ?? 0} />
-                  <div className="text-xs text-zinc-600 hidden sm:block">
+                  <div className="text-xs text-gray-300 hidden sm:block">
                     {p.tipo !== "sin_contacto" && p.interaccion?.fecha_programada && fmtHora(p.interaccion.fecha_programada)}
                   </div>
                 </div>
@@ -1286,7 +1286,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
           <div className="bg-zinc-900 border border-zinc-700/60 rounded-2xl w-full max-w-sm shadow-2xl" onClick={e=>e.stopPropagation()}>
             <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
               <div>
-                <div className="text-xs text-zinc-500 uppercase tracking-wider">⏰ Recordatorio</div>
+                <div className="text-xs text-gray-300 uppercase tracking-wider">⏰ Recordatorio</div>
                 <div className="text-white font-semibold text-sm mt-0.5">{modalPendiente.empresa.nombre}</div>
               </div>
               <button onClick={()=>setModalPendiente(null)} className="text-zinc-500 hover:text-white text-xl">×</button>
@@ -1349,13 +1349,13 @@ function WidgetFX() {
   if (loading) return (
     <div className="rounded-2xl border border-white/5 px-5 py-4 flex items-center gap-3" style={{background:"#1e2433"}}>
       <div className="w-2 h-2 rounded-full bg-teal-500 animate-pulse"/>
-      <span className="text-xs text-gray-500">Cargando tipo de cambio...</span>
+      <span className="text-xs text-gray-300">Cargando tipo de cambio...</span>
     </div>
   );
 
   if (error) return (
     <div className="rounded-2xl border border-white/5 px-5 py-4 flex items-center justify-between" style={{background:"#1e2433"}}>
-      <span className="text-xs text-gray-600">No se pudo obtener el tipo de cambio</span>
+      <span className="text-xs text-gray-300">No se pudo obtener el tipo de cambio</span>
       <button onClick={cargar} className="text-xs text-teal-500 hover:text-teal-400">Reintentar</button>
     </div>
   );
@@ -1371,8 +1371,8 @@ function WidgetFX() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">💱 Tipo de cambio</span>
-            {ultimaAct && <span className="text-xs text-zinc-700">· act. {ultimaAct.toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"})}</span>}
-            {datos?.cached && <span className="text-xs text-zinc-700">· caché</span>}
+            {ultimaAct && <span className="text-xs text-gray-400">· act. {ultimaAct.toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"})}</span>}
+            {datos?.cached && <span className="text-xs text-gray-400">· caché</span>}
           </div>
           <p className="text-xs text-teal-500 italic">⚠️ Tipo de cambio informativo, favor de validar en fuentes oficiales antes de pactar operaciones.</p>
         </div>
@@ -1385,22 +1385,22 @@ function WidgetFX() {
           <div className="flex items-center gap-2 mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-teal-400">🏦 FIX Banxico</span>
             {hasFix
-              ? <span className="text-xs text-gray-500">Oficial · {datos.fixFecha}</span>
-              : <span className="text-xs text-gray-600">No disponible hoy</span>}
+              ? <span className="text-xs text-gray-300">Oficial · {datos.fixFecha}</span>
+              : <span className="text-xs text-gray-300">No disponible hoy</span>}
           </div>
           {hasFix ? (
             <>
-              <div className="text-xs text-zinc-500 mb-0.5">USD / MXN</div>
+              <div className="text-xs text-gray-300 mb-0.5">USD / MXN</div>
               <div className="text-3xl font-black text-gray-300">{fmt2(datos.fixUsdMxn)}</div>
-              <div className="text-xs text-zinc-500 mt-0.5">{fmt4(datos.fixUsdMxn)}</div>
-              <div className="text-xs text-zinc-600 mt-2 leading-relaxed">Tasa oficial para solventar obligaciones en USD pagaderas en México (DOF)</div>
+              <div className="text-xs text-gray-300 mt-0.5">{fmt4(datos.fixUsdMxn)}</div>
+              <div className="text-xs text-gray-300 mt-2 leading-relaxed">Tasa oficial para solventar obligaciones en USD pagaderas en México (DOF)</div>
               <a href="https://www.banxico.org.mx/tipcamb/tipCamMIAction.do?idioma=sp" target="_blank" rel="noreferrer"
-                className="inline-flex items-center gap-1 mt-2 text-xs text-zinc-700 hover:text-teal-400 transition-colors">
+                className="inline-flex items-center gap-1 mt-2 text-xs text-gray-400 hover:text-teal-400 transition-colors">
                 Ver tabla oficial Banxico →
               </a>
             </>
           ) : (
-            <div className="text-xs text-gray-600">Banxico publica el FIX en días hábiles bancarios</div>
+            <div className="text-xs text-gray-300">Banxico publica el FIX en días hábiles bancarios</div>
           )}
         </div>
 
@@ -1408,14 +1408,14 @@ function WidgetFX() {
         <div className="bg-zinc-800/30 border border-zinc-700/40 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-gray-400">📊 Referencia mercado</span>
-            <span className="text-xs text-gray-600">Intradía</span>
+            <span className="text-xs text-gray-300">Intradía</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
             {[["USD/MXN", datos?.usdMxn], ["EUR/MXN", datos?.eurMxn], ["USD/EUR", datos?.usdEur]].map(([label, val]) => (
               <div key={label} className="text-center">
-                <div className="text-xs text-zinc-600 mb-1">{label}</div>
+                <div className="text-xs text-gray-300 mb-1">{label}</div>
                 <div className="text-base font-black text-white">{fmt2(val)}</div>
-                <div className="text-xs text-zinc-700">{fmt4(val)}</div>
+                <div className="text-xs text-gray-400">{fmt4(val)}</div>
               </div>
             ))}
           </div>
@@ -1430,7 +1430,7 @@ function WidgetFX() {
         </div>
       </div>
 
-      <div className="text-xs text-zinc-700 text-right">Se actualiza cada hora · {datos?.fuente || "ExchangeRate-API"}</div>
+      <div className="text-xs text-gray-400 text-right">Se actualiza cada hora · {datos?.fuente || "ExchangeRate-API"}</div>
     </div>
   );
 }
@@ -1465,7 +1465,7 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
           <p className="text-zinc-500 text-sm mt-1">{new Date().toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"})}</p>
         </div>
         <div className="text-right hidden sm:block">
-          <div className="text-xs text-gray-600">Total empresas CRM</div>
+          <div className="text-xs text-gray-300">Total empresas CRM</div>
           <div className="text-2xl font-black text-gray-300">{empresas.length} <span className="text-sm font-normal text-gray-500">registradas</span></div>
         </div>
       </div>
@@ -1490,7 +1490,7 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
               <div key={col} className="bg-zinc-800/40 border border-zinc-700/40 rounded-xl overflow-hidden">
                 <div className="px-3 py-2 border-b border-zinc-700/40 flex items-center justify-between">
                   <span className="text-xs font-semibold" style={{color:cfg.text}}>{cfg.emoji} {cfg.label}</span>
-                  <span className="text-xs text-zinc-600 bg-zinc-800 px-1.5 py-0.5 rounded">{items.length}</span>
+                  <span className="text-xs text-gray-300 bg-zinc-800 px-1.5 py-0.5 rounded">{items.length}</span>
                 </div>
                 <div className="p-2 space-y-1.5 max-h-48 overflow-y-auto">
                   {items.slice(0,6).map(e=>(
@@ -1502,8 +1502,8 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
                       </div>
                     </div>
                   ))}
-                  {items.length===0&&<div className="text-xs text-zinc-700 text-center py-4">Vacío</div>}
-                  {items.length>6&&<div className="text-xs text-zinc-600 text-center py-1">+{items.length-6} más</div>}
+                  {items.length===0&&<div className="text-xs text-gray-400 text-center py-4">Vacío</div>}
+                  {items.length>6&&<div className="text-xs text-gray-300 text-center py-1">+{items.length-6} más</div>}
                 </div>
               </div>
             );
@@ -1527,7 +1527,7 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
         <div className="space-y-3">
           {pipeline.map(p => (
             <div key={p.key} className="flex items-center gap-3">
-              <div className="w-24 text-xs text-zinc-500 shrink-0">{p.emoji} {p.label}</div>
+              <div className="w-24 text-xs text-gray-300 shrink-0">{p.emoji} {p.label}</div>
               <div className="flex-1 h-6 bg-zinc-800 rounded-lg overflow-hidden relative">
                 <div className="h-full rounded-lg transition-all duration-700"
                   style={{width:`${(p.count/Math.max(1,stats.total))*100}%`, background: p.text}}/>
@@ -1550,10 +1550,10 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
               const l = SCORE_LEVEL(e.score);
               return (
                 <div key={e.id} className="flex items-center gap-3 px-4 py-3 bg-zinc-800/50 rounded-xl">
-                  <div className="w-6 text-xs text-zinc-600 font-bold">#{i+1}</div>
+                  <div className="w-6 text-xs text-gray-300 font-bold">#{i+1}</div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm text-white font-medium truncate">{e.nombre}</div>
-                    <div className="text-xs text-gray-600">{e.sector}</div>
+                    <div className="text-xs text-gray-300">{e.sector}</div>
                   </div>
                   <ClasificacionBadge empresa={e} />
                   <ScorePill score={e.score} />
@@ -1571,14 +1571,14 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
           <div className="w-12 h-12 bg-teal-500/10 border border-teal-500/20 rounded-xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">🤖</div>
           <div>
             <div className="text-white font-semibold">Calificador IA</div>
-            <div className="text-xs text-zinc-500 mt-0.5">Analiza nuevas empresas con IA + búsqueda web</div>
+            <div className="text-xs text-gray-300 mt-0.5">Analiza nuevas empresas con IA + búsqueda web</div>
           </div>
         </button>
         <button onClick={()=>setVista("crm")} className="flex items-center gap-4 bg-zinc-900 border border-zinc-800 hover:border-zinc-600 rounded-2xl p-5 text-left transition-all group">
           <div className="w-12 h-12 bg-zinc-700/30 border border-zinc-700 rounded-xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">📋</div>
           <div>
             <div className="text-white font-semibold">Base de datos CRM</div>
-            <div className="text-xs text-zinc-500 mt-0.5">Gestiona y filtra tu pipeline completo</div>
+            <div className="text-xs text-gray-300 mt-0.5">Gestiona y filtra tu pipeline completo</div>
           </div>
         </button>
       </div>
@@ -1767,11 +1767,11 @@ ${mensaje.cuerpo}`
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">✨ Generador de mensaje IA</span>
           {empresa.analisis?.cargo_objetivo && (
-            <span className="text-xs text-gray-600">→ {empresa.analisis.cargo_objetivo}</span>
+            <span className="text-xs text-gray-300">→ {empresa.analisis.cargo_objetivo}</span>
           )}
         </div>
         <button onClick={()=>setAbierto(!abierto)}
-          className="text-xs text-zinc-500 hover:text-teal-400 transition-colors">
+          className="text-xs text-gray-300 hover:text-teal-400 transition-colors">
           {abierto ? "Ocultar ▲" : "Generar ▼"}
         </button>
       </div>
@@ -1781,7 +1781,7 @@ ${mensaje.cuerpo}`
           {/* Canal + Objetivo */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-zinc-600 block mb-1">Canal</label>
+              <label className="text-xs text-gray-300 block mb-1">Canal</label>
               <div className="flex rounded-xl overflow-hidden border border-white/8">
                 {CANALES.map(c => (
                   <button key={c.key} onClick={()=>setCanal(c.key)}
@@ -1792,7 +1792,7 @@ ${mensaje.cuerpo}`
               </div>
             </div>
             <div>
-              <label className="text-xs text-zinc-600 block mb-1">
+              <label className="text-xs text-gray-300 block mb-1">
                 Objetivo <span className="text-teal-500/60">{override ? "" : "· auto"}</span>
               </label>
               <select value={objetivo} onChange={e=>setOverride(e.target.value === objetivoAuto ? null : e.target.value)}
@@ -1807,7 +1807,7 @@ ${mensaje.cuerpo}`
           </div>
 
           {/* Contexto que se va a usar */}
-          <div className="bg-zinc-800/40 rounded-xl px-3 py-2 text-xs text-zinc-500 space-y-0.5">
+          <div className="bg-zinc-800/40 rounded-xl px-3 py-2 text-xs text-gray-300 space-y-0.5">
             {usdMxn && <div>💱 USD/MXN: <span className="text-teal-400 font-medium">{usdMxn}</span></div>}
             {empresa.etapa && <div>📍 Etapa: <span className="text-gray-300">{empresa.etapa}</span></div>}
             {interacciones.filter(i=>!i.es_recordatorio).length > 0 && (
@@ -1827,12 +1827,12 @@ ${mensaje.cuerpo}`
             <div className="bg-zinc-800/50 border border-zinc-700/40 rounded-xl overflow-hidden">
               {canal === "email" && mensaje.asunto && (
                 <div className="px-4 py-3 border-b border-zinc-700/40">
-                  <div className="text-xs text-zinc-500 mb-0.5">Asunto</div>
+                  <div className="text-xs text-gray-300 mb-0.5">Asunto</div>
                   <div className="text-sm font-semibold text-white">{mensaje.asunto}</div>
                 </div>
               )}
               <div className="px-4 py-3">
-                <div className="text-xs text-zinc-500 mb-1.5">{canal === "whatsapp" ? "Mensaje" : "Cuerpo"}</div>
+                <div className="text-xs text-gray-300 mb-1.5">{canal === "whatsapp" ? "Mensaje" : "Cuerpo"}</div>
                 <pre className="text-sm text-zinc-300 whitespace-pre-wrap font-sans leading-relaxed">{mensaje.cuerpo}</pre>
               </div>
               <div className="px-4 py-3 border-t border-zinc-700/40 flex gap-2">
@@ -1976,7 +1976,7 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
           {usdMxn && <span className="text-xs text-teal-400 font-medium">USD/MXN {usdMxn}</span>}
         </div>
         <button onClick={() => setAbierto(!abierto)}
-          className="text-xs text-zinc-500 hover:text-teal-400 transition-colors">
+          className="text-xs text-gray-300 hover:text-teal-400 transition-colors">
           {abierto ? "Ocultar ▲" : "Generar ▼"}
         </button>
       </div>
@@ -2004,11 +2004,11 @@ function GeneradorPropuesta({ empresa, interacciones = [], usdMxn = null }) {
           {propuesta && (
             <div className="bg-zinc-800/50 border border-teal-500/20 rounded-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-zinc-700/40 bg-teal-500/5">
-                <div className="text-xs text-zinc-500 mb-0.5">Asunto del correo</div>
+                <div className="text-xs text-gray-300 mb-0.5">Asunto del correo</div>
                 <div className="text-sm font-bold text-white">{propuesta.asunto}</div>
               </div>
               <div className="px-4 py-4">
-                <div className="text-xs text-zinc-500 mb-2">Cuerpo</div>
+                <div className="text-xs text-gray-300 mb-2">Cuerpo</div>
                 <pre className="text-sm text-zinc-300 whitespace-pre-wrap font-sans leading-relaxed">{propuesta.cuerpo}</pre>
               </div>
               <div className="px-4 py-3 border-t border-zinc-700/40 flex gap-2">
@@ -2067,7 +2067,7 @@ function VolumenEditable({ valor, empresaId, analisis, onGuardado }) {
   };
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs text-gray-500">Volumen estimado:</span>
+      <span className="text-xs text-gray-300">Volumen estimado:</span>
       {editando ? (
         <>
           <input autoFocus value={val} onChange={e=>setVal(e.target.value)}
@@ -2076,15 +2076,15 @@ function VolumenEditable({ valor, empresaId, analisis, onGuardado }) {
             onKeyDown={e=>{ if(e.key==="Enter") guardar(); if(e.key==="Escape") setEditando(false); }}
           />
           <button onClick={guardar} className="text-xs text-green-400 hover:text-green-300 font-bold">✓</button>
-          <button onClick={()=>setEditando(false)} className="text-xs text-zinc-500 hover:text-white">✕</button>
+          <button onClick={()=>setEditando(false)} className="text-xs text-gray-300 hover:text-white">✕</button>
         </>
       ) : (
         <>
           {valor
             ? <span className="text-xs font-semibold" style={{color:"#C9A337"}}>{valor}</span>
-            : <span className="text-xs text-zinc-600 italic">sin dato</span>
+            : <span className="text-xs text-gray-300 italic">sin dato</span>
           }
-          <button onClick={()=>{ setVal(valor||""); setEditando(true); }} className="text-xs text-zinc-600 hover:text-teal-400 ml-1">✏️</button>
+          <button onClick={()=>{ setVal(valor||""); setEditando(true); }} className="text-xs text-gray-300 hover:text-teal-400 ml-1">✏️</button>
         </>
       )}
     </div>
@@ -2127,7 +2127,7 @@ function SesionAnalisis() {
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
             <h2 className="text-sm font-semibold text-white">🔬 Sesión de análisis</h2>
-            <p className="text-xs text-zinc-500 mt-0.5">{sesiones.length} empresa{sesiones.length !== 1 ? "s" : ""} analizadas</p>
+            <p className="text-xs text-gray-300 mt-0.5">{sesiones.length} empresa{sesiones.length !== 1 ? "s" : ""} analizadas</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <input type="date" value={fecha} onChange={e => setFecha(e.target.value)}
@@ -2155,11 +2155,11 @@ function SesionAnalisis() {
             const oc = origenCfg[s.origen] || origenCfg.crm;
             return (
               <div key={i} className="flex items-center gap-3 px-5 py-3 hover:bg-teal-50/60 transition-colors">
-                <span className="text-xs text-zinc-600 w-16 shrink-0">{fmtHora(s.created_at)}</span>
+                <span className="text-xs text-gray-300 w-16 shrink-0">{fmtHora(s.created_at)}</span>
                 <span className="text-xs font-medium px-2 py-0.5 rounded-md shrink-0"
                   style={{background: oc.bg, color: oc.color}}>{oc.label}</span>
                 <span className="text-sm text-zinc-200 flex-1 truncate">{s.empresa_nombre}</span>
-                {s.perfil_fx && <span className="text-xs text-zinc-500 shrink-0 hidden sm:block">{s.perfil_fx}</span>}
+                {s.perfil_fx && <span className="text-xs text-gray-300 shrink-0 hidden sm:block">{s.perfil_fx}</span>}
                 {s.fx_nivel && <span className="text-xs font-medium shrink-0" style={{color: nivelColor[s.fx_nivel] || "#888"}}>{s.fx_nivel}</span>}
                 {s.score !== null && (
                   <span className="text-xs font-bold w-8 text-right shrink-0"
@@ -2516,7 +2516,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
             🤖 Analizar con IA ({empresas.filter(e=>sel.has(e.id)&&e.score===null).length} sin score)
           </button>
           <button onClick={()=>eliminar(sel)} className="text-sm text-red-400 hover:text-red-300">Eliminar</button>
-          <button onClick={()=>setSel(new Set())} className="text-sm text-zinc-500 ml-auto">Cancelar</button>
+          <button onClick={()=>setSel(new Set())} className="text-sm text-gray-300 ml-auto">Cancelar</button>
         </div>
       )}
 
@@ -2550,8 +2550,8 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                     <td className="px-4 py-3">
                       <div className={`font-medium text-sm ${e.score!==null?"text-teal-400 hover:text-teal-300 cursor-pointer":"text-white"}`}
                         onClick={()=>e.score!==null&&setModalInforme(e)}>{e.nombre}</div>
-                      <div className="text-xs text-gray-600">{e.telefono}</div>
-                      {e.notas&&<div className="text-xs text-zinc-700 italic truncate max-w-xs">{e.notas}</div>}
+                      <div className="text-xs text-gray-300">{e.telefono}</div>
+                      {e.notas&&<div className="text-xs text-gray-400 italic truncate max-w-xs">{e.notas}</div>}
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell text-zinc-500 text-sm">{e.contacto||"—"}</td>
                     <td className="px-4 py-3 hidden lg:table-cell text-zinc-600 text-xs">{e.sector}</td>
@@ -2563,7 +2563,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                           <ScorePill score={e.score}/>
                         </button>
                       ) : (
-                        <span className="text-xs text-zinc-700">—</span>
+                        <span className="text-xs text-gray-400">—</span>
                       )}
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell">
@@ -2571,15 +2571,15 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                     </td>
                     <td className="px-4 py-3"><LinkBtns nombre={e.nombre}/></td>
                     <td className="px-4 py-3 text-right flex gap-2 justify-end">
-                      {e.score!==null&&<button onClick={()=>setModalInforme(e)} className="text-xs text-zinc-600 hover:text-teal-400 opacity-0 group-hover:opacity-100 transition-all">📋 Informe</button>}
-                      <button onClick={()=>setModal(e)} className="text-xs text-zinc-600 hover:text-teal-400 opacity-0 group-hover:opacity-100 transition-all">Editar</button>
+                      {e.score!==null&&<button onClick={()=>setModalInforme(e)} className="text-xs text-gray-300 hover:text-teal-400 opacity-0 group-hover:opacity-100 transition-all">📋 Informe</button>}
+                      <button onClick={()=>setModal(e)} className="text-xs text-gray-300 hover:text-teal-400 opacity-0 group-hover:opacity-100 transition-all">Editar</button>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="px-4 py-3 border-t border-zinc-800 text-xs text-zinc-700">{filtradas.length} de {empresas.length} empresas</div>
+          <div className="px-4 py-3 border-t border-zinc-800 text-xs text-gray-400">{filtradas.length} de {empresas.length} empresas</div>
         </div>
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -2590,13 +2590,13 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
               <div key={col} className="rounded-2xl border border-white/5 overflow-hidden" style={{background:"#1e2433"}}>
                 <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
                   <span className="text-xs font-semibold" style={{color:cfg.text}}>{cfg.emoji} {cfg.label}</span>
-                  <span className="text-xs text-zinc-700 bg-zinc-800 px-1.5 py-0.5 rounded">{items.length}</span>
+                  <span className="text-xs text-gray-400 bg-zinc-800 px-1.5 py-0.5 rounded">{items.length}</span>
                 </div>
                 <div className="p-3 space-y-2 min-h-24 max-h-[55vh] overflow-y-auto">
                   {items.map(e=>(
                     <div key={e.id} onClick={()=>setModal(e)} className="border border-white/5 rounded-xl p-3 cursor-pointer transition-all group hover:border-white/10" style={{background:"#1e2433"}}>
                       <div className="text-xs font-semibold text-white leading-snug">{e.nombre}</div>
-                      {e.contacto&&<div className="text-xs text-zinc-600 mt-0.5">{e.contacto}</div>}
+                      {e.contacto&&<div className="text-xs text-gray-300 mt-0.5">{e.contacto}</div>}
                       <div className="flex items-center gap-2 mt-2">
                         {e.score!==null&&<ScorePill score={e.score}/>}
                         {e.veritrade&&<span className="text-xs text-emerald-600">✅</span>}
@@ -2669,7 +2669,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
 
             {/* Footer */}
             <div className="px-6 py-4 border-t border-zinc-800 flex items-center justify-between gap-3">
-              <div className="text-xs text-gray-500">{csvPreview.seleccion.size} empresas serán importadas</div>
+              <div className="text-xs text-gray-300">{csvPreview.seleccion.size} empresas serán importadas</div>
               <div className="flex gap-2">
                 <button onClick={()=>setCsvPreview(null)} className="px-4 py-2 text-sm text-zinc-400 hover:text-white transition-colors">Cancelar</button>
                 <button onClick={confirmarImportCSV} disabled={!csvPreview.seleccion.size}
@@ -2713,7 +2713,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                       <div key={e.id} className="flex items-center gap-3 px-4 py-3">
                         <div className="flex-1 min-w-0">
                           <div className="text-sm text-white font-medium truncate">{e.nombre}</div>
-                          <div className="text-xs text-zinc-500 mt-0.5">
+                          <div className="text-xs text-gray-300 mt-0.5">
                             {e.sector} · {e.estatus}
                             {e.score !== null && ` · Score: ${e.score}`}
                             {e.estado && ` · ${e.estado}`}
@@ -2735,7 +2735,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
               ))}
             </div>
             <div className="px-6 py-3 border-t border-zinc-800 flex justify-between items-center">
-              <span className="text-xs text-gray-600">Revisa cada grupo y elimina el registro menos completo</span>
+              <span className="text-xs text-gray-300">Revisa cada grupo y elimina el registro menos completo</span>
               <button onClick={()=>setModalDuplicados(false)} className="px-4 py-2 text-sm bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl transition-all">Cerrar</button>
             </div>
           </div>
@@ -2747,7 +2747,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
           <div className="bg-zinc-900 border border-zinc-700/60 rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto shadow-2xl shadow-black/60" onClick={e=>e.stopPropagation()}>
             <div className="px-6 py-4 border-b border-zinc-800 flex items-start justify-between sticky top-0 bg-zinc-900 z-10">
               <div>
-                <div className="text-xs text-zinc-600 uppercase tracking-wider">Análisis IA guardado</div>
+                <div className="text-xs text-gray-300 uppercase tracking-wider">Análisis IA guardado</div>
                 <h2 className="text-white font-bold text-lg mt-0.5">{modalInforme.nombre}</h2>
               </div>
               <button onClick={()=>setModalInforme(null)} className="text-zinc-600 hover:text-white text-xl mt-1">×</button>
@@ -2758,7 +2758,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 <ScorePill score={modalInforme.score}/>
                 <EstatusBadge estatus={modalInforme.estatus}/>
                 <ClasificacionBadge empresa={modalInforme} showDesc={true}/>
-                <span className="text-xs text-gray-500">{modalInforme.sector}</span>
+                <span className="text-xs text-gray-300">{modalInforme.sector}</span>
                 {modalInforme.analisis?.recomendacion && (
                   <span className="text-xs text-teal-400 font-medium">🎯 {modalInforme.analisis.recomendacion}</span>
                 )}
@@ -2767,7 +2767,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
               {/* Resumen */}
               {modalInforme.notas && (
                 <div className="bg-zinc-800/60 rounded-xl p-4">
-                  <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2">Resumen ejecutivo</div>
+                  <div className="text-xs text-gray-300 uppercase tracking-wider mb-2">Resumen ejecutivo</div>
                   <p className="text-sm text-zinc-300 leading-relaxed">{modalInforme.notas}</p>
                 </div>
               )}
@@ -2775,7 +2775,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
               {/* Señales */}
               {modalInforme.analisis?.señales && (
                 <div>
-                  <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2">Señales de calificación</div>
+                  <div className="text-xs text-gray-300 uppercase tracking-wider mb-2">Señales de calificación</div>
                   <div className="grid grid-cols-2 gap-2">
                     {[
                       ["Operaciones internacionales", modalInforme.analisis.señales.operaciones_internacionales, 35],
@@ -2815,14 +2815,14 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 const prob = fx.fx_probabilidad ?? 0;
                 return (
                   <div>
-                    <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2">🌍 Perfil FX</div>
+                    <div className="text-xs text-gray-300 uppercase tracking-wider mb-2">🌍 Perfil FX</div>
                     <div className="bg-zinc-800/40 rounded-xl p-4 space-y-3">
                       <div className="flex items-center gap-3 flex-wrap">
                         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold"
                           style={{background: pc.bg, borderColor: pc.border, color: pc.color}}>
                           {pc.emoji} {pc.label}
                         </span>
-                        <span className="text-xs text-gray-500">{pc.desc}</span>
+                        <span className="text-xs text-gray-300">{pc.desc}</span>
                         <span className="ml-auto inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-bold"
                           style={{background: nc.color+"18", color: nc.color}}>
                           Volumen {nc.label}
@@ -2907,17 +2907,17 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
           {/* Estrategia de contacto */}
               {(modalInforme.analisis?.cargo_objetivo || modalInforme.analisis?.opener) && (
                 <div>
-                  <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2">🎯 Estrategia de contacto</div>
+                  <div className="text-xs text-gray-300 uppercase tracking-wider mb-2">🎯 Estrategia de contacto</div>
                   <div className="grid grid-cols-2 gap-3">
                     {modalInforme.analisis?.cargo_objetivo && (
                       <div className="bg-zinc-800/60 rounded-xl p-3">
-                        <div className="text-xs text-zinc-500 mb-1">Cargo objetivo</div>
+                        <div className="text-xs text-gray-300 mb-1">Cargo objetivo</div>
                         <div className="text-sm text-white font-bold">{modalInforme.analisis.cargo_objetivo}</div>
                       </div>
                     )}
                     {modalInforme.analisis?.opener && (
                       <div className="bg-zinc-800/60 rounded-xl p-3">
-                        <div className="text-xs text-zinc-500 mb-1">Apertura sugerida</div>
+                        <div className="text-xs text-gray-300 mb-1">Apertura sugerida</div>
                         <div className="text-xs text-zinc-300 italic leading-relaxed">"{modalInforme.analisis.opener}"</div>
                       </div>
                     )}
@@ -2930,13 +2930,13 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 <div className="grid grid-cols-2 gap-3">
                   {modalInforme.telefono && (
                     <div className="bg-zinc-800/60 rounded-xl p-3">
-                      <div className="text-xs text-zinc-500 mb-1">Teléfono</div>
+                      <div className="text-xs text-gray-300 mb-1">Teléfono</div>
                       <div className="text-sm text-white">{modalInforme.telefono}</div>
                     </div>
                   )}
                   {modalInforme.correo && (
                     <div className="bg-zinc-800/60 rounded-xl p-3">
-                      <div className="text-xs text-zinc-500 mb-1">Correo</div>
+                      <div className="text-xs text-gray-300 mb-1">Correo</div>
                       <div className="text-sm text-white">{modalInforme.correo}</div>
                     </div>
                   )}
@@ -2989,7 +2989,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
                   <div className="h-full bg-teal-500 rounded-full transition-all duration-500" style={{width:`${(lote.actual/lote.total)*100}%`}}/>
                 </div>
-                {lote.nombreActual && <div className="text-xs text-zinc-600 mt-1.5 truncate">⟳ {lote.nombreActual}</div>}
+                {lote.nombreActual && <div className="text-xs text-gray-300 mt-1.5 truncate">⟳ {lote.nombreActual}</div>}
               </div>
             )}
 
@@ -2999,7 +2999,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-white">✅ Lote completado</span>
-                    <span className="text-xs text-gray-500">{lote.completados} calificadas · ~${(lote.completados*0.02).toFixed(2)} USD</span>
+                    <span className="text-xs text-gray-300">{lote.completados} calificadas · ~${(lote.completados*0.02).toFixed(2)} USD</span>
                     {lote.errores > 0 && <span className="text-red-400 text-xs">❌ {lote.errores}</span>}
                   </div>
                   <div className="flex items-center gap-2">
@@ -3014,7 +3014,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 </div>
                 {lote.resultados?.length > 0 && (
                   <div className="space-y-1 max-h-36 overflow-y-auto border-t border-zinc-800 pt-2">
-                    <div className="text-xs text-zinc-600 uppercase tracking-wider mb-1">Toca el nombre para ver informe:</div>
+                    <div className="text-xs text-gray-300 uppercase tracking-wider mb-1">Toca el nombre para ver informe:</div>
                     {lote.resultados.map((r,i) => {
                       const cfg = ESTATUS_CFG[r.estatus] || ESTATUS_CFG.frio;
                       const emp = empresas.find(e => e.nombre === r.nombre);
@@ -3042,7 +3042,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                   🤖 Analizar con IA ({empresas.filter(e=>sel.has(e.id)&&e.score===null).length} sin score)
                 </button>
                 <button onClick={()=>eliminar(sel)} className="text-sm text-red-400 hover:text-red-300 transition-colors">Eliminar</button>
-                <button onClick={()=>setSel(new Set())} className="text-sm text-zinc-500 hover:text-zinc-400 ml-auto transition-colors">Cancelar</button>
+                <button onClick={()=>setSel(new Set())} className="text-sm text-gray-300 hover:text-zinc-400 ml-auto transition-colors">Cancelar</button>
               </div>
             )}
 
@@ -3140,7 +3140,7 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
             {loading&&modoIA==="completo"?"Analizando...":"🔬 Completo"}
           </button>
         </div>
-        <p className="text-xs text-zinc-700 mt-2">💡 Usa la razón social oficial para mejores resultados</p>
+        <p className="text-xs text-gray-400 mt-2">💡 Usa la razón social oficial para mejores resultados</p>
       </div>
 
       {loading && (
@@ -3165,7 +3165,7 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
           <div className="rounded-2xl border border-white/5 overflow-hidden" style={{background:"#1e2433"}} style={{animation:"fadeUp 0.4s ease"}}>
             <div className="px-6 py-5 border-b border-zinc-800 flex items-center justify-between">
               <div>
-                <div className="text-xs text-zinc-600 uppercase tracking-widest mb-0.5">Resultado</div>
+                <div className="text-xs text-gray-300 uppercase tracking-widest mb-0.5">Resultado</div>
                 <h3 className="text-white font-bold text-lg">{resultado.empresa}</h3>
                 <div className="flex gap-2 mt-1.5">
                   {resultado.sectores?.map(s=><span key={s} className="px-2 py-0.5 text-xs border border-white/10 text-zinc-400 rounded-lg" style={{background:"#1e2433"}}>{s}</span>)}
@@ -3201,7 +3201,7 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
         <div className="rounded-2xl border border-white/5 overflow-hidden" style={{background:"#1e2433"}}>
           <div className="px-5 py-3 border-b border-zinc-800 flex items-center justify-between">
             <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Historial de análisis</span>
-            <button onClick={()=>setHistorial([])} className="text-xs text-zinc-700 hover:text-gray-500">Limpiar</button>
+            <button onClick={()=>setHistorial([])} className="text-xs text-gray-400 hover:text-gray-500">Limpiar</button>
           </div>
           <div className="divide-y divide-zinc-800/50">
             {historial.map((item,i)=>{
@@ -3213,7 +3213,7 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
                     style={{borderColor:l.color+"50",color:l.color,background:l.color+"15"}}>{item.score}</div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm text-white font-medium truncate">{item.empresa}</div>
-                    <div className="text-xs text-zinc-600 truncate">{item.recomendacion}</div>
+                    <div className="text-xs text-gray-300 truncate">{item.recomendacion}</div>
                   </div>
                   <span className="text-base">{l.emoji}</span>
                 </button>
@@ -3556,7 +3556,7 @@ Responde SOLO con JSON válido sin explicaciones:
             <div className="text-blue-300 font-bold text-sm">Semana de actualización IMMEX</div>
             <div className="text-blue-400/70 text-xs mt-0.5">La SE actualiza el directorio esta semana. <a href="https://www.snice.gob.mx/cs/avi/snice/transparencia.programasfomento.html" target="_blank" rel="noreferrer" className="underline hover:text-blue-300">Descárgalo aquí</a> e impórtalo para mantener tu base al día.</div>
           </div>
-          {immexMeta && <div className="text-xs text-zinc-500 text-right">Actual:<br/>{immexMeta.fecha}</div>}
+          {immexMeta && <div className="text-xs text-gray-300 text-right">Actual:<br/>{immexMeta.fecha}</div>}
         </div>
       )}
 
@@ -3564,20 +3564,20 @@ Responde SOLO con JSON válido sin explicaciones:
       {immexMeta ? (
         <div className="rounded-2xl border border-white/5 p-4 flex items-center gap-4 flex-wrap" style={{background:"#1e2433"}}>
           <div className="flex-1">
-            <div className="text-xs text-gray-500">Directorio cargado</div>
+            <div className="text-xs text-gray-300">Directorio cargado</div>
             <div className="text-white font-bold text-sm">{immexMeta.archivo}</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-black text-teal-400">{immexData.length.toLocaleString()}</div>
-            <div className="text-xs text-gray-500">empresas</div>
+            <div className="text-xs text-gray-300">empresas</div>
           </div>
           <div className="text-center">
             <div className="text-lg font-bold text-white">{immexMeta.fecha}</div>
-            <div className="text-xs text-gray-500">importado</div>
+            <div className="text-xs text-gray-300">importado</div>
           </div>
           <button className="text-center group" onClick={() => duplicados.length && setModalDuplicados(true)}>
             <div className={`text-lg font-bold ${duplicados.length ? "text-green-400 group-hover:text-green-300 underline decoration-dotted cursor-pointer" : "text-green-400"}`}>{duplicados.length}</div>
-            <div className="text-xs text-gray-500">{duplicados.length ? "ya en CRM — ver ▾" : "ya en tu CRM"}</div>
+            <div className="text-xs text-gray-300">{duplicados.length ? "ya en CRM — ver ▾" : "ya en tu CRM"}</div>
           </button>
         </div>
 
@@ -3640,7 +3640,7 @@ Responde SOLO con JSON válido sin explicaciones:
                         <div className="w-7 h-7 rounded-lg bg-teal-500/20 flex items-center justify-center text-teal-400 font-bold text-xs flex-shrink-0">{i + 1}</div>
                         <div className="flex-1 min-w-0">
                           <div className="text-white text-sm font-medium truncate">{s.nombre}</div>
-                          <div className="text-xs text-gray-500">{s.sector}{s.estado && ` · ${s.estado}`}</div>
+                          <div className="text-xs text-gray-300">{s.sector}{s.estado && ` · ${s.estado}`}</div>
                           <div className="text-xs text-teal-400/80 mt-1 italic">{s.razon}</div>
                         </div>
                         <div className="flex flex-col gap-1">
@@ -3693,12 +3693,12 @@ Responde SOLO con JSON válido sin explicaciones:
                 {estadosUnicos.map(s=><option key={s} value={s}>{s}</option>)}
               </select>
             )}
-            <span className="text-xs text-zinc-600 self-center">{filtradas.length} resultados</span>
+            <span className="text-xs text-gray-300 self-center">{filtradas.length} resultados</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-zinc-800 text-xs text-zinc-500 uppercase tracking-wider">
+                <tr className="border-b border-zinc-800 text-xs text-gray-300 uppercase tracking-wider">
                   <th className="px-4 py-3 text-left w-8">
                     <input type="checkbox" className="accent-teal-500"
                       checked={selImmex.size === filtradas.filter(e=>!enCRM.has(e.nombre?.toLowerCase().trim())).length && filtradas.filter(e=>!enCRM.has(e.nombre?.toLowerCase().trim())).length > 0}
@@ -3733,7 +3733,7 @@ Responde SOLO con JSON válido sin explicaciones:
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-medium text-white text-sm">{e.nombre}</div>
-                        {e.tipo && <div className="text-xs text-gray-600">{e.tipo}</div>}
+                        {e.tipo && <div className="text-xs text-gray-300">{e.tipo}</div>}
                       </td>
                       <td className="px-4 py-3 hidden md:table-cell text-zinc-500 text-xs font-mono">{e.rfc||"—"}</td>
                       <td className="px-4 py-3 hidden lg:table-cell text-zinc-500 text-xs">{e.sector||"—"}</td>
@@ -3741,7 +3741,7 @@ Responde SOLO con JSON válido sin explicaciones:
                       <td className="px-4 py-3">
                         {yaEnCRM
                           ? <span className="text-xs text-green-400 font-medium">✅ En CRM</span>
-                          : <span className="text-xs text-zinc-700">—</span>}
+                          : <span className="text-xs text-gray-400">—</span>}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-3">
@@ -3755,7 +3755,7 @@ Responde SOLO con JSON válido sin explicaciones:
                                     <span className="text-xs px-1.5 py-0.5 rounded" style={{background:"rgba(34,211,238,0.15)",color:"#F59E0B"}}>⚡ Rápido</span>
                                   )}
                                   <button onClick={()=>setInformeImmex({empresa:e, analisis:e._analisis})} className="text-xs text-teal-400 hover:text-teal-300 font-medium transition-colors">Ver →</button>
-                                  <button onClick={()=>analizarIndividualImmex({...e,_analisis:null})} title="Análisis completo" className="text-xs text-zinc-600 hover:text-purple-400 transition-colors">🔬</button>
+                                  <button onClick={()=>analizarIndividualImmex({...e,_analisis:null})} title="Análisis completo" className="text-xs text-gray-300 hover:text-purple-400 transition-colors">🔬</button>
                                 </div>
                               : <div className="flex items-center gap-2">
                                   <button onClick={()=>analizarIndividualImmexRapido(e)}
@@ -3781,7 +3781,7 @@ Responde SOLO con JSON válido sin explicaciones:
             </table>
           </div>
           {filtradas.length === 150 && (
-            <div className="px-4 py-3 border-t border-zinc-800 text-xs text-zinc-600 text-center">
+            <div className="px-4 py-3 border-t border-zinc-800 text-xs text-gray-300 text-center">
               Mostrando primeros 150 resultados — refina tu búsqueda para ver más
             </div>
           )}
@@ -3809,7 +3809,7 @@ Responde SOLO con JSON válido sin explicaciones:
                     }
                   </div>
                   <h2 className="text-white font-bold text-lg leading-tight truncate">{empresa.nombre}</h2>
-                  <div className="text-xs text-zinc-600 mt-0.5">{empresa.sector} · {empresa.estado}</div>
+                  <div className="text-xs text-gray-300 mt-0.5">{empresa.sector} · {empresa.estado}</div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {!yaEnCRM
@@ -3839,7 +3839,7 @@ Responde SOLO con JSON válido sin explicaciones:
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center">
                       <span className="text-2xl font-black text-gray-300">{r.score}</span>
-                      <span className="text-xs text-gray-600">score</span>
+                      <span className="text-xs text-gray-300">score</span>
                     </div>
                   </div>
                   <div className="flex-1">
@@ -3881,14 +3881,14 @@ Responde SOLO con JSON válido sin explicaciones:
                   const prob = r.fx_probabilidad ?? 0;
                   return (
                     <div className="px-6 py-4 border-b border-white/5">
-                      <div className="text-xs text-zinc-600 uppercase tracking-wider mb-3">🌍 Perfil FX</div>
+                      <div className="text-xs text-gray-300 uppercase tracking-wider mb-3">🌍 Perfil FX</div>
                       <div className="bg-zinc-800/40 rounded-xl p-4 space-y-3">
                         <div className="flex items-center gap-3 flex-wrap">
                           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold"
                             style={{background:pc.bg, borderColor:pc.border, color:pc.color}}>
                             {pc.emoji} {pc.label}
                           </span>
-                          <span className="text-xs text-gray-500">{pc.desc}</span>
+                          <span className="text-xs text-gray-300">{pc.desc}</span>
                           <span className="ml-auto inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-bold"
                             style={{background:nc.color+"18", color:nc.color}}>
                             Volumen {nc.label}
@@ -3896,7 +3896,7 @@ Responde SOLO con JSON válido sin explicaciones:
                         </div>
                         {r.fx_volumen_estimado && (
                           <div className="flex items-center gap-2">
-                            <span className="text-xs text-gray-500">Volumen estimado:</span>
+                            <span className="text-xs text-gray-300">Volumen estimado:</span>
                             <span className="text-xs text-white font-semibold">{r.fx_volumen_estimado}</span>
                           </div>
                         )}
@@ -3934,7 +3934,7 @@ Responde SOLO con JSON válido sin explicaciones:
                 {/* Indicios */}
                 <div className="px-6 py-4 border-b border-zinc-800 grid sm:grid-cols-2 gap-4">
                   <div>
-                    <div className="text-xs text-zinc-600 uppercase tracking-wider mb-2">✅ Positivos</div>
+                    <div className="text-xs text-gray-300 uppercase tracking-wider mb-2">✅ Positivos</div>
                     <div className="flex flex-wrap gap-1.5">
                       {r.indicios_positivos?.map((t,i)=>(
                         <span key={i} className="px-2 py-1 rounded-lg text-xs border" style={{background:"rgba(34,197,94,0.1)",borderColor:"rgba(34,197,94,0.3)",color:"#4ade80"}}>{t}</span>
@@ -3942,7 +3942,7 @@ Responde SOLO con JSON válido sin explicaciones:
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-zinc-600 uppercase tracking-wider mb-2">⚠️ Negativos</div>
+                    <div className="text-xs text-gray-300 uppercase tracking-wider mb-2">⚠️ Negativos</div>
                     <div className="flex flex-wrap gap-1.5">
                       {r.indicios_negativos?.map((t,i)=>(
                         <span key={i} className="px-2 py-1 rounded-lg text-xs border" style={{background:"rgba(239,68,68,0.1)",borderColor:"rgba(239,68,68,0.3)",color:"#f87171"}}>{t}</span>
@@ -3952,14 +3952,14 @@ Responde SOLO con JSON válido sin explicaciones:
                 </div>
                 {/* Estrategia */}
                 <div className="px-6 py-4 border-b border-white/5">
-                  <div className="text-xs text-zinc-600 uppercase tracking-wider mb-3">🎯 Estrategia de contacto</div>
+                  <div className="text-xs text-gray-300 uppercase tracking-wider mb-3">🎯 Estrategia de contacto</div>
                   <div className="grid sm:grid-cols-2 gap-3">
                     <div className="bg-zinc-800 rounded-xl px-4 py-3">
-                      <div className="text-xs text-zinc-600 mb-1">Cargo objetivo</div>
+                      <div className="text-xs text-gray-300 mb-1">Cargo objetivo</div>
                       <div className="text-white font-semibold text-sm">{r.cargo_objetivo||"Director de Finanzas"}</div>
                     </div>
                     <div className="bg-zinc-800 rounded-xl px-4 py-3">
-                      <div className="text-xs text-zinc-600 mb-1">Apertura sugerida</div>
+                      <div className="text-xs text-gray-300 mb-1">Apertura sugerida</div>
                       <div className="text-zinc-300 text-sm italic">"{r.opener}"</div>
                     </div>
                   </div>
@@ -3967,10 +3967,10 @@ Responde SOLO con JSON válido sin explicaciones:
                 {/* Notas locales editables */}
                 <div className="px-6 py-4 border-b border-white/5">
                   <div className="flex items-center justify-between mb-2">
-                    <div className="text-xs text-zinc-600 uppercase tracking-wider">📝 Notas internas (solo IMMEX)</div>
+                    <div className="text-xs text-gray-300 uppercase tracking-wider">📝 Notas internas (solo IMMEX)</div>
                     {editImmex?.nombre !== empresa.nombre && (
                       <button onClick={()=>setEditImmex({nombre:empresa.nombre, notas:empresa._notasImmex||""})}
-                        className="text-xs text-zinc-500 hover:text-teal-400 transition-colors">✎ Editar</button>
+                        className="text-xs text-gray-300 hover:text-teal-400 transition-colors">✎ Editar</button>
                     )}
                   </div>
                   {editImmex?.nombre === empresa.nombre
@@ -3984,7 +3984,7 @@ Responde SOLO con JSON válido sin explicaciones:
                             className="px-4 py-1.5 text-xs bg-zinc-700 hover:bg-zinc-600 text-white rounded-xl">Guardar notas</button>
                         </div>
                       </div>
-                    : <div className="text-sm text-zinc-500 italic">{empresa._notasImmex||"Sin notas. Haz clic en Editar para agregar."}</div>
+                    : <div className="text-sm text-gray-300 italic">{empresa._notasImmex||"Sin notas. Haz clic en Editar para agregar."}</div>
                   }
                 </div>
                 {/* Footer */}
@@ -4032,7 +4032,7 @@ Responde SOLO con JSON válido sin explicaciones:
                   <div key={i} className="px-5 py-3 flex items-center gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="text-white text-sm font-medium truncate">{d.nombre}</div>
-                      <div className="text-xs text-gray-600">{d.sector} · {d.estado}</div>
+                      <div className="text-xs text-gray-300">{d.sector} · {d.estado}</div>
                     </div>
                     {enCRMCompleta && (
                       <div className="flex items-center gap-2 shrink-0">
@@ -4079,7 +4079,7 @@ Responde SOLO con JSON válido sin explicaciones:
                 <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
                   <div className="h-full bg-teal-500 rounded-full transition-all duration-500" style={{width:`${(loteImmex.actual/loteImmex.total)*100}%`}}/>
                 </div>
-                {loteImmex.nombreActual && <div className="text-xs text-zinc-600 mt-1.5 truncate">⟳ {loteImmex.nombreActual}</div>}
+                {loteImmex.nombreActual && <div className="text-xs text-gray-300 mt-1.5 truncate">⟳ {loteImmex.nombreActual}</div>}
               </div>
             )}
 
@@ -4089,14 +4089,14 @@ Responde SOLO con JSON válido sin explicaciones:
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-white">✅ Lote IMMEX completado</span>
-                    <span className="text-xs text-gray-500">{loteImmex.completados} agregadas al CRM</span>
+                    <span className="text-xs text-gray-300">{loteImmex.completados} agregadas al CRM</span>
                     {loteImmex.errores > 0 && <span className="text-red-400 text-xs">❌ {loteImmex.errores}</span>}
                   </div>
                   <button onClick={()=>setLoteImmex(null)} className="px-3 py-1 text-xs bg-zinc-800 text-zinc-400 rounded-lg hover:bg-zinc-700">Cerrar</button>
                 </div>
                 {loteImmex.resultados?.length > 0 && (
                   <div className="space-y-1 max-h-40 overflow-y-auto border-t border-zinc-800 pt-2 mt-1">
-                    <div className="text-xs text-zinc-600 uppercase tracking-wider mb-1">Empresas analizadas — toca el nombre para ver informe:</div>
+                    <div className="text-xs text-gray-300 uppercase tracking-wider mb-1">Empresas analizadas — toca el nombre para ver informe:</div>
                     {loteImmex.resultados.map((r,i) => {
                       const cfg = ESTATUS_CFG[r.estatus] || ESTATUS_CFG.frio;
                       const empCompleta = immexData.find(e => e.nombre === r.nombre);
@@ -4126,7 +4126,7 @@ Responde SOLO con JSON válido sin explicaciones:
                   className="text-sm font-bold text-teal-400 hover:text-teal-300 flex items-center gap-1.5 transition-colors">
                   🤖 Analizar con IA → guardar en CRM
                 </button>
-                <button onClick={()=>setSelImmex(new Set())} className="text-sm text-zinc-500 hover:text-zinc-400 ml-auto">Cancelar</button>
+                <button onClick={()=>setSelImmex(new Set())} className="text-sm text-gray-300 hover:text-zinc-400 ml-auto">Cancelar</button>
               </div>
             )}
 
@@ -4200,24 +4200,24 @@ function ModalEventoEditable({ evento, onClose, onUpdate, onDelete }) {
   return (
     <div className="px-5 py-4 space-y-3">
       <div>
-        <div className="text-xs text-zinc-600 mb-0.5">Empresa</div>
+        <div className="text-xs text-gray-300 mb-0.5">Empresa</div>
         <div className="text-white font-bold">{evento.empresaNombre}</div>
       </div>
       {/* Nota */}
       <div>
-        <div className="text-xs text-zinc-600 mb-1">Nota</div>
+        <div className="text-xs text-gray-300 mb-1">Nota</div>
         <textarea value={nota} onChange={e=>setNota(e.target.value)} rows={3}
           className="w-full border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500 resize-none" style={{background:"#1e2433"}}/>
       </div>
       {/* Fecha y hora */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <div className="text-xs text-zinc-600 mb-1">Fecha</div>
+          <div className="text-xs text-gray-300 mb-1">Fecha</div>
           <input type="date" value={fecha} onChange={e=>setFecha(e.target.value)}
             className="w-full border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500" style={{background:"#1e2433"}}/>
         </div>
         <div>
-          <div className="text-xs text-zinc-600 mb-1">Hora</div>
+          <div className="text-xs text-gray-300 mb-1">Hora</div>
           <input type="time" value={hora} onChange={e=>setHora(e.target.value)}
             className="w-full border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500" style={{background:"#1e2433"}}/>
         </div>
@@ -4434,7 +4434,7 @@ function CalendarioView({ empresas }) {
               const esHoy = d.toDateString() === hoy.toDateString();
               return (
                 <div key={i} className="text-center py-2">
-                  <div className="text-xs text-zinc-500 uppercase tracking-wider">{DIAS[i]}</div>
+                  <div className="text-xs text-gray-300 uppercase tracking-wider">{DIAS[i]}</div>
                   <div className={`w-8 h-8 mx-auto flex items-center justify-center rounded-full text-sm font-bold mt-0.5 ${esHoy ? "bg-teal-500 text-black" : "text-gray-300"}`}>
                     {d.getDate()}
                   </div>
@@ -4446,7 +4446,7 @@ function CalendarioView({ empresas }) {
           <div className="border border-zinc-800/40 rounded-xl overflow-hidden">
             {horas.map(hora => (
               <div key={hora} className="grid gap-px bg-zinc-800/30" style={{ gridTemplateColumns: "56px repeat(7, 1fr)" }}>
-                <div className="bg-zinc-900 text-xs text-zinc-600 px-2 py-2 text-right leading-none">{hora}:00</div>
+                <div className="bg-zinc-900 text-xs text-gray-300 px-2 py-2 text-right leading-none">{hora}:00</div>
                 {dias.map((dia, di) => {
                   const eventosHora = interacciones.filter(i => {
                     const f = new Date(i.fecha_programada);
@@ -4512,7 +4512,7 @@ function CalendarioView({ empresas }) {
           <div className="flex items-center gap-3 mt-1 flex-wrap">
             {vencidos > 0 && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(226,75,74,0.15)",color:"#f87171"}}>⚠️ {vencidos} vencido{vencidos>1?"s":""}</span>}
             {pendientes > 0 && <span className="text-xs px-2 py-0.5 rounded-full" style={{background:"rgba(8,145,178,0.15)",color:"#22d3ee"}}>⏰ {pendientes} próximo{pendientes>1?"s":""}</span>}
-            <span className="text-xs text-gray-600">{totalEventos} recordatorios totales</span>
+            <span className="text-xs text-gray-300">{totalEventos} recordatorios totales</span>
           </div>
         </div>
         {/* Switcher vista */}
@@ -4565,7 +4565,7 @@ function CalendarioView({ empresas }) {
             <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
               <div>
                 <div className="text-white font-bold">{modalDia.dia.toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"})}</div>
-                <div className="text-xs text-zinc-500 mt-0.5">{modalDia.eventos.length} recordatorios</div>
+                <div className="text-xs text-gray-300 mt-0.5">{modalDia.eventos.length} recordatorios</div>
               </div>
               <div className="flex items-center gap-2">
                 <button onClick={()=>{setModalDia(null); abrirNuevo(modalDia.dia);}}
@@ -4584,7 +4584,7 @@ function CalendarioView({ empresas }) {
                       {ev.completado && <span className="text-xs text-green-400">✅</span>}
                     </div>
                     <div className="text-sm text-white font-medium truncate">{ev.empresaNombre}</div>
-                    <div className="text-xs text-zinc-500 truncate mt-0.5">{ev.nota}</div>
+                    <div className="text-xs text-gray-300 truncate mt-0.5">{ev.nota}</div>
                   </button>
                 );
               })}
@@ -4598,7 +4598,7 @@ function CalendarioView({ empresas }) {
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={()=>setModalEvento(null)}>
           <div className="bg-zinc-900 border border-zinc-700/60 rounded-2xl w-full max-w-sm shadow-2xl" onClick={e=>e.stopPropagation()}>
             <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
-              <div className="text-xs text-zinc-500 uppercase tracking-wider">⏰ Recordatorio</div>
+              <div className="text-xs text-gray-300 uppercase tracking-wider">⏰ Recordatorio</div>
               <button onClick={()=>setModalEvento(null)} className="text-zinc-500 hover:text-white text-xl">×</button>
             </div>
             <ModalEventoEditable
@@ -4632,7 +4632,7 @@ function CalendarioView({ empresas }) {
             <div className="px-5 py-4 space-y-4">
               {/* Selector empresa */}
               <div>
-                <label className="text-xs text-zinc-500 block mb-1.5">Empresa *</label>
+                <label className="text-xs text-gray-300 block mb-1.5">Empresa *</label>
                 <input
                   value={busqEmpresa}
                   onChange={e => { setBusqEmpresa(e.target.value); setNuevoEmpresaId(""); }}
@@ -4644,7 +4644,7 @@ function CalendarioView({ empresas }) {
                       <button key={e.id} onClick={() => { setNuevoEmpresaId(String(e.id)); setBusqEmpresa(e.nombre); }}
                         className="w-full text-left px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-700 hover:text-white transition-colors border-b border-zinc-700/50 last:border-0">
                         {e.nombre}
-                        <span className="text-xs text-zinc-600 ml-2">{e.sector}</span>
+                        <span className="text-xs text-gray-300 ml-2">{e.sector}</span>
                       </button>
                     ))}
                   </div>
@@ -4658,13 +4658,13 @@ function CalendarioView({ empresas }) {
               </div>
               {/* Hora */}
               <div>
-                <label className="text-xs text-zinc-500 block mb-1.5">Hora</label>
+                <label className="text-xs text-gray-300 block mb-1.5">Hora</label>
                 <input type="time" value={nuevaHora} onChange={e=>setNuevaHora(e.target.value)}
                   className="border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-500" style={{background:"#1e2433"}}/>
               </div>
               {/* Nota */}
               <div>
-                <label className="text-xs text-zinc-500 block mb-1.5">Nota / descripción *</label>
+                <label className="text-xs text-gray-300 block mb-1.5">Nota / descripción *</label>
                 <textarea value={nuevaNota} onChange={e=>setNuevaNota(e.target.value)}
                   placeholder="¿De qué trata este recordatorio?"
                   rows={3}
@@ -4885,7 +4885,7 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
         ].map(({label, val, color}) => (
           <div key={label} className="rounded-2xl border border-white/5 p-4 text-center" style={{background:"#1e2433"}}>
             <div className={`text-2xl font-black ${color}`}>{val}</div>
-            <div className="text-xs text-zinc-500 mt-1">{label}</div>
+            <div className="text-xs text-gray-300 mt-1">{label}</div>
           </div>
         ))}
       </div>
@@ -4898,10 +4898,10 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
             const clase = CLASIFICACION_ABC(e);
             return (
               <div key={e.id} className="flex items-center gap-3 px-3 py-2.5 bg-zinc-800/40 rounded-xl">
-                <div className="text-xs text-zinc-600 font-bold w-5">#{i+1}</div>
+                <div className="text-xs text-gray-300 font-bold w-5">#{i+1}</div>
                 <div className="flex-1 min-w-0">
                   <div className="text-sm text-white font-medium truncate">{e.nombre}</div>
-                  <div className="text-xs text-gray-600">{e.sector} · {e.estado || "—"}</div>
+                  <div className="text-xs text-gray-300">{e.sector} · {e.estado || "—"}</div>
                 </div>
                 {clase && <ClasificacionBadge empresa={e}/>}
                 <ScorePill score={e.score}/>
@@ -4917,7 +4917,7 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold text-white">🤖 Análisis IA del pipeline</h2>
-            <p className="text-xs text-zinc-500 mt-0.5">~$0.02 USD por generación · solo cuando lo solicites</p>
+            <p className="text-xs text-gray-300 mt-0.5">~$0.02 USD por generación · solo cuando lo solicites</p>
           </div>
           <button onClick={generarResumenIA} disabled={generando}
             className="px-5 py-2.5 text-sm bg-teal-500 hover:bg-orange-500 disabled:opacity-50 text-black font-bold rounded-xl transition-all">
@@ -4937,7 +4937,7 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold text-white">📄 Exportar PDF</h2>
-            <p className="text-xs text-zinc-500 mt-0.5">Genera el reporte en PDF con estadísticas{resumen ? " + análisis IA" : " (sin análisis IA — genera primero si lo deseas)"}</p>
+            <p className="text-xs text-gray-300 mt-0.5">Genera el reporte en PDF con estadísticas{resumen ? " + análisis IA" : " (sin análisis IA — genera primero si lo deseas)"}</p>
           </div>
           <button onClick={exportarPDF}
             className="px-5 py-2.5 text-sm bg-zinc-700 hover:bg-zinc-600 text-white font-bold rounded-xl transition-all">
@@ -4978,7 +4978,7 @@ function KanbanCard({ empresa, onCambiarEtapa, onAbrirModal }) {
       style={alerta?{borderColor:"rgba(226,75,74,0.4)"}:{}}>
       <div className="cursor-pointer mb-2" onClick={()=>onAbrirModal(empresa)}>
         <div className="text-xs font-semibold text-white leading-snug truncate">{empresa.nombre}</div>
-        <div className="text-xs text-zinc-600 mt-0.5 truncate">{empresa.sector}{empresa.estado?` · ${empresa.estado}`:""}</div>
+        <div className="text-xs text-gray-300 mt-0.5 truncate">{empresa.sector}{empresa.estado?` · ${empresa.estado}`:""}</div>
       </div>
       <div className="flex items-center gap-1.5 mb-2 flex-wrap">
         <span className="text-xs px-1.5 py-0.5 rounded-md border" style={{background:cfg.bg,borderColor:cfg.border,color:cfg.text}}>{cfg.emoji} {cfg.label}</span>
@@ -4987,7 +4987,7 @@ function KanbanCard({ empresa, onCambiarEtapa, onAbrirModal }) {
       </div>
       {proxRec&&<div className="text-xs text-teal-400 bg-teal-500/10 rounded-lg px-2 py-1 mb-2 truncate">⏰ {new Date(proxRec.fecha_programada).toLocaleString("es-MX",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:true})}</div>}
       {alerta&&<div className="text-xs text-red-400 bg-red-500/10 rounded-lg px-2 py-1 mb-2">⚠️ {dias} días sin actividad</div>}
-      {dias!==null&&!alerta&&<div className="text-xs text-zinc-700 mb-2">{dias===0?"Hoy":dias===1?"Hace 1 día":`Hace ${dias} días`}</div>}
+      {dias!==null&&!alerta&&<div className="text-xs text-gray-400 mb-2">{dias===0?"Hoy":dias===1?"Hace 1 día":`Hace ${dias} días`}</div>}
       <select value={empresa.etapa||"sin_contactar"}
         onChange={e=>{e.stopPropagation();onCambiarEtapa(empresa,e.target.value);}}
         onClick={e=>e.stopPropagation()}
@@ -5118,7 +5118,7 @@ function LoginScreen({ onLogin }) {
         </div>
         <div className="rounded-2xl border border-white/5 p-6 space-y-4" style={{background:"#1e2433"}}>
           <div>
-            <label className="text-xs text-zinc-500 block mb-1.5">Correo electrónico</label>
+            <label className="text-xs text-gray-300 block mb-1.5">Correo electrónico</label>
             <input
               type="email"
               value={email}
@@ -5129,7 +5129,7 @@ function LoginScreen({ onLogin }) {
               className="w-full border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-teal-500 transition-colors placeholder-zinc-600" style={{background:"#1e2433"}}/>
           </div>
           <div>
-            <label className="text-xs text-zinc-500 block mb-1.5">Contraseña</label>
+            <label className="text-xs text-gray-300 block mb-1.5">Contraseña</label>
             <div className="relative">
               <input
                 type={verPass ? "text" : "password"}
@@ -5438,7 +5438,7 @@ export default function App() {
             </div>
             <div>
               <div className="text-xs text-white font-semibold truncate max-w-[110px]">{currentUser.email || "Fernando Arroyo C."}</div>
-              <div className="text-xs text-gray-500">Xending Global Payments</div>
+              <div className="text-xs text-gray-300">Xending Global Payments</div>
             </div>
           </div>
         </div>
