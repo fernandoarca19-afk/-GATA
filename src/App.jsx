@@ -1065,7 +1065,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
       const recs = await apiFetch('/api/recordatorios-pendientes');
       (Array.isArray(recs) ? recs : []).forEach(i => {
         // Filtrar por usuario del recordatorio
-        if (userId && i.user_id && i.user_id !== userId) return;
+        if (userId && i.user_id && i.user_id !== userId && i.user_id !== null) return;
         const empresa = { id: i.empresa_id, nombre: i.empresaNombre, estatus: i.empresaEstatus };
         const f = new Date(i.fecha_programada);
         if (f < hoy)       items.push({ tipo: "vencido", empresa, interaccion: i, fecha: f });
@@ -5374,7 +5374,7 @@ export default function App() {
   if (!autenticado) return <LoginScreen onLogin={(u) => { setCurrentUser(u || { email: "", user_id: null }); setAutenticado(true); }} />;
 
   return (
-    <div className="min-h-screen" style={{background:"#13171f",fontFamily:"'DM Sans',system-ui,sans-serif"}}
+    <div className="min-h-screen overflow-x-hidden" style={{background:"#13171f",fontFamily:"'DM Sans',system-ui,sans-serif"}}
       onClick={(e) => { if (busquedaAbierta && !e.target.closest('[data-busqueda]')) { setBusquedaAbierta(false); } }}>
       {/* Sidebar */}
       <div className="fixed left-0 top-0 h-full w-56 border-r border-white/5 z-20 flex flex-col hidden lg:flex" style={{background:"#1a1f2e"}}>
