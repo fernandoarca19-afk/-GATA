@@ -5011,7 +5011,7 @@ function PipelineView({ empresas, setEmpresas, onAbrirModal, userId }) {
   // Filtrar por usuario: mostrar asignadas al usuario actual + sin asignar. Toggle para ver todo.
   const empresasFiltradas = verTodo || !userId
     ? empresas
-    : empresas.filter(e => e.asignado_a === userId);
+    : empresas.filter(e => e.asignado_a === userId || !e.asignado_a);
   const filtradas = busqueda.trim()
     ? empresasFiltradas.filter(e=>e.nombre?.toLowerCase().includes(busqueda.toLowerCase()))
     : empresasFiltradas;

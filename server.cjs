@@ -243,8 +243,7 @@ app.delete('/api/interacciones/:id', async (req, res) => {
 app.get('/api/recordatorios-pendientes', async (req, res) => {
   try {
     let path = '/interacciones?es_recordatorio=eq.true&completado=eq.false&fecha_programada=not.is.null&select=*,empresas(id,nombre,estatus)&order=fecha_programada.asc';
-    // Filtrar por usuario si está autenticado y tiene user_id
-    if (req.userId) path += `&user_id=eq.${req.userId}`;
+    // Sin filtro por user_id — el frontend filtra por asignado_a de la empresa
     const r = await supabaseRequest('GET', path);
     if (r.status !== 200) return res.status(r.status).json(r.data);
     const result = (r.data || []).map(i => ({
