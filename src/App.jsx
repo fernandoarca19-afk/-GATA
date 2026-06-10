@@ -1218,7 +1218,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                   <button onClick={() => p.interaccion ? setModalPendiente(p) : onAbrirEmpresa(p.empresa)}
-                    className="text-sm font-medium text-teal-400 hover:text-teal-300 truncate block text-left transition-colors">
+                    className="text-sm font-medium text-white hover:text-teal-300 truncate block text-left transition-colors">
                     {p.empresa.nombre}
                   </button>
                   {p.tipo !== "sin_contacto" && p.interaccion && (
@@ -2550,7 +2550,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                   <tr key={e.id} className="border-b border-zinc-800/40 hover:bg-zinc-800/25 transition-colors group">
                     <td className="px-4 py-3"><input type="checkbox" className="accent-teal-500" checked={sel.has(e.id)} onChange={()=>{const n=new Set(sel);n.has(e.id)?n.delete(e.id):n.add(e.id);setSel(n);}}/></td>
                     <td className="px-4 py-3">
-                      <div className={`font-medium text-sm ${e.score!==null?"text-teal-400 hover:text-teal-300 cursor-pointer":"text-white"}`}
+                      <div className={`font-medium text-sm ${e.score!==null?"text-white hover:text-teal-300 cursor-pointer":"text-white"}`}
                         onClick={()=>e.score!==null&&setModalInforme(e)}>{e.nombre}</div>
                       <div className="text-xs text-gray-300">{e.telefono}</div>
                       {e.notas&&<div className="text-xs text-gray-400 italic truncate max-w-xs">{e.notas}</div>}
@@ -3023,7 +3023,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                       return (
                         <div key={i} className="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-teal-50 transition-colors">
                           <button onClick={()=> emp?.score !== null && setModalInforme(emp)}
-                            className={`text-xs font-medium flex-1 truncate text-left ${emp?.score !== null ? "text-teal-400 hover:text-teal-300 cursor-pointer" : "text-white cursor-default"}`}>
+                            className={`text-xs font-medium flex-1 truncate text-left ${emp?.score !== null ? "text-white hover:text-teal-300 cursor-pointer" : "text-white cursor-default"}`}>
                             {r.nombre}{emp?.score !== null && <span className="text-zinc-600 ml-1">→ ver informe</span>}
                           </button>
                           <span className="text-xs shrink-0" style={{color:cfg.text}}>{cfg.emoji} {cfg.label}</span>
