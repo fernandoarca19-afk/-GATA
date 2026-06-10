@@ -1064,6 +1064,8 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
       // ── Recordatorios: una sola llamada para TODAS las empresas ──
       const recs = await apiFetch('/api/recordatorios-pendientes');
       (Array.isArray(recs) ? recs : []).forEach(i => {
+        // Filtrar por usuario del recordatorio
+        if (userId && i.user_id && i.user_id !== userId) return;
         const empresa = { id: i.empresa_id, nombre: i.empresaNombre, estatus: i.empresaEstatus };
         const f = new Date(i.fecha_programada);
         if (f < hoy)       items.push({ tipo: "vencido", empresa, interaccion: i, fecha: f });
