@@ -1057,7 +1057,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
       const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
       const manana = new Date(hoy); manana.setDate(hoy.getDate() + 1);
       const pasadoManana = new Date(hoy); pasadoManana.setDate(hoy.getDate() + 2);
-      const proximos7 = new Date(hoy); proximos7.setDate(hoy.getDate() + 7);
+      const proximos7 = new Date(hoy); proximos7.setDate(hoy.getDate() + 14);
       const hace7 = new Date(hoy); hace7.setDate(hoy.getDate() - 7);
       const items = [];
 
@@ -1218,7 +1218,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                   <button onClick={() => p.interaccion ? setModalPendiente(p) : onAbrirEmpresa(p.empresa)}
-                    className="text-sm font-medium text-white hover:text-teal-300 truncate block text-left transition-colors">
+                    className="text-sm font-medium text-teal-400 hover:text-teal-300 truncate block text-left transition-colors">
                     {p.empresa.nombre}
                   </button>
                   {p.tipo !== "sin_contacto" && p.interaccion && (
@@ -2550,7 +2550,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                   <tr key={e.id} className="border-b border-zinc-800/40 hover:bg-zinc-800/25 transition-colors group">
                     <td className="px-4 py-3"><input type="checkbox" className="accent-teal-500" checked={sel.has(e.id)} onChange={()=>{const n=new Set(sel);n.has(e.id)?n.delete(e.id):n.add(e.id);setSel(n);}}/></td>
                     <td className="px-4 py-3">
-                      <div className={`font-medium text-sm ${e.score!==null?"text-white hover:text-teal-300 cursor-pointer":"text-white"}`}
+                      <div className={`font-medium text-sm ${e.score!==null?"text-teal-400 hover:text-teal-300 cursor-pointer":"text-white"}`}
                         onClick={()=>e.score!==null&&setModalInforme(e)}>{e.nombre}</div>
                       <div className="text-xs text-gray-300">{e.telefono}</div>
                       {e.notas&&<div className="text-xs text-gray-400 italic truncate max-w-xs">{e.notas}</div>}
@@ -3023,7 +3023,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                       return (
                         <div key={i} className="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-teal-50 transition-colors">
                           <button onClick={()=> emp?.score !== null && setModalInforme(emp)}
-                            className={`text-xs font-medium flex-1 truncate text-left ${emp?.score !== null ? "text-white hover:text-teal-300 cursor-pointer" : "text-white cursor-default"}`}>
+                            className={`text-xs font-medium flex-1 truncate text-left ${emp?.score !== null ? "text-teal-400 hover:text-teal-300 cursor-pointer" : "text-white cursor-default"}`}>
                             {r.nombre}{emp?.score !== null && <span className="text-zinc-600 ml-1">→ ver informe</span>}
                           </button>
                           <span className="text-xs shrink-0" style={{color:cfg.text}}>{cfg.emoji} {cfg.label}</span>
@@ -4253,7 +4253,7 @@ function ModalEventoEditable({ evento, onClose, onUpdate, onDelete }) {
 // ─────────────────────────────────────────────
 // VIEW: CALENDARIO
 // ─────────────────────────────────────────────
-function CalendarioView({ empresas }) {
+function CalendarioView({ empresas, userId }) {
   const hoy = new Date();
   const [año, setAño] = useState(hoy.getFullYear());
   const [mes, setMes] = useState(hoy.getMonth());
@@ -4337,7 +4337,10 @@ function CalendarioView({ empresas }) {
 
   const eventosEnFecha = (fecha) => {
     const d = fecha.toDateString();
-    return interacciones.filter(i => new Date(i.fecha_programada).toDateString() === d);
+    return interacciones.filter(i => {
+      if (userId && i.user_id && i.user_id !== userId) return false;
+      return new Date(i.fecha_programada).toDateString() === d;
+    });
   };
 
   const colorEvento = (ev) => {
@@ -5465,7 +5468,7 @@ export default function App() {
           {vista==="dashboard" && <Dashboard empresas={empresas} setVista={setVista} onAbrirEmpresa={abrirEmpresaDesdeDashboard} userId={currentUser.user_id}/>}
           {vista==="crm" && <CRMView empresas={empresas} setEmpresas={setEmpresasConSync} onAbrirIA={abrirIAconEmpresa} empresaInicial={empresaDesdeDB} onClearEmpresaInicial={()=>setEmpresaDesdeDB(null)}/>}
           {vista==="pipeline" && <PipelineViewWrapper empresas={empresas} setEmpresas={setEmpresas} setEmpresasConSync={setEmpresasConSync} userId={currentUser.user_id}/>}
-          {vista==="calendario" && <CalendarioView empresas={empresas}/>}
+          {vista==="calendario" && <CalendarioView empresas={empresas} userId={currentUser.user_id}/>}
           {vista==="ia" && <IAView onGuardarEnCRM={agregarDesdeIA} defaultInput={iaInput}/>}
           {vista==="reporte" && <ReporteView empresas={empresas}/>}
           {vista==="immex" && <IMMEXView immexData={immexData} setImmexData={setImmexData} immexMeta={immexMeta} setImmexMeta={setImmexMeta} empresas={empresas} onGuardarEnCRM={agregarDesdeIA} onAbrirIA={abrirIAconEmpresa} sugerenciasHistorial={sugerenciasHistorial} setSugerenciasHistorial={setSugerenciasHistorial}/>}
