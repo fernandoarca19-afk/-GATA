@@ -287,6 +287,10 @@ app.post('/api/empresas/bulk', async (req, res) => {
     if (!Array.isArray(empresas) || !empresas.length) {
       return res.status(400).json({ error: 'Array empresas requerido' });
     }
+    // Asignar al usuario actual las que no tengan asignado_a
+    if (req.userId) {
+      empresas.forEach(e => { if (!e.asignado_a) e.asignado_a = req.userId; });
+    }
     const chunkSize = 100;
     for (let i = 0; i < empresas.length; i += chunkSize) {
       const chunk = empresas.slice(i, i + chunkSize);
