@@ -471,6 +471,40 @@ app.patch('/api/sesiones-analisis/:id/guardado', async (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
+// ── Estados de pendientes (archivado/eliminado/prioridad) por usuario ──
+
+// GET /api/pendientes-estados — todos los estados del usuario actual
+app.get('/api/pendientes-estados', async (req, res) => {
+  try {
+    if (!req.userId) return res.json([]);
+    const r = await supabaseRequest('GET', `/pendientes_estados?user_id=eq.${req.userId}&limit=2000`);
+    res.status(r.status).json(r.data || []);
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+// POST /api/pendientes-estados — upsert parcial (estado y/o prioridad) por key
+app.post('/api/pendientes-estados', async (req, res) => {
+  try {
+    if (!req.userId) return res.status(401).json({ error: 'No autenticado' });
+    const { key, estado, prioridad } = req.body;
+    if (!key) return res.status(400).json({ error: 'key requerido' });
+    const cambios = { updated_at: new Date().toISOString() };
+    if (estado !== undefined)    cambios.estado = estado;
+    if (prioridad !== undefined) cambios.prioridad = prioridad;
+    // Intentar actualizar; si no existe la fila, insertar
+    const upd = await supabaseRequest('PATCH',
+      `/pendientes_estados?user_id=eq.${req.userId}&key=eq.${encodeURIComponent(key)}`, cambios);
+    if (Array.isArray(upd.data) && upd.data.length) return res.json(upd.data[0]);
+    const ins = await supabaseRequest('POST', '/pendientes_estados', {
+      user_id: req.userId, key,
+      estado: estado ?? 'activo',
+      prioridad: prioridad ?? 0,
+    });
+    res.status(ins.status >= 400 ? ins.status : 201).json(
+      (Array.isArray(ins.data) ? ins.data[0] : ins.data) || { ok: true });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
 // ── Proxy hacia Anthropic ──
 app.post('/api/analyze', (req, res) => {
   const body = JSON.stringify(req.body);

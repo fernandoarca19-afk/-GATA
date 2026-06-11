@@ -1027,15 +1027,18 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
   const getPrioridad = (p) => prioridades[getKey(p)] ?? 0;
   const ajustarPrioridad = (p, delta) => {
     const key = getKey(p);
-    const nuevo = { ...prioridades, [key]: (prioridades[key] ?? 0) + delta };
+    const valor = (prioridades[key] ?? 0) + delta;
+    const nuevo = { ...prioridades, [key]: valor };
     setPrioridades(nuevo);
     try { localStorage.setItem("pendientes_prioridades", JSON.stringify(nuevo)); } catch {}
+    apiFetch('/api/pendientes-estados', { method: 'POST', body: { key, prioridad: valor } }).catch(console.warn);
   };
   const setEstadoPendiente = (p, nuevoEstado) => {
     const key = getKey(p);
     const nuevo = { ...estados, [key]: nuevoEstado };
     setEstados(nuevo);
     try { localStorage.setItem("pendientes_estados", JSON.stringify(nuevo)); } catch {}
+    apiFetch('/api/pendientes-estados', { method: 'POST', body: { key, estado: nuevoEstado } }).catch(console.warn);
   };
 
   // Actualizar interacción en la lista local
@@ -1076,8 +1079,38 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
 
       // ── Sin contacto: excluir empresas con recordatorio futuro pendiente
       //    o con recordatorio vencido que siga ACTIVO (no archivado/eliminado) ──
+      // Estados desde Supabase (fuente de verdad), localStorage como caché/fallback
       let estadosLS = {};
-      try { estadosLS = JSON.parse(localStorage.getItem("pendientes_estados") || "{}"); } catch {}
+      try {
+        const rows = await apiFetch('/api/pendientes-estados');
+        if (Array.isArray(rows) && rows.length) {
+          const est = {}, pri = {};
+          rows.forEach(r => {
+            if (r.estado && r.estado !== 'activo') est[r.key] = r.estado;
+            if (r.prioridad) pri[r.key] = r.prioridad;
+          });
+          estadosLS = est;
+          setEstados(est); setPrioridades(pri);
+          try {
+            localStorage.setItem("pendientes_estados", JSON.stringify(est));
+            localStorage.setItem("pendientes_prioridades", JSON.stringify(pri));
+          } catch {}
+        } else {
+          // Servidor vacío: migrar lo que exista en localStorage (una sola vez)
+          let localEst = {}, localPri = {};
+          try { localEst = JSON.parse(localStorage.getItem("pendientes_estados") || "{}"); } catch {}
+          try { localPri = JSON.parse(localStorage.getItem("pendientes_prioridades") || "{}"); } catch {}
+          estadosLS = localEst;
+          const keys = new Set([...Object.keys(localEst), ...Object.keys(localPri)]);
+          keys.forEach(k => apiFetch('/api/pendientes-estados', {
+            method: 'POST',
+            body: { key: k, estado: localEst[k], prioridad: localPri[k] }
+          }).catch(() => {}));
+        }
+      } catch {
+        // Offline / error: usar caché local
+        try { estadosLS = JSON.parse(localStorage.getItem("pendientes_estados") || "{}"); } catch {}
+      }
       const empresasConRecFuturo = new Set(
         (Array.isArray(recs) ? recs : [])
           .filter(i => {
