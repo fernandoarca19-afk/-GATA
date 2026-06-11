@@ -1103,7 +1103,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
         if (tp !== 0) return tp;
         return b.urgencia - a.urgencia || (a.fecha && b.fecha ? a.fecha - b.fecha : 0);
       });
-      setPendientes(items.slice(0, 40));
+      setPendientes(items.slice(0, 100));
     } catch(e) { console.warn(e); }
     setLoading(false);
   }, [empresas]);
