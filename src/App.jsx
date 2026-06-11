@@ -1074,10 +1074,19 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
         else if (f < proximos7) items.push({ tipo: "proximos", empresa, interaccion: i, fecha: f });
       });
 
-      // ── Sin contacto: excluir empresas con recordatorio futuro pendiente ──
+      // ── Sin contacto: excluir empresas con recordatorio futuro pendiente
+      //    o con recordatorio vencido que siga ACTIVO (no archivado/eliminado) ──
+      let estadosLS = {};
+      try { estadosLS = JSON.parse(localStorage.getItem("pendientes_estados") || "{}"); } catch {}
       const empresasConRecFuturo = new Set(
         (Array.isArray(recs) ? recs : [])
-          .filter(i => new Date(i.fecha_programada) >= hoy)
+          .filter(i => {
+            if (userId && i.user_id && i.user_id !== userId) return false;
+            const f = new Date(i.fecha_programada);
+            if (f >= hoy) return true; // recordatorio futuro
+            const estadoRec = estadosLS[`rec_${i.id}`] || "activo";
+            return estadoRec === "activo"; // vencido aún visible → no duplicar
+          })
           .map(i => i.empresa_id)
       );
       const ultimaActividad = await apiFetch('/api/sin-contacto');
@@ -2550,7 +2559,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                   <tr key={e.id} className="border-b border-zinc-800/40 hover:bg-zinc-800/25 transition-colors group">
                     <td className="px-4 py-3"><input type="checkbox" className="accent-teal-500" checked={sel.has(e.id)} onChange={()=>{const n=new Set(sel);n.has(e.id)?n.delete(e.id):n.add(e.id);setSel(n);}}/></td>
                     <td className="px-4 py-3">
-                      <div className={`font-medium text-sm ${e.score!==null?"text-teal-400 hover:text-teal-300 cursor-pointer":"text-white"}`}
+                      <div className={`font-medium text-sm ${e.score!==null?"text-teal-400 hover:text-teal-300 cursor-pointer":"text-[#0891b2]"}`}
                         onClick={()=>e.score!==null&&setModalInforme(e)}>{e.nombre}</div>
                       <div className="text-xs text-gray-300">{e.telefono}</div>
                       {e.notas&&<div className="text-xs text-gray-400 italic truncate max-w-xs">{e.notas}</div>}
@@ -2597,7 +2606,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                 <div className="p-3 space-y-2 min-h-24 max-h-[55vh] overflow-y-auto">
                   {items.map(e=>(
                     <div key={e.id} onClick={()=>setModal(e)} className="border border-white/5 rounded-xl p-3 cursor-pointer transition-all group hover:border-white/10" style={{background:"#1e2433"}}>
-                      <div className="text-xs font-semibold text-white leading-snug">{e.nombre}</div>
+                      <div className="text-xs font-semibold text-[#0891b2] leading-snug">{e.nombre}</div>
                       {e.contacto&&<div className="text-xs text-gray-300 mt-0.5">{e.contacto}</div>}
                       <div className="flex items-center gap-2 mt-2">
                         {e.score!==null&&<ScorePill score={e.score}/>}
@@ -3023,7 +3032,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                       return (
                         <div key={i} className="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-teal-50 transition-colors">
                           <button onClick={()=> emp?.score !== null && setModalInforme(emp)}
-                            className={`text-xs font-medium flex-1 truncate text-left ${emp?.score !== null ? "text-teal-400 hover:text-teal-300 cursor-pointer" : "text-white cursor-default"}`}>
+                            className={`text-xs font-medium flex-1 truncate text-left ${emp?.score !== null ? "text-teal-400 hover:text-teal-300 cursor-pointer" : "text-[#0891b2] cursor-default"}`}>
                             {r.nombre}{emp?.score !== null && <span className="text-zinc-600 ml-1">→ ver informe</span>}
                           </button>
                           <span className="text-xs shrink-0" style={{color:cfg.text}}>{cfg.emoji} {cfg.label}</span>
@@ -3164,7 +3173,7 @@ function IAView({ onGuardarEnCRM, defaultInput }) {
       {resultado && !loading && (() => {
         const l = SCORE_LEVEL(resultado.score);
         return (
-          <div className="rounded-2xl border border-white/5 overflow-hidden" style={{background:"#1e2433"}} style={{animation:"fadeUp 0.4s ease"}}>
+          <div className="rounded-2xl border border-white/5 overflow-hidden" style={{background:"#1e2433",animation:"fadeUp 0.4s ease"}}>
             <div className="px-6 py-5 border-b border-zinc-800 flex items-center justify-between">
               <div>
                 <div className="text-xs text-gray-300 uppercase tracking-widest mb-0.5">Resultado</div>
@@ -3641,7 +3650,7 @@ Responde SOLO con JSON válido sin explicaciones:
                       <div key={i} className="bg-zinc-800/60 border border-zinc-700/40 rounded-xl p-3 flex items-start gap-3">
                         <div className="w-7 h-7 rounded-lg bg-teal-500/20 flex items-center justify-center text-teal-400 font-bold text-xs flex-shrink-0">{i + 1}</div>
                         <div className="flex-1 min-w-0">
-                          <div className="text-white text-sm font-medium truncate">{s.nombre}</div>
+                          <div className="text-[#0891b2] text-sm font-medium truncate">{s.nombre}</div>
                           <div className="text-xs text-gray-300">{s.sector}{s.estado && ` · ${s.estado}`}</div>
                           <div className="text-xs text-teal-400/80 mt-1 italic">{s.razon}</div>
                         </div>
@@ -3734,7 +3743,7 @@ Responde SOLO con JSON válido sin explicaciones:
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="font-medium text-white text-sm">{e.nombre}</div>
+                        <div className="font-medium text-[#0891b2] text-sm">{e.nombre}</div>
                         {e.tipo && <div className="text-xs text-gray-300">{e.tipo}</div>}
                       </td>
                       <td className="px-4 py-3 hidden md:table-cell text-zinc-500 text-xs font-mono">{e.rfc||"—"}</td>
