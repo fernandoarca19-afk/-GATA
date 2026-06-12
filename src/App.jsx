@@ -638,7 +638,7 @@ Xending Global Payments`
           <div className="flex border-b border-white/5">
             {[["datos","📋 Datos"],["historial","🕐 Historial"]].map(([k,lb])=>(
               <button key={k} onClick={()=>setTab(k)}
-                className={`flex-1 py-2.5 text-sm font-medium transition-colors ${tab===k ? "text-teal-400 border-b-2 border-teal-400" : "text-zinc-500 hover:text-gray-300"}`}>
+                className={`flex-1 py-2.5 text-sm font-medium transition-colors ${tab===k ? "text-teal-400 border-b-2 border-orange-500" : "text-zinc-500 hover:text-gray-300"}`}>
                 {lb}
               </button>
             ))}
