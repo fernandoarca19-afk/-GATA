@@ -202,6 +202,8 @@ B0 — Riesgo legal (SIEMPRE PRIMERO, UNA SOLA búsqueda): "[empresa] SAT 69-B O
 Si encuentras que la empresa está en lista negra SAT 69-B, OFAC, sentencia de fraude o estafa confirmada: devuelve riesgo_legal=true y motivo_riesgo con el hallazgo. No hagas más búsquedas.
 B2 — Operaciones FX: "[empresa] importaciones exportaciones clientes internacionales Mexico"
 B3 — Ingresos divisas (condicional): solo si B2 no aclaró si la empresa cobra o paga en USD. Busca: "[empresa] ingresos USD exportacion clientes internacionales"
+MÁXIMO 3 búsquedas en total. Nunca repitas queries similares — devuelven lo mismo y desperdician costo.
+RUBRICA señales (respeta máximos): operaciones_internacionales 0-35, volumen_estimado 0-25, sector_favorable 0-20, tamaño_empresa 0-20. score = suma de señales.
 LEMAD (sin búsquedas extra — solo interpreta hallazgos de B2/B3): si la empresa maneja USD DENTRO de México (cobra USD a clientes locales, factura en dólares a empresas mexicanas, opera cuentas USD en México, turismo/zona fronteriza/parques industriales con flujo USD doméstico, o necesita financiamiento en dólares) → oportunidad_lemad=true y lemad_justificacion en 1 oración (servicios: préstamos FX y cambio de divisas vía Lemad Capital). Si no hay indicios → false y null.
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
@@ -264,7 +266,9 @@ Responde SOLO con este JSON válido (sin markdown, sin texto extra, reemplaza lo
   "motivo_riesgo": null,
   "señal_crecimiento": false,
   "oportunidad_lemad": false,
-  "lemad_justificacion": null
+  "lemad_justificacion": null,
+  "expone_commodities": false,
+  "commodities_detalle": null
 }
 
 Si riesgo_legal=true → score=0, estatus_sugerido="descartado", resumen debe describir el riesgo encontrado con fuente. No incluyas datos FX.
@@ -310,6 +314,11 @@ De los resultados extrae AMBOS: (a) nombre real del responsable financiero si ap
 
 LEMAD (sin búsquedas extra — solo interpreta hallazgos de B2/B3): si la empresa maneja USD DENTRO de México (cobra USD a clientes locales, factura en dólares a empresas mexicanas, opera cuentas USD en México, turismo/zona fronteriza/parques industriales con flujo USD doméstico, o necesita financiamiento en dólares) → oportunidad_lemad=true y lemad_justificacion en 1 oración (servicios: préstamos FX y cambio de divisas vía Lemad Capital, lemadcapital.com). Si no hay indicios → false y null.
 
+COMMODITIES (sin búsquedas extra — solo interpreta hallazgos de B2/B3): si la empresa compra o vende materias primas con precio internacional dolarizado (granos, oleaginosas, café, azúcar, metales, acero, aluminio, cobre, energéticos, petroquímicos, resinas plásticas, pulpa/papel, químicos base) → expone_commodities=true y commodities_detalle con los commodities detectados en 1 oración. Esta doble exposición (precio internacional + tipo de cambio) la hace candidata fuerte a cobertura FX. Si no aplica → false y null.
+
+MÁXIMO 5 búsquedas en total. Nunca repitas queries similares — devuelven lo mismo y desperdician costo.
+RUBRICA señales (respeta máximos): operaciones_internacionales 0-35, volumen_estimado 0-25, sector_favorable 0-20, tamaño_empresa 0-20. score = suma de señales.
+
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
       messages: [{ role: "user", content: prompt }],
@@ -336,7 +345,7 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
       opener: "", recomendacion: "Investigar más", fx_justificacion: "", fx_volumen_estimado: null,
       señales: { operaciones_internacionales: 10, volumen_estimado: 5, sector_favorable: 10, tamaño_empresa: 8 },
       indicios_positivos: [], indicios_negativos: [], sectores: [], paises: ["México"],
-      riesgo_legal: false, motivo_riesgo: null, señal_crecimiento: false, oportunidad_lemad: false, lemad_justificacion: null
+      riesgo_legal: false, motivo_riesgo: null, señal_crecimiento: false, oportunidad_lemad: false, lemad_justificacion: null, expone_commodities: false, commodities_detalle: null
     };
   }
   // Limpiar caracteres que rompen JSON: saltos de línea dentro de strings, comillas no escapadas
@@ -387,6 +396,7 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   if (parsed.resumen) parsed.resumen = limpiarCites(parsed.resumen);
   if (parsed.opener) parsed.opener = limpiarCites(parsed.opener);
   if (parsed.lemad_justificacion) parsed.lemad_justificacion = limpiarCites(parsed.lemad_justificacion);
+  if (parsed.commodities_detalle) parsed.commodities_detalle = limpiarCites(parsed.commodities_detalle);
   // Agregar badge señal_crecimiento si viene true
   if (parsed.señal_crecimiento && parsed.indicios_positivos && !parsed.indicios_positivos.some(i => i.includes("Crecimiento"))) {
     parsed.indicios_positivos.unshift("📈 Señal de crecimiento reciente verificada");
@@ -2596,7 +2606,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                     <td className="px-4 py-3"><input type="checkbox" className="accent-teal-500" checked={sel.has(e.id)} onChange={()=>{const n=new Set(sel);n.has(e.id)?n.delete(e.id):n.add(e.id);setSel(n);}}/></td>
                     <td className="px-4 py-3">
                       <div className={`font-medium text-sm ${e.score!==null?"text-teal-400 hover:text-teal-300 cursor-pointer":"text-[#0891b2]"}`}
-                        onClick={()=>e.score!==null&&setModalInforme(e)}>{e.nombre}</div>
+                        onClick={()=>e.score!==null&&setModalInforme(e)}>{e.nombre}{e.analisis?.oportunidad_lemad && <span className="ml-1.5 text-xs" title="Oportunidad Lemad Capital — USD dentro de México">💵</span>}</div>
                       <div className="text-xs text-gray-300">{e.telefono}</div>
                       {e.notas&&<div className="text-xs text-gray-400 italic truncate max-w-xs">{e.notas}</div>}
                     </td>
@@ -2949,6 +2959,20 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
             <div className="px-3 py-2 rounded-xl border flex items-center gap-2" style={{background:"rgba(34,197,94,0.08)",borderColor:"rgba(34,197,94,0.25)"}}>
               <span className="text-sm">📈</span>
               <span className="text-xs text-green-400 font-medium">Señal de crecimiento reciente verificada</span>
+            </div>
+          )}
+          {/* Badge oportunidad Lemad */}
+          {modalInforme.analisis?.oportunidad_lemad && (
+            <div className="px-3 py-2 rounded-xl border flex items-center gap-2" style={{background:"rgba(8,145,178,0.08)",borderColor:"rgba(8,145,178,0.3)"}}>
+              <span className="text-sm">💵</span>
+              <span className="text-xs font-medium" style={{color:"#22d3ee"}}>Lemad Capital: {modalInforme.analisis?.lemad_justificacion || "Maneja USD dentro de México — candidato a préstamo FX / cambio de divisas"}</span>
+            </div>
+          )}
+          {/* Badge exposición commodities */}
+          {modalInforme.analisis?.expone_commodities && (
+            <div className="px-3 py-2 rounded-xl border flex items-center gap-2" style={{background:"rgba(234,88,12,0.08)",borderColor:"rgba(234,88,12,0.3)"}}>
+              <span className="text-sm">🌾</span>
+              <span className="text-xs font-medium" style={{color:"#fb923c"}}>Commodities: {modalInforme.analisis?.commodities_detalle || "Expuesta a materias primas dolarizadas — candidata a cobertura FX"}</span>
             </div>
           )}
           {/* Estrategia de contacto */}
