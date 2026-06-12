@@ -185,7 +185,9 @@ Responde SOLO con JSON válido:
   "fx_volumen_estimado": null,
   "modo": "rapido",
   "riesgo_legal": false,
-  "motivo_riesgo": null
+  "motivo_riesgo": null,
+  "oportunidad_lemad": false,
+  "lemad_justificacion": null
 }
 Si score<45 → estatus_sugerido="descartado". Perfil FX: inbound=cobra USD, outbound=paga USD, mixto=ambos.
 Si riesgo_legal=true → score=0, estatus_sugerido="descartado", resumen debe describir el riesgo encontrado.`;
@@ -196,10 +198,11 @@ Si riesgo_legal=true → score=0, estatus_sugerido="descartado", resumen debe de
       model: "claude-haiku-4-5-20251001",
       max_tokens: 700,
       system: `Analista B2B fintech divisas. Ejecuta búsquedas en orden:
-B0 — Riesgo legal (SIEMPRE PRIMERO): "[empresa] SAT 69-B facturas falsas" → "[empresa] fraude estafa demanda OFAC sanciones"
+B0 — Riesgo legal (SIEMPRE PRIMERO, UNA SOLA búsqueda): "[empresa] SAT 69-B OFAC fraude demanda sanciones"
 Si encuentras que la empresa está en lista negra SAT 69-B, OFAC, sentencia de fraude o estafa confirmada: devuelve riesgo_legal=true y motivo_riesgo con el hallazgo. No hagas más búsquedas.
 B2 — Operaciones FX: "[empresa] importaciones exportaciones clientes internacionales Mexico"
 B3 — Ingresos divisas (condicional): solo si B2 no aclaró si la empresa cobra o paga en USD. Busca: "[empresa] ingresos USD exportacion clientes internacionales"
+LEMAD (sin búsquedas extra — solo interpreta hallazgos de B2/B3): si la empresa maneja USD DENTRO de México (cobra USD a clientes locales, factura en dólares a empresas mexicanas, opera cuentas USD en México, turismo/zona fronteriza/parques industriales con flujo USD doméstico, o necesita financiamiento en dólares) → oportunidad_lemad=true y lemad_justificacion en 1 oración (servicios: préstamos FX y cambio de divisas vía Lemad Capital). Si no hay indicios → false y null.
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
       messages: [{ role: "user", content: prompt }],
@@ -230,7 +233,7 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   if (parsed.riesgo_legal) { parsed.score = 0; parsed.estatus_sugerido = "descartado"; }
   if (parsed.resumen) parsed.resumen = limpiarCites(parsed.resumen);
   if (parsed.opener) parsed.opener = limpiarCites(parsed.opener);
-  if (parsed.riesgo_legal) { parsed.score = 0; parsed.estatus_sugerido = "descartado"; }
+  if (parsed.lemad_justificacion) parsed.lemad_justificacion = limpiarCites(parsed.lemad_justificacion);
   if (parsed.indicios_positivos) parsed.indicios_positivos = parsed.indicios_positivos.map(limpiarCites);
   if (parsed.indicios_negativos) parsed.indicios_negativos = parsed.indicios_negativos.map(limpiarCites);
   return parsed;
@@ -260,7 +263,8 @@ Responde SOLO con este JSON válido (sin markdown, sin texto extra, reemplaza lo
   "riesgo_legal": false,
   "motivo_riesgo": null,
   "señal_crecimiento": false,
-  "cargo_objetivo": "Director de Finanzas"
+  "oportunidad_lemad": false,
+  "lemad_justificacion": null
 }
 
 Si riesgo_legal=true → score=0, estatus_sugerido="descartado", resumen debe describir el riesgo encontrado con fuente. No incluyas datos FX.
@@ -283,10 +287,10 @@ REGLA ABSOLUTA DE VOLUMEN:
     headers: { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) },
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 550,
+      max_tokens: 800,
       system: `Analista B2B fintech mexicana de divisas (Xending Global Payments). Ejecuta estas búsquedas en orden:
 
-B0 — Riesgo legal (SIEMPRE PRIMERO, obligatoria): "[empresa] SAT 69-B facturas falsas" → "[empresa] fraude estafa demanda OFAC sanciones"
+B0 — Riesgo legal (SIEMPRE PRIMERO, obligatoria, UNA SOLA búsqueda): "[empresa] SAT 69-B OFAC fraude demanda sanciones"
 Si encuentras evidencia de: lista negra SAT artículo 69-B, sanciones OFAC, sentencia judicial por fraude o estafa, empresa en quiebra/liquidación forzada: devuelve riesgo_legal=true y motivo_riesgo describiendo el hallazgo con fuente. Detén el análisis y no ejecutes más búsquedas.
 Si no hay hallazgos de riesgo → riesgo_legal=false, continúa con B2.
 
@@ -297,16 +301,14 @@ B3 — Ingresos divisas (condicional): solo si B2 no aclaró el perfil FX.
 Busca: "[empresa] ingresos USD exportación clientes internacionales"
 
 B4 — Veritrade (condicional): solo si B2/B3 no encontraron volumen verificable.
-Busca: "site:veritradecorp.com [empresa]" o "[empresa] veritrade importaciones exportaciones México"
+Busca (UNA SOLA búsqueda): "[empresa] veritrade importaciones exportaciones México"
 Si encuentras datos de volumen, países o frecuencia úsalos en fx_volumen_estimado. Si no hay datos, deja null.
 
-B5 — Tomador de decisión (condicional): solo si score preliminar ≥60.
-Busca: "[empresa] director finanzas CFO tesorero"
-Extrae el nombre real del responsable financiero si aparece públicamente. Guárdalo en cargo_objetivo.
+B5+B6 — Decisor y crecimiento (condicional, UNA SOLA búsqueda): solo si score preliminar ≥60.
+Busca: "[empresa] CFO director finanzas expansión inversión"
+De los resultados extrae AMBOS: (a) nombre real del responsable financiero si aparece públicamente → cargo_objetivo (ej: "Lic. Martínez, CFO"); (b) señal_crecimiento=true si hay expansión, nueva planta o inversión reciente verificable.
 
-B6 — Señal de crecimiento (condicional): solo si score preliminar ≥60.
-Busca: "[empresa] expansión nueva planta inversión 2024 2025"
-señal_crecimiento=true si encuentras expansión, nueva inversión o apertura reciente verificable.
+LEMAD (sin búsquedas extra — solo interpreta hallazgos de B2/B3): si la empresa maneja USD DENTRO de México (cobra USD a clientes locales, factura en dólares a empresas mexicanas, opera cuentas USD en México, turismo/zona fronteriza/parques industriales con flujo USD doméstico, o necesita financiamiento en dólares) → oportunidad_lemad=true y lemad_justificacion en 1 oración (servicios: préstamos FX y cambio de divisas vía Lemad Capital, lemadcapital.com). Si no hay indicios → false y null.
 
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
@@ -334,7 +336,7 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
       opener: "", recomendacion: "Investigar más", fx_justificacion: "", fx_volumen_estimado: null,
       señales: { operaciones_internacionales: 10, volumen_estimado: 5, sector_favorable: 10, tamaño_empresa: 8 },
       indicios_positivos: [], indicios_negativos: [], sectores: [], paises: ["México"],
-      riesgo_legal: false, motivo_riesgo: null, señal_crecimiento: false
+      riesgo_legal: false, motivo_riesgo: null, señal_crecimiento: false, oportunidad_lemad: false, lemad_justificacion: null
     };
   }
   // Limpiar caracteres que rompen JSON: saltos de línea dentro de strings, comillas no escapadas
@@ -384,6 +386,7 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   if (parsed.indicios_negativos) parsed.indicios_negativos = parsed.indicios_negativos.map(limpiarCites);
   if (parsed.resumen) parsed.resumen = limpiarCites(parsed.resumen);
   if (parsed.opener) parsed.opener = limpiarCites(parsed.opener);
+  if (parsed.lemad_justificacion) parsed.lemad_justificacion = limpiarCites(parsed.lemad_justificacion);
   // Agregar badge señal_crecimiento si viene true
   if (parsed.señal_crecimiento && parsed.indicios_positivos && !parsed.indicios_positivos.some(i => i.includes("Crecimiento"))) {
     parsed.indicios_positivos.unshift("📈 Señal de crecimiento reciente verificada");
