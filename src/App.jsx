@@ -196,7 +196,7 @@ Si riesgo_legal=true → score=0, estatus_sugerido="descartado", resumen debe de
     method: "POST", headers,
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 700,
+      max_tokens: 1000,
       system: `Analista B2B fintech divisas. Ejecuta búsquedas en orden:
 B0 — Riesgo legal (SIEMPRE PRIMERO, UNA SOLA búsqueda): "[empresa] SAT 69-B OFAC fraude demanda sanciones"
 Si encuentras que la empresa está en lista negra SAT 69-B, OFAC, sentencia de fraude o estafa confirmada: devuelve riesgo_legal=true y motivo_riesgo con el hallazgo. No hagas más búsquedas.
@@ -205,6 +205,7 @@ B3 — Ingresos divisas (condicional): solo si B2 no aclaró si la empresa cobra
 MÁXIMO 3 búsquedas en total. Nunca repitas queries similares — devuelven lo mismo y desperdician costo.
 RUBRICA señales (respeta máximos): operaciones_internacionales 0-35, volumen_estimado 0-25, sector_favorable 0-20, tamaño_empresa 0-20. score = suma de señales.
 LEMAD (sin búsquedas extra — solo interpreta hallazgos de B2/B3): si la empresa maneja USD DENTRO de México (cobra USD a clientes locales, factura en dólares a empresas mexicanas, opera cuentas USD en México, turismo/zona fronteriza/parques industriales con flujo USD doméstico, o necesita financiamiento en dólares) → oportunidad_lemad=true y lemad_justificacion en 1 oración (servicios: préstamos FX y cambio de divisas vía Lemad Capital). Si no hay indicios → false y null.
+NO escribas explicaciones ni texto entre búsquedas. Tu ÚNICA salida de texto debe ser el JSON final.
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
       messages: [{ role: "user", content: prompt }],
@@ -219,8 +220,19 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   }
   const allTextR = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text||"").join("\n");
   const rawText = allTextR.replace(/```json|```/g,"").trim();
-  const match = rawText.match(/\{[\s\S]*\}/);
-  if (!match) throw new Error("JSON inválido");
+  let match = rawText.match(/\{[\s\S]*\}/);
+  if (!match) {
+    console.warn("[Rapido] Sin JSON. stop_reason:", data.stop_reason, "| raw:", rawText.slice(-300));
+    // Intentar reparar JSON truncado: tomar desde la primera llave y cerrar
+    const inicio = rawText.indexOf("{");
+    if (inicio >= 0) {
+      let frag = rawText.slice(inicio).replace(/,\s*$/, "").replace(/"[^"]*$/, '""');
+      const abre = (frag.match(/\{/g)||[]).length, cierra = (frag.match(/\}/g)||[]).length;
+      frag += "}".repeat(Math.max(0, abre - cierra));
+      match = [frag];
+    }
+  }
+  if (!match) throw new Error("La IA no devolvió análisis — intenta de nuevo");
   let parsed;
   try { parsed = JSON.parse(match[0]); } catch {
     parsed = {
@@ -291,7 +303,7 @@ REGLA ABSOLUTA DE VOLUMEN:
     headers: { "Content-Type": "application/json", ...(getToken() ? { "Authorization": `Bearer ${getToken()}` } : {}) },
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 800,
+      max_tokens: 1200,
       system: `Analista B2B fintech mexicana de divisas (Xending Global Payments). Ejecuta estas búsquedas en orden:
 
 B0 — Riesgo legal (SIEMPRE PRIMERO, obligatoria, UNA SOLA búsqueda): "[empresa] SAT 69-B OFAC fraude demanda sanciones"
@@ -319,6 +331,7 @@ COMMODITIES (sin búsquedas extra — solo interpreta hallazgos de B2/B3): si la
 MÁXIMO 5 búsquedas en total. Nunca repitas queries similares — devuelven lo mismo y desperdician costo.
 RUBRICA señales (respeta máximos): operaciones_internacionales 0-35, volumen_estimado 0-25, sector_favorable 0-20, tamaño_empresa 0-20. score = suma de señales.
 
+NO escribas explicaciones ni texto entre búsquedas. Tu ÚNICA salida de texto debe ser el JSON final.
 Responde ÚNICAMENTE con JSON válido sin markdown.`,
       tools: [{ type: "web_search_20250305", name: "web_search" }],
       messages: [{ role: "user", content: prompt }],
@@ -337,7 +350,18 @@ Responde ÚNICAMENTE con JSON válido sin markdown.`,
   // Concatenar todos los bloques de texto para encontrar el JSON aunque esté en bloque intermedio
   const allTextC = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text||"").join("\n");
   const rawText = allTextC.replace(/```json|```/g,"").trim();
-  const match = rawText.match(/\{[\s\S]*\}/);
+  let match = rawText.match(/\{[\s\S]*\}/);
+  if (!match) {
+    console.warn("[Completo] Sin JSON. stop_reason:", data.stop_reason, "| raw:", rawText.slice(-300));
+    // Intentar reparar JSON truncado
+    const inicio = rawText.indexOf("{");
+    if (inicio >= 0) {
+      let frag = rawText.slice(inicio).replace(/,\s*$/, "").replace(/"[^"]*$/, '""');
+      const abre = (frag.match(/\{/g)||[]).length, cierra = (frag.match(/\}/g)||[]).length;
+      frag += "}".repeat(Math.max(0, abre - cierra));
+      match = [frag];
+    }
+  }
   if (!match) {
     return {
       score: 40, resumen: nombre, perfil_fx: "outbound", fx_nivel: "bajo",
