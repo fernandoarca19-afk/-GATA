@@ -1633,7 +1633,7 @@ function Dashboard({ empresas, setVista, onAbrirEmpresa, userId }) {
                 <div key={e.id} className="flex items-center gap-3 px-4 py-3 bg-zinc-800/50 rounded-xl">
                   <div className="w-6 text-xs text-gray-300 font-bold">#{i+1}</div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm text-[#0891b2] font-medium truncate">{e.nombre}</div>
+                    <div className="text-sm font-medium truncate" style={{color:"#0891b2"}}>{e.nombre}</div>
                     <div className="text-xs text-gray-300">{e.sector}</div>
                   </div>
                   <ClasificacionBadge empresa={e} />
