@@ -733,7 +733,7 @@ Xending Global Payments`
               <div className="flex gap-2 flex-wrap">
                 {TIPO_INTERACCION.map(t=>(
                   <button key={t.key} onClick={()=>setNuevaTipo(t.key)}
-                    className={`px-3 py-1.5 text-xs rounded-xl border transition-all ${nuevaTipo===t.key ? "bg-orange-500 border-orange-500 text-black font-bold" : "bg-zinc-800 border-zinc-700 text-zinc-400 hover:border-zinc-500"}`}>
+                    className={`px-3 py-1.5 text-xs rounded-xl border transition-all ${nuevaTipo===t.key ? "bg-orange-500 border-orange-500 text-black font-bold" : "bg-teal-500/15 border-teal-500/40 text-teal-400 hover:bg-teal-500/25"}`}>
                     {t.emoji} {t.label}
                   </button>
                 ))}
