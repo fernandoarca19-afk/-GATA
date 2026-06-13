@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo, useEffect, useCallback } from "react";
+﻿import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 
 // ─────────────────────────────────────────────
 // CONSTANTS & CONFIG
@@ -2793,7 +2793,7 @@ function CRMView({ empresas, setEmpresas, onAbrirIA, empresaInicial, onClearEmpr
                     {grupo.map((e, ei) => (
                       <div key={e.id} className="flex items-center gap-3 px-4 py-3">
                         <div className="flex-1 min-w-0">
-                          <div className="text-sm text-white font-medium truncate">{e.nombre}</div>
+                          <div className="text-sm font-medium truncate" style={{color:"#0891b2"}}>{e.nombre}</div>
                           <div className="text-xs text-gray-300 mt-0.5">
                             {e.sector} · {e.estatus}
                             {e.score !== null && ` · Score: ${e.score}`}
@@ -4998,7 +4998,7 @@ Sé conciso, orientado a acción y relevante para un asesor de divisas.`;
               <div key={e.id} className="flex items-center gap-3 px-3 py-2.5 bg-zinc-800/40 rounded-xl">
                 <div className="text-xs text-gray-300 font-bold w-5">#{i+1}</div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm text-white font-medium truncate">{e.nombre}</div>
+                  <div className="text-sm font-medium truncate" style={{color:"#0891b2"}}>{e.nombre}</div>
                   <div className="text-xs text-gray-300">{e.sector} · {e.estado || "—"}</div>
                 </div>
                 {clase && <ClasificacionBadge empresa={e}/>}
