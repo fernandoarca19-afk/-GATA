@@ -1216,6 +1216,7 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
     vencidos:    activos.filter(p => p.tipo === "vencido").length,
     hoy_:        activos.filter(p => p.tipo === "hoy").length,
     manana_:     activos.filter(p => p.tipo === "manana").length,
+    proximos:    activos.filter(p => p.tipo === "proximos").length,
     sinContacto_:activos.filter(p => p.tipo === "sin_contacto").length,
   };
 
