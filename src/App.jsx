@@ -1133,16 +1133,10 @@ function PendientesHoy({ empresas, onAbrirEmpresa, userId }) {
             localStorage.setItem("pendientes_prioridades", JSON.stringify(pri));
           } catch {}
         } else {
-          // Servidor vacío: migrar lo que exista en localStorage (una sola vez)
-          let localEst = {}, localPri = {};
-          try { localEst = JSON.parse(localStorage.getItem("pendientes_estados") || "{}"); } catch {}
-          try { localPri = JSON.parse(localStorage.getItem("pendientes_prioridades") || "{}"); } catch {}
-          estadosLS = localEst;
-          const keys = new Set([...Object.keys(localEst), ...Object.keys(localPri)]);
-          keys.forEach(k => apiFetch('/api/pendientes-estados', {
-            method: 'POST',
-            body: { key: k, estado: localEst[k], prioridad: localPri[k] }
-          }).catch(() => {}));
+          // Servidor sin estados: Supabase es la fuente de verdad, no se escribe nada.
+          // (La migración desde localStorage se retiró: causó borrados masivos en jun-2026)
+          estadosLS = {};
+          setEstados({}); setPrioridades({});
         }
       } catch {
         // Offline / error: usar caché local
