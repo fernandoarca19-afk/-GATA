@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useMemo, useEffect, useCallback } from "react";
+import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 
 // ─────────────────────────────────────────────
 // CONSTANTS & CONFIG
@@ -87,7 +87,7 @@ const CLASIFICACION_ABC = (empresa) => {
   else if (estatus === "propuesta" || estatus === "cerrado") pts += 10;
 
   // Rango de facturación estimado basado en fx_volumen y score
-  const fxVol = empresa.analisis?.fx_volumen_estimado || "";
+  const fxVol = String(empresa.analisis?.fx_volumen_estimado ?? "");
   let facturacion = "No estimado";
   if (fxVol.includes("+1M") || fxVol.includes("1M") || fxNivel === "alto") facturacion = "+$1M USD/mes";
   else if (fxVol.includes("500K") || fxVol.includes("1M") || fxNivel === "medio") facturacion = "$200K–$1M USD/mes";
